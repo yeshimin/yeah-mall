@@ -12,4 +12,10 @@ public class ShopDataIdDto extends ShopDataBaseDomain {
 
     @NotNull(message = "ID不能为空")
     private Long id;
+
+    /**
+     * 是否默认
+     */
+    @NotNull(message = "是否默认不能为空")
+    private Boolean isDefault;
 }
