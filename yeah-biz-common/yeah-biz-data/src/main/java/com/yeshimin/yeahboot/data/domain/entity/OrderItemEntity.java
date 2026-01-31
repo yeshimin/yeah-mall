@@ -51,6 +51,11 @@ public class OrderItemEntity extends ShopConditionBaseEntity<OrderItemEntity> {
     private String spuName;
 
     /**
+     * SPU主图（快照）
+     */
+    private String spuMainImage;
+
+    /**
      * 商品单价
      */
     private BigDecimal unitPrice;
