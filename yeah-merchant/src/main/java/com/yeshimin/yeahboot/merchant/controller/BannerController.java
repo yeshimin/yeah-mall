@@ -9,7 +9,6 @@ import com.yeshimin.yeahboot.merchant.controller.base.ShopCrudController;
 import com.yeshimin.yeahboot.merchant.domain.dto.BannerCreateDto;
 import com.yeshimin.yeahboot.merchant.domain.dto.BannerUpdateDto;
 import com.yeshimin.yeahboot.merchant.service.BannerService;
-import com.yeshimin.yeahboot.merchant.service.PermissionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,8 +30,6 @@ public class BannerController extends ShopCrudController<BannerMapper, BannerEnt
 
     @Autowired
     private BannerService service;
-    @Autowired
-    private PermissionService permissionService;
 
     public BannerController(BannerRepo repo) {
         // 由于lombok方案无法实现构造方法中调用super，只能显式调用
