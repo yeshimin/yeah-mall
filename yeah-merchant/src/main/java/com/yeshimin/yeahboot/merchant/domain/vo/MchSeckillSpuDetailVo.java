@@ -7,7 +7,7 @@ import lombok.EqualsAndHashCode;
 import java.util.List;
 
 /**
- * 秒杀活动商品SPU详情VO
+ * 商家端-秒杀活动商品SPU详情VO
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
