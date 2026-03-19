@@ -29,4 +29,14 @@ public enum CouponUseRangeEnum implements IValueEnum {
         }
         return null;
     }
+
+    // of Integer value
+    public static CouponUseRangeEnum of(Integer value) {
+        for (CouponUseRangeEnum e : CouponUseRangeEnum.values()) {
+            if (e.getValue().equals(String.valueOf(value))) {
+                return e;
+            }
+        }
+        return null;
+    }
 }
