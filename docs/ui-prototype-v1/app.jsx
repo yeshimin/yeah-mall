@@ -211,7 +211,7 @@ function AppHome({ navigate }) {
 function SingleShopHome({ navigate }) {
   const [category, setCategory] = useState('all');
   const banners = [
-    { id:'autumn', kicker:'山野生活 · 秋季上新', title:['把自然的','松弛感，','带回日常'], action:'查看新品', art:'coffee', tone:'forest' },
+    { id:'autumn', kicker:'演示生活 · 秋季上新', title:['把自然的','松弛感，','带回日常'], action:'查看新品', art:'coffee', tone:'forest' },
     { id:'home', kicker:'居家精选', title:['认真挑选，','每一件都','经得起日常'], action:'逛逛好物', art:'chair', tone:'clay' },
     { id:'care', kicker:'会员专享', title:['温和生活，','也照顾每一份','细小感受'], action:'领取好券', art:'serum', tone:'ocean' }
   ];
@@ -243,7 +243,7 @@ function SingleShopHome({ navigate }) {
       <header className="app-topbar tab-paper-topbar single-shop-topbar">
         <button className="single-shop-lockup" onClick={() => navigate('app/about')}>
           <img src="assets/shop-logo-mountain.png" alt=""/>
-          <span><b>山野生活</b><small>自然好物独立店</small></span>
+          <span><b>演示生活</b><small>自然好物独立店</small></span>
         </button>
         <button className="mobile-search" type="button" onClick={() => navigate('app/products')}><span className="mobile-search-content"><Icon name="search" size={18}/><span>搜索店内商品</span></span></button>
         <WechatCapsule/>
@@ -391,10 +391,10 @@ function AppProduct({ navigate, notify, singleShop = false, route = '' }) {
 
 function AppConfirm({ navigate, notify, singleShop = false }) {
   const shops = singleShop
-    ? [{ name: '山野生活', product: MOCKS.products[0], spec: '雾银 · 标准版' }]
+    ? [{ name: '演示生活', product: MOCKS.products[0], spec: '雾银 · 标准版' }]
     : [
-        { name: 'Yeah 数码生活馆', product: MOCKS.products[0], spec: '雾银 · 标准版' },
-        { name: '山野生活', product: MOCKS.products[1], spec: '奶油白 · 标准版' }
+        { name: '演示数码生活馆', product: MOCKS.products[0], spec: '雾银 · 标准版' },
+        { name: '演示生活', product: MOCKS.products[1], spec: '奶油白 · 标准版' }
       ];
   const [coupon, setCoupon] = useState(true);
   const [quantities, setQuantities] = useState({ 0: 1, 1: 1 });
@@ -443,7 +443,7 @@ function AppOrder({ navigate, notify, singleShop = false }) {
         <section className="order-status-v2"><span><Icon name="truck" size={27}/></span><div><small>订单状态</small><h2>商家已发货</h2><p>包裹正在前往杭州转运中心</p></div></section>
         <section className="order-detail-section logistics-section-v2"><button onClick={() => navigate('app/logistics')}><span className="logistics-icon"><Icon name="truck" size={18}/></span><span><small>今天 09:12</small><b>快件已从上海集散中心发出</b><em>顺丰速运 · SF1462903821</em></span><Icon name="chevron" size={16}/></button></section>
         <section className="order-detail-section"><header className="order-section-title"><h2>收货信息</h2></header><div className="order-address-v2"><Icon name="location" size={19}/><div><b>林可&nbsp;&nbsp;138****7621</b><p>浙江省杭州市西湖区文三路 88 号 3 幢 502</p></div></div></section>
-        <section className="order-detail-section"><header className="order-section-title"><h2>商品信息</h2><span><Icon name="store" size={15}/>{singleShop ? '山野生活' : 'Yeah 美护精选'}</span></header><div className="order-product-v2"><ProductArt type="serum"/><div><b>白茶屏障修护精华</b><span>30ml · 单瓶</span><div><strong>¥168.00</strong><small>×1</small></div></div></div></section>
+        <section className="order-detail-section"><header className="order-section-title"><h2>商品信息</h2><span><Icon name="store" size={15}/>{singleShop ? '演示生活' : 'Yeah 美护精选'}</span></header><div className="order-product-v2"><ProductArt type="serum"/><div><b>白茶屏障修护精华</b><span>30ml · 单瓶</span><div><strong>¥168.00</strong><small>×1</small></div></div></div></section>
         <section className="order-detail-section"><header className="order-section-title"><h2>订单进度</h2></header><div className="order-timeline-v2">{[['已发货','今天 08:50'],['支付成功','10月27日 10:02'],['提交订单','10月27日 10:02']].map((item,index) => <div className={index === 0 ? 'active' : ''} key={item[0]}><i></i><b>{item[0]}</b><span>{item[1]}</span></div>)}</div></section>
         <section className="order-detail-section"><header className="order-section-title"><h2>订单金额</h2></header><div className="order-key-values"><div><span>商品总额</span><b>¥168.00</b></div><div><span>优惠金额</span><b>-¥0.00</b></div><div className="total"><span>优惠后应付</span><strong>¥168.00</strong></div><div className="order-actual-payment"><span>实际支付</span><b>¥0.01</b></div></div></section>
         <section className="order-detail-section"><header className="order-section-title"><h2>订单信息</h2></header><div className="order-key-values"><div><span>订单编号</span><span className="order-number-copy"><b className="mono">{order.orderNo}</b><button onClick={() => notify('订单编号已复制')}>复制</button></span></div><div><span>订单类型</span><b>{order.type}</b></div><div><span>订单备注</span><b>工作日请尽快发货</b></div><div><span>下单时间</span><b>{order.createdAt}</b></div><div><span>支付时间</span><b>{order.paidAt}</b></div></div></section>
@@ -595,9 +595,9 @@ function AppProductList({ navigate, route, singleShop = false }) {
 function AppCart({ navigate, notify, singleShop = false }) {
   const [items, setItems] = useState(MOCKS.products.slice(0,3).map((item,index) => ({...item, checked:index < 2, quantity:1})));
   const shops = singleShop ? [
-    { id:'single-shop', name:'山野生活', itemIds:items.map((item)=>item.id) }
+    { id:'single-shop', name:'演示生活', itemIds:items.map((item)=>item.id) }
   ] : [
-    { id:'digital', name:'Yeah 数码生活馆', itemIds:['p-1001','p-1002'] },
+    { id:'digital', name:'演示数码生活馆', itemIds:['p-1001','p-1002'] },
     { id:'beauty', name:'白茶美护精选', itemIds:['p-1003'] }
   ];
   const update = (id, edits) => setItems(items.map((item) => item.id === id ? {...item,...edits} : item));
@@ -690,7 +690,7 @@ function AppCouponCard({ coupon, state = 'available', singleShop = false, center
     <div className="coupon-value"><b>{coupon.value}</b><span>{coupon.condition}</span></div>
     <div className="coupon-copy">
       <div className="coupon-title-line"><b>{coupon.name}</b><em>{coupon.useRangeText}</em></div>
-      <span className="coupon-shop"><Icon name="store" size={12}/>{singleShop?'山野生活':coupon.shop}</span>
+      <span className="coupon-shop"><Icon name="store" size={12}/>{singleShop?'演示生活':coupon.shop}</span>
       <div className="coupon-tag-line">{coupon.supportGroupBuy&&<i>支持拼团</i>}{center&&<small>剩余 {coupon.remaining} 张 · 每人限领 {coupon.perLimit} 张</small>}</div>
       <small>{state==='used'?'使用时间 2026-10-26 19:36':`有效期至 ${coupon.endAt}`}</small>
     </div>
@@ -710,7 +710,7 @@ function AppCouponCenter({ navigate, notify, singleShop = false }) {
   const [range,setRange] = useState(0);
   const ranges = [[0,'全部'],[1,'店铺通用'],[2,'指定商品'],[3,'指定品类']];
   const rows = range===0?MOCKS.coupons:MOCKS.coupons.filter((coupon)=>coupon.useRange===range);
-  return <div className="mobile-screen" data-screen-label="App 领券中心"><SimpleMobileHeader title="领券中心" navigate={navigate} back="app/coupons"/><main className="mobile-scroll coupon-page coupon-center-page coupon-page-v2"><div className="coupon-center-note coupon-center-note-v2"><span className="coupon-center-icon"><Icon name="ticket" size={19}/></span><span><b>{singleShop?'山野生活好券':'全场好券'}</b><small>领取后可在确认订单时选择使用</small></span></div><div className="coupon-range-tabs">{ranges.map(([value,label])=><button key={value} className={range===value?'active':''} onClick={()=>setRange(value)}>{label}</button>)}</div>{rows.map((coupon)=>{const isClaimed=claimed.includes(coupon.id)||coupon.receivedCount>=coupon.perLimit;return <AppCouponCard key={coupon.id} coupon={coupon} singleShop={singleShop} center claimed={isClaimed} onAction={()=>{if(isClaimed)return;setClaimed([...claimed,coupon.id]);notify('领取成功，已放入我的优惠券');}}/>;})}{!!rows.length&&<ListBoundary text="本页优惠券已全部展示"/>}</main></div>;
+  return <div className="mobile-screen" data-screen-label="App 领券中心"><SimpleMobileHeader title="领券中心" navigate={navigate} back="app/coupons"/><main className="mobile-scroll coupon-page coupon-center-page coupon-page-v2"><div className="coupon-center-note coupon-center-note-v2"><span className="coupon-center-icon"><Icon name="ticket" size={19}/></span><span><b>{singleShop?'演示生活好券':'全场好券'}</b><small>领取后可在确认订单时选择使用</small></span></div><div className="coupon-range-tabs">{ranges.map(([value,label])=><button key={value} className={range===value?'active':''} onClick={()=>setRange(value)}>{label}</button>)}</div>{rows.map((coupon)=>{const isClaimed=claimed.includes(coupon.id)||coupon.receivedCount>=coupon.perLimit;return <AppCouponCard key={coupon.id} coupon={coupon} singleShop={singleShop} center claimed={isClaimed} onAction={()=>{if(isClaimed)return;setClaimed([...claimed,coupon.id]);notify('领取成功，已放入我的优惠券');}}/>;})}{!!rows.length&&<ListBoundary text="本页优惠券已全部展示"/>}</main></div>;
 }
 
 function AppPoints({ navigate, singleShop = false }) {
@@ -731,7 +731,7 @@ function AppPointsMall({ navigate }) {
 function AppActivity({ navigate, type, singleShop = false }) {
   const isSeckill = type === 'seckill';
   const sourceRows = isSeckill ? MOCKS.activities.seckill : MOCKS.activities.group;
-  const rows = singleShop ? sourceRows.map((row,index)=>({...row,title:isSeckill?['山野晚八点闪购','周末会员专享'][index]||row.title:['山野生活双人团','咖啡好友三人团'][index]||row.title})) : sourceRows;
+  const rows = singleShop ? sourceRows.map((row,index)=>({...row,title:isSeckill?['演示晚八点闪购','周末会员专享'][index]||row.title:['演示生活双人团','咖啡好友三人团'][index]||row.title})) : sourceRows;
   if (isSeckill) {
     return <div className="mobile-screen" data-screen-label="App 秒杀活动"><SimpleMobileHeader title="秒杀活动" navigate={navigate}/><main className="mobile-scroll activity-page seckill-activity-page"><section className="seckill-activity-intro"><span>LIMITED SALE</span><h2>限时好价，按活动选购</h2><p>活动结束后仍可查看商品与价格记录，下架后不再展示。</p></section><div className="seckill-activity-list">{rows.map((row)=><article className="seckill-activity-card" key={row.id}><ProductArt type={row.art}/><div><span className="seckill-activity-card-head"><StatusTicket tone={row.status==='进行中'?'danger':'neutral'} small>{row.status}</StatusTicket><small>{row.time}</small></span><h3>{row.title}</h3><p>{row.description}</p><button onClick={()=>navigate(`app/seckill-products?activity=${row.id}&status=${row.status==='进行中'?'active':'ended'}`)}>查看活动商品 <Icon name="chevron" size={13}/></button></div></article>)}</div>{!!rows.length&&<ListBoundary text="没有更多活动了"/>}</main></div>;
   }
@@ -745,10 +745,10 @@ function AppService({ navigate, notify, route = '', singleShop = false }) {
     { id:'cv-4', name:'木作家居馆', preview:'安装视频已发送。', time:'周日' },
     { id:'cv-5', name:'山海食品铺', preview:'订单预计明天发出。', time:'10月25日' },
     { id:'cv-6', name:'轻行户外', preview:'售后申请正在处理中。', time:'10月23日' },
-    { id:'cv-7', name:'童趣生活馆', preview:'尺码表请查看附件。', time:'10月20日' },
+    { id:'cv-7', name:'演示童趣生活馆', preview:'尺码表请查看附件。', time:'10月20日' },
     { id:'cv-8', name:'纸间文具', preview:'感谢您的咨询。', time:'10月18日' }
   ];
-  const conversations = singleShop ? [{...MOCKS.conversations[0],name:'山野生活'}] : platformConversations;
+  const conversations = singleShop ? [{...MOCKS.conversations[0],name:'演示生活'}] : platformConversations;
   const requestedConversation = routeParam(route,'shop');
   const initialConversation = conversations.find((item)=>item.id===requestedConversation) || conversations[0];
   const initialMessages = {
@@ -863,8 +863,8 @@ function AppShops({ navigate }) {
   const [keyword,setKeyword] = useState('');
   const [searchKeyword,setSearchKeyword] = useState('');
   const shops = [
-    { name:'Yeah 数码生活馆', productCount:126, logo:'assets/shop-logo-digital.png' },
-    { name:'山野生活店', productCount:38, logo:'assets/shop-logo-mountain.png' },
+    { name:'演示数码生活馆', productCount:126, logo:'assets/shop-logo-digital.png' },
+    { name:'演示生活店A', productCount:38, logo:'assets/shop-logo-mountain.png' },
     { name:'白茶美护精选', productCount:45, logo:'assets/shop-logo-tea.png' }
   ];
   const visible = shops.filter((shop)=>!searchKeyword||shop.name.includes(searchKeyword));
@@ -888,7 +888,7 @@ function AppShop({ navigate, notify }) {
     ['旅行耳机收纳保护盒','耳机','耳机配件','coffee',49,956],
     ['随行便携蓝牙音箱','音箱','便携音箱','headphone',239,983],
     ['桌面 HiFi 有源音箱','音箱','桌面音箱','headphone',699,531],
-    ['山野户外防水音箱','音箱','户外音箱','coffee',329,726],
+    ['演示户外防水音箱','音箱','户外音箱','coffee',329,726],
     ['轻量健康运动手表','智能穿戴','智能手表','headphone',529,1266],
     ['全天候睡眠运动手环','智能穿戴','运动手环','headphone',189,2108],
     ['磁吸充电运动表带','智能穿戴','穿戴配件','coffee',79,842],
@@ -967,7 +967,7 @@ function AppShop({ navigate, notify }) {
     <main className="mobile-scroll shop-detail-page shop-detail-v2">
       <section className="shop-identity shop-identity-v2">
         <img className="shop-detail-logo" src="assets/shop-logo-digital.png" alt=""/>
-        <div><h2>Yeah 数码生活馆</h2><button className="shop-info-trigger" onClick={()=>setInfoSheet(true)}>在售 126 件 · 店铺信息 <Icon name="chevron" size={11}/></button></div>
+        <div><h2>演示数码生活馆</h2><button className="shop-info-trigger" onClick={()=>setInfoSheet(true)}>在售 126 件 · 店铺信息 <Icon name="chevron" size={11}/></button></div>
         <span className="shop-open-state"><i></i>营业中</span>
         <button className="shop-icon-action" onClick={()=>notify('已打开分享面板')} aria-label="分享店铺"><Icon name="share" size={17}/></button>
       </section>
@@ -994,7 +994,7 @@ function AppShop({ navigate, notify }) {
       </div>}
     </main>
     <nav className="shop-bottom-nav"><button className={view==='宝贝'?'active':''} onClick={()=>{setCategory('全部');setView('宝贝');}}><Icon name="bag" size={19}/><span>宝贝</span></button><button className={view==='分类'?'active':''} onClick={()=>setView('分类')}><Icon name="grid" size={19}/><span>分类</span></button><button onClick={()=>navigate('app/service?shop=cv-1')}><Icon name="message" size={19}/><span>客服</span></button></nav>
-    {infoSheet&&<div className="sheet-mask" onClick={()=>setInfoSheet(false)}><section className="mobile-sheet shop-info-sheet" onClick={(event)=>event.stopPropagation()}><div className="sheet-handle"></div><header><div><small>店铺信息</small><h2>Yeah 数码生活馆</h2></div><button onClick={()=>setInfoSheet(false)}>×</button></header><section className="shop-sheet-story"><span>店铺简介</span><p>专注日常数码与声音体验，挑选耐用、简洁的日常好物。</p></section><div className="shop-sheet-row"><span>店铺编号</span><b>SHOP-10001</b></div><div className="shop-sheet-row"><span>营业状态</span><b>营业中</b></div><div className="shop-sheet-row"><span>在售商品</span><b>126 件</b></div></section></div>}
+    {infoSheet&&<div className="sheet-mask" onClick={()=>setInfoSheet(false)}><section className="mobile-sheet shop-info-sheet" onClick={(event)=>event.stopPropagation()}><div className="sheet-handle"></div><header><div><small>店铺信息</small><h2>演示数码生活馆</h2></div><button onClick={()=>setInfoSheet(false)}>×</button></header><section className="shop-sheet-story"><span>店铺简介</span><p>专注日常数码与声音体验，挑选耐用、简洁的日常好物。</p></section><div className="shop-sheet-row"><span>店铺编号</span><b>SHOP-10001</b></div><div className="shop-sheet-row"><span>营业状态</span><b>营业中</b></div><div className="shop-sheet-row"><span>在售商品</span><b>126 件</b></div></section></div>}
   </div>;
 }
 
@@ -1218,7 +1218,7 @@ function AppLegal({ navigate, route }) {
 }
 
 function SingleShopBrand({ navigate }) {
-  return <div className="mobile-screen" data-screen-label="单店 App 品牌信息"><SimpleMobileHeader title="品牌信息" navigate={navigate} back="app/settings"/><main className="mobile-scroll single-shop-brand-page"><section className="single-shop-brand-hero"><img src="assets/shop-logo-mountain.png" alt=""/><div><StatusTicket tone="success" small>营业中</StatusTicket><h1>山野生活</h1><p>把自然、耐用和松弛感带回每一天。</p></div></section><section className="single-shop-brand-story"><span>OUR STORY</span><h2>认真挑选，经得起日常的生活好物</h2><p>我们关注真实使用中的舒适与耐久，从居家、饮食到个人护理，为每一件商品保留清楚、克制而诚实的介绍。</p></section><section className="single-shop-brand-facts"><div><span>在售商品</span><b>38 件</b></div><div><span>主营品类</span><b>居家生活</b></div><div><span>店铺编号</span><b className="mono">SHAN-YE-001</b></div></section><section className="single-shop-service-list"><button onClick={()=>navigate('app/service')}><span><Icon name="message" size={18}/><b>联系客服</b></span><Icon name="chevron" size={16}/></button><button onClick={()=>navigate('app/privacy')}><span><Icon name="truck" size={18}/><b>配送与售后说明</b></span><Icon name="chevron" size={16}/></button><button onClick={()=>navigate('app/legal?type=legal')}><span><Icon name="order" size={18}/><b>服务协议与隐私政策</b></span><Icon name="chevron" size={16}/></button></section></main></div>;
+  return <div className="mobile-screen" data-screen-label="单店 App 品牌信息"><SimpleMobileHeader title="品牌信息" navigate={navigate} back="app/settings"/><main className="mobile-scroll single-shop-brand-page"><section className="single-shop-brand-hero"><img src="assets/shop-logo-mountain.png" alt=""/><div><StatusTicket tone="success" small>营业中</StatusTicket><h1>演示生活</h1><p>把自然、耐用和松弛感带回每一天。</p></div></section><section className="single-shop-brand-story"><span>OUR STORY</span><h2>认真挑选，经得起日常的生活好物</h2><p>我们关注真实使用中的舒适与耐久，从居家、饮食到个人护理，为每一件商品保留清楚、克制而诚实的介绍。</p></section><section className="single-shop-brand-facts"><div><span>在售商品</span><b>38 件</b></div><div><span>主营品类</span><b>居家生活</b></div><div><span>店铺编号</span><b className="mono">SHAN-YE-001</b></div></section><section className="single-shop-service-list"><button onClick={()=>navigate('app/service')}><span><Icon name="message" size={18}/><b>联系客服</b></span><Icon name="chevron" size={16}/></button><button onClick={()=>navigate('app/privacy')}><span><Icon name="truck" size={18}/><b>配送与售后说明</b></span><Icon name="chevron" size={16}/></button><button onClick={()=>navigate('app/legal?type=legal')}><span><Icon name="order" size={18}/><b>服务协议与隐私政策</b></span><Icon name="chevron" size={16}/></button></section></main></div>;
 }
 
 function SingleShopUnavailable({ navigate }) {
@@ -1238,7 +1238,7 @@ function AppActivityProducts({ navigate, route = '', type, singleShop = false })
   const seckillRows = MOCKS.products.slice(0,8).map((item,index)=>({
     ...item,
     sessionId:['morning','afternoon','afternoon','evening'][index%4],
-    shop:['Yeah 数码生活馆','山野生活店','Yeah 美护精选','山野咖啡'][index%4],
+    shop:['演示数码生活馆','演示生活店A','Yeah 美护精选','演示咖啡'][index%4],
     seckillPrice:Math.max(39,item.price-[100,130,50,20][index%4])
   }));
   const visibleRows = activeSession==='all' ? seckillRows : seckillRows.filter((item)=>item.sessionId===activeSession);
@@ -1248,13 +1248,13 @@ function AppActivityProducts({ navigate, route = '', type, singleShop = false })
     navigate(`app/seckill-detail?session=${item.sessionId}&status=${status}`);
   };
   if (type === 'seckill') {
-    return <div className="mobile-screen" data-screen-label="App 秒杀商品"><SimpleMobileHeader title="秒杀商品" navigate={navigate} back="app/seckill"/><main className="mobile-scroll activity-products-page seckill-products-page"><section className="seckill-products-summary"><span><StatusTicket tone={activityEnded?'neutral':'danger'} small>{activityEnded?'已结束':'进行中'}</StatusTicket><small>活动时间 · 10月27日 10:00–22:00</small></span><h2>{singleShop?'山野生活限时闪购':'秋日品质生活秒杀'}</h2><p>{activityEnded?'活动已经结束，商品仅供查看。':'选择当前场次商品，秒杀库存售完即止。'}</p></section><nav className="seckill-session-tabs" aria-label="秒杀场次">{sessions.map((session)=><button key={session.id} className={activeSession===session.id?'active':''} onClick={()=>setActiveSession(session.id)}><b>{session.name}</b><small>{session.status}</small></button>)}</nav><section className="seckill-product-list">{visibleRows.map((item)=>{const session=sessions.find((candidate)=>candidate.id===item.sessionId);const purchasable=!activityEnded&&session?.status==='进行中';return <article className="seckill-product-row" key={item.id} onClick={(event)=>openSeckillProduct(item,session,event)}><ProductArt type={item.art}/><div className="seckill-product-copy"><h3>{item.name}</h3><p>{item.shop} · {session?.name}</p><span><strong>¥{item.seckillPrice}</strong><del>¥{item.price}</del><small>已售 {item.sales}</small></span></div><button className={purchasable?'':'ended'} onClick={(event)=>openSeckillProduct(item,session,event)}>{purchasable?'抢购':'查看'}</button></article>;})}</section>{!!visibleRows.length&&<ListBoundary text="活动商品已全部展示"/>}</main></div>;
+    return <div className="mobile-screen" data-screen-label="App 秒杀商品"><SimpleMobileHeader title="秒杀商品" navigate={navigate} back="app/seckill"/><main className="mobile-scroll activity-products-page seckill-products-page"><section className="seckill-products-summary"><span><StatusTicket tone={activityEnded?'neutral':'danger'} small>{activityEnded?'已结束':'进行中'}</StatusTicket><small>活动时间 · 10月27日 10:00–22:00</small></span><h2>{singleShop?'演示生活限时闪购':'秋日品质生活秒杀'}</h2><p>{activityEnded?'活动已经结束，商品仅供查看。':'选择当前场次商品，秒杀库存售完即止。'}</p></section><nav className="seckill-session-tabs" aria-label="秒杀场次">{sessions.map((session)=><button key={session.id} className={activeSession===session.id?'active':''} onClick={()=>setActiveSession(session.id)}><b>{session.name}</b><small>{session.status}</small></button>)}</nav><section className="seckill-product-list">{visibleRows.map((item)=>{const session=sessions.find((candidate)=>candidate.id===item.sessionId);const purchasable=!activityEnded&&session?.status==='进行中';return <article className="seckill-product-row" key={item.id} onClick={(event)=>openSeckillProduct(item,session,event)}><ProductArt type={item.art}/><div className="seckill-product-copy"><h3>{item.name}</h3><p>{item.shop} · {session?.name}</p><span><strong>¥{item.seckillPrice}</strong><del>¥{item.price}</del><small>已售 {item.sales}</small></span></div><button className={purchasable?'':'ended'} onClick={(event)=>openSeckillProduct(item,session,event)}>{purchasable?'抢购':'查看'}</button></article>;})}</section>{!!visibleRows.length&&<ListBoundary text="活动商品已全部展示"/>}</main></div>;
   }
   const groupActivityId = routeParam(route,'activity') || 'g-1';
   const groupActivity = MOCKS.activities.group.find((item)=>item.id===groupActivityId) || MOCKS.activities.group[0];
   const groupActivityEnded = routeParam(route,'status')==='ended' || groupActivity.status==='已结束';
   const groupActivityTitle = singleShop
-    ? (groupActivity.id==='g-1'?'山野生活双人团':'咖啡好友三人团')
+    ? (groupActivity.id==='g-1'?'演示生活双人团':'咖啡好友三人团')
     : groupActivity.title;
   const groupRows = MOCKS.products.slice(0,8).map((item,index)=>{
     const groupPrice = Math.max(39,item.price-[30,60,20,45][index%4]);
@@ -1269,7 +1269,7 @@ function AppActivityProducts({ navigate, route = '', type, singleShop = false })
 }
 
 function AppCouponSelect({ navigate, singleShop = false }) {
-  const shopName = singleShop ? '山野生活' : 'Yeah 数码生活馆';
+  const shopName = singleShop ? '演示生活' : '演示数码生活馆';
   const rows = [
     {...MOCKS.coupons[0],shop:shopName,name:'全店满 199 减 20',useRangeText:'店铺通用'},
     {...MOCKS.coupons[1],shop:shopName,name:'数码配件 9 折券',useRangeText:'指定商品'},
@@ -1529,11 +1529,11 @@ function AppAuth({ navigate, mode, notify, singleShop = false }) {
     <main>
       <div className="auth-brand-lockup">
         {singleShop?<img className="single-shop-auth-logo" src="assets/shop-logo-mountain.png" alt=""/>:<span className="auth-mark">Y</span>}
-        <span><b>{singleShop?'山野生活':'YEAH MALL'}</b><small>{singleShop?'生活好物，认真挑选':'SIMPLE COMMERCE'}</small></span>
+        <span><b>{singleShop?'演示生活':'YEAH MALL'}</b><small>{singleShop?'生活好物，认真挑选':'SIMPLE COMMERCE'}</small></span>
       </div>
       <section className="auth-intro">
         <span>{register?'CREATE ACCOUNT':'WELCOME BACK'}</span>
-        <h1>{register?(singleShop?'加入山野生活':'创建会员账号'):(singleShop?'欢迎回来':'欢迎回来')}</h1>
+        <h1>{register?(singleShop?'加入演示生活':'创建会员账号'):(singleShop?'欢迎回来':'欢迎回来')}</h1>
         <p>{register?'注册后即可使用购物车、优惠券与积分商城':'登录后继续浏览商品并管理你的订单'}</p>
       </section>
       <section className="auth-form">
@@ -1668,9 +1668,9 @@ function AdminTopbar({ surface, page, route, navigate, notify, collapsed, onTogg
   return (
     <>
       {panel&&<button className="admin-popover-backdrop" aria-label="关闭浮层" onClick={()=>setPanel('')}></button>}
-      <header className="admin-topbar"><div><button className="sidebar-collapse-button" title={collapsed?'展开菜单':'折叠菜单'} onClick={onToggleSidebar}><AdminIcon name={collapsed?'Expand':'Fold'} size={18}/></button>{showSection&&<><span>{sectionName}</span><AdminIcon name="ArrowRight" size={14}/></>}<b>{pageTitle}</b>{subName&&<><AdminIcon name="ArrowRight" size={14}/><b>{subName}</b></>}</div><div>{surface==='merchant'&&<span className="current-shop-chip"><AdminIcon name="Shop" size={15}/>山野生活店</span>}
+      <header className="admin-topbar"><div><button className="sidebar-collapse-button" title={collapsed?'展开菜单':'折叠菜单'} onClick={onToggleSidebar}><AdminIcon name={collapsed?'Expand':'Fold'} size={18}/></button>{showSection&&<><span>{sectionName}</span><AdminIcon name="ArrowRight" size={14}/></>}<b>{pageTitle}</b>{subName&&<><AdminIcon name="ArrowRight" size={14}/><b>{subName}</b></>}</div><div>{surface==='merchant'&&<span className="current-shop-chip"><AdminIcon name="Shop" size={15}/>演示生活店A</span>}
         <span className="topbar-action-wrap"><button className="notification-button" title="通知中心" onClick={()=>setPanel(panel==='notice'?'':'notice')}><AdminIcon name="Bell"/><i></i></button>{panel==='notice'&&<div className="topbar-popover notice-popover"><div className="popover-heading"><div><b>通知中心</b><span>待处理业务提醒</span></div><StatusTicket tone="warning">3 条</StatusTicket></div><div className="popover-list">{notifications.map(([label,target,icon],index)=><button key={target} onClick={()=>openRoute(target)}><span><i className="notice-icon"><AdminIcon name={icon} size={16}/></i><span><b>{label}</b><small>{index===0?'刚刚':index===1?'12 分钟前':'1 小时前'}</small></span></span><AdminIcon name="ArrowRight" size={14}/></button>)}</div><button className="popover-footer" onClick={()=>{setPanel('');notify('全部通知已标记为已读');}}>全部标记为已读</button></div>}</span>
-        <span className="topbar-action-wrap"><button className="topbar-account-trigger" title="账号菜单" onClick={()=>setPanel(panel==='account'?'':'account')}><AdminAvatar size={32}/><span>{surface==='platform'?'管理员':'山野生活店'}</span><AdminIcon name="ArrowDown" size={14}/></button>{panel==='account'&&<div className="topbar-popover account-popover"><div className="account-summary"><AdminAvatar size={42}/><span><b>{surface==='platform'?'平台管理员':'山野生活店'}</b><small>{surface==='platform'?'admin · 超级管理员':'mch001 · 商家账号'}</small></span></div><div className="account-menu"><button onClick={()=>setPanel('profile')}><AdminIcon name="User" size={16}/>个人中心</button><button onClick={()=>{setPanel('');notify('已安全退出原型账号');}}><AdminIcon name="SwitchButton" size={16}/>退出登录</button></div></div>}{panel==='profile'&&<div className="topbar-popover profile-popover"><div className="popover-heading"><div><b>个人资料</b><span>当前登录账号信息</span></div><button className="popover-back" onClick={()=>setPanel('account')}><AdminIcon name="Back" size={15}/></button></div><div className="profile-popover-body"><div className="account-summary"><AdminAvatar size={46}/><span><b>{surface==='platform'?'平台管理员':'山野生活店'}</b><small>{surface==='platform'?'超级管理员':'商家账号'}</small></span></div><label><span>登录账号</span><input value={surface==='platform'?'admin':'mch001'} readOnly/></label><label><span>显示名称</span><input defaultValue={surface==='platform'?'平台管理员':'山野生活店'}/></label></div><div className="profile-popover-actions"><button onClick={()=>setPanel('account')}>取消</button><button className="primary" onClick={()=>{setPanel('');notify('个人资料已保存');}}>保存</button></div></div>}</span>
+        <span className="topbar-action-wrap"><button className="topbar-account-trigger" title="账号菜单" onClick={()=>setPanel(panel==='account'?'':'account')}><AdminAvatar size={32}/><span>{surface==='platform'?'管理员':'演示生活店A'}</span><AdminIcon name="ArrowDown" size={14}/></button>{panel==='account'&&<div className="topbar-popover account-popover"><div className="account-summary"><AdminAvatar size={42}/><span><b>{surface==='platform'?'平台管理员':'演示生活店A'}</b><small>{surface==='platform'?'admin · 超级管理员':'mch001 · 商家账号'}</small></span></div><div className="account-menu"><button onClick={()=>setPanel('profile')}><AdminIcon name="User" size={16}/>个人中心</button><button onClick={()=>{setPanel('');notify('已安全退出原型账号');}}><AdminIcon name="SwitchButton" size={16}/>退出登录</button></div></div>}{panel==='profile'&&<div className="topbar-popover profile-popover"><div className="popover-heading"><div><b>个人资料</b><span>当前登录账号信息</span></div><button className="popover-back" onClick={()=>setPanel('account')}><AdminIcon name="Back" size={15}/></button></div><div className="profile-popover-body"><div className="account-summary"><AdminAvatar size={46}/><span><b>{surface==='platform'?'平台管理员':'演示生活店A'}</b><small>{surface==='platform'?'超级管理员':'商家账号'}</small></span></div><label><span>登录账号</span><input value={surface==='platform'?'admin':'mch001'} readOnly/></label><label><span>显示名称</span><input defaultValue={surface==='platform'?'平台管理员':'演示生活店A'}/></label></div><div className="profile-popover-actions"><button onClick={()=>setPanel('account')}>取消</button><button className="primary" onClick={()=>{setPanel('');notify('个人资料已保存');}}>保存</button></div></div>}</span>
       </div></header>
     </>
   );
@@ -1700,9 +1700,9 @@ function RowActionMenu({ open, onToggle, children }) {
 
 function PlatformMerchants({ notify }) {
   const [merchants,setMerchants] = useState([
-    {id:'2117483241846419458',account:'mch001',nickname:'山野生活',enabled:true,shopCount:2,enabledShopCount:2,createdAt:'2026-10-18 09:20',updatedAt:'2026-10-27 10:16',shops:[{no:'SHAN-YE',name:'山野生活店',enabled:true,open:true},{no:'YEAH-OUTLET',name:'山野折扣店',enabled:true,open:false}]},
-    {id:'2117483241846419459',account:'mch002',nickname:'Yeah 数码',enabled:true,shopCount:1,enabledShopCount:1,createdAt:'2026-10-20 14:32',updatedAt:'2026-10-26 16:08',shops:[{no:'YEAH-DIGITAL',name:'Yeah 数码生活馆',enabled:true,open:true}]},
-    {id:'2117483241846419460',account:'mch003',nickname:'白茶生活',enabled:false,shopCount:0,enabledShopCount:0,createdAt:'2026-10-24 11:05',updatedAt:'2026-10-24 11:05',shops:[]}
+    {id:'2117483241846419458',account:'mch001',nickname:'演示生活',enabled:true,shopCount:2,enabledShopCount:2,createdAt:'2026-10-18 09:20',updatedAt:'2026-10-27 10:16',shops:[{no:'SHAN-YE',name:'演示生活店A',enabled:true,open:true},{no:'YEAH-OUTLET',name:'演示折扣店',enabled:true,open:false}]},
+    {id:'2117483241846419459',account:'mch002',nickname:'演示数码',enabled:true,shopCount:1,enabledShopCount:1,createdAt:'2026-10-20 14:32',updatedAt:'2026-10-26 16:08',shops:[{no:'YEAH-DIGITAL',name:'演示数码生活馆',enabled:true,open:true}]},
+    {id:'2117483241846419460',account:'mch003',nickname:'演示茶居',enabled:false,shopCount:0,enabledShopCount:0,createdAt:'2026-10-24 11:05',updatedAt:'2026-10-24 11:05',shops:[]}
   ]);
   const [keyword,setKeyword] = useState('');
   const [status,setStatus] = useState('all');
@@ -1766,9 +1766,9 @@ function PlatformMerchants({ notify }) {
 
 function PlatformShops({ notify }) {
   const [shops,setShops] = useState([
-    {id:'10',shopNo:'SHAN-YE',shopName:'山野生活店',mchId:'1',mchName:'mch001',intro:'挑选耐用、舒适、有生活气息的日常好物。',enabled:true,open:true,commission:5,delay:7,createdAt:'2026-10-18 09:20',updatedAt:'2026-11-02 14:06',deletable:false,tone:'forest'},
-    {id:'11',shopNo:'YEAH-DIGITAL',shopName:'Yeah 数码生活馆',mchId:'2',mchName:'mch002',intro:'专注数码影音、智能设备与可靠配件。',enabled:true,open:false,commission:4,delay:7,createdAt:'2026-10-20 14:32',updatedAt:'2026-11-01 18:20',deletable:false,tone:'ocean'},
-    {id:'12',shopNo:'WHITE-TEA',shopName:'白茶生活馆',mchId:'3',mchName:'mch003',intro:'温和护肤与松弛生活方式精选。',enabled:false,open:true,commission:6,delay:15,createdAt:'2026-10-24 11:05',updatedAt:'2026-10-30 09:12',deletable:false,tone:'sand'}
+    {id:'10',shopNo:'SHAN-YE',shopName:'演示生活店A',mchId:'1',mchName:'mch001',intro:'挑选耐用、舒适、有生活气息的日常好物。',enabled:true,open:true,commission:5,delay:7,createdAt:'2026-10-18 09:20',updatedAt:'2026-11-02 14:06',deletable:false,tone:'forest'},
+    {id:'11',shopNo:'YEAH-DIGITAL',shopName:'演示数码生活馆',mchId:'2',mchName:'mch002',intro:'专注数码影音、智能设备与可靠配件。',enabled:true,open:false,commission:4,delay:7,createdAt:'2026-10-20 14:32',updatedAt:'2026-11-01 18:20',deletable:false,tone:'ocean'},
+    {id:'12',shopNo:'WHITE-TEA',shopName:'演示茶居生活馆',mchId:'3',mchName:'mch003',intro:'温和护肤与松弛生活方式精选。',enabled:false,open:true,commission:6,delay:15,createdAt:'2026-10-24 11:05',updatedAt:'2026-10-30 09:12',deletable:false,tone:'sand'}
   ]);
   const [merchant,setMerchant] = useState('all');
   const [keyword,setKeyword] = useState('');
@@ -1897,19 +1897,19 @@ function AdminMembers({ members, setMembers, notify, navigate }) {
 const REVIEW_ROWS_INITIAL = [
   { id:'r-1', spuId:'2117483241846419458', product:'云感降噪头戴耳机', spec:'雾银 / 标准版', orderNo:'YM202611020018', shopId:'SHAN-YE', user:'林可', rating:5, content:'佩戴舒适，降噪效果很好，通勤使用很合适。', hasImage:true, replied:true, lastReply:'merchant', visible:true, time:'2026-11-01 18:42:10', art:'headphone', images:['headphone','headphone'], replies:[{sender:'merchant',content:'感谢认可，耳罩支持拆卸清洁。',time:'2026-11-01 19:20'},{sender:'buyer',content:'好的，请问替换耳罩可以单独购买吗？',time:'2026-11-01 19:36'}] },
   { id:'r-2', spuId:'2117483241846419461', product:'白茶屏障修护精华', spec:'30ml', orderNo:'YM202611010086', shopId:'YEAH-DIGITAL', user:'陈一禾', rating:5, content:'敏感肌使用没有刺激，吸收速度比较快。', hasImage:false, replied:false, lastReply:'', visible:true, time:'2026-10-28 09:16:22', art:'serum', images:[], replies:[] },
-  { id:'r-3', spuId:'2117483241846419464', product:'山野拼配挂耳咖啡', spec:'10 片装', orderNo:'YM202610290032', shopId:'SHAN-YE', user:'周予安', rating:3, content:'包装有轻微压痕，咖啡本身没有受影响。', hasImage:true, replied:true, lastReply:'buyer', visible:false, time:'2026-10-24 16:30:08', art:'coffee', images:['coffee'], replies:[{sender:'merchant',content:'已为您登记包装问题并反馈仓库。',time:'2026-10-25 09:12'},{sender:'buyer',content:'收到，希望后续改进包装。',time:'2026-10-25 09:40'}] }
+  { id:'r-3', spuId:'2117483241846419464', product:'演示拼配挂耳咖啡', spec:'10 片装', orderNo:'YM202610290032', shopId:'SHAN-YE', user:'周予安', rating:3, content:'包装有轻微压痕，咖啡本身没有受影响。', hasImage:true, replied:true, lastReply:'buyer', visible:false, time:'2026-10-24 16:30:08', art:'coffee', images:['coffee'], replies:[{sender:'merchant',content:'已为您登记包装问题并反馈仓库。',time:'2026-10-25 09:12'},{sender:'buyer',content:'收到，希望后续改进包装。',time:'2026-10-25 09:40'}] }
 ];
 
 const REVIEW_SPU_OPTIONS = [
   { value:'2117483241846419458', label:'云感降噪头戴耳机', id:'SPU 2117483241846419458' },
   { value:'2117483241846419461', label:'白茶屏障修护精华', id:'SPU 2117483241846419461' },
-  { value:'2117483241846419464', label:'山野拼配挂耳咖啡', id:'SPU 2117483241846419464' },
+  { value:'2117483241846419464', label:'演示拼配挂耳咖啡', id:'SPU 2117483241846419464' },
   { value:'2117483241846419470', label:'弧光人体工学休闲椅', id:'SPU 2117483241846419470' }
 ];
 const REVIEW_SHOP_OPTIONS = [
-  { value:'SHAN-YE', label:'山野生活店', id:'SHAN-YE' },
-  { value:'YEAH-DIGITAL', label:'Yeah 数码生活馆', id:'YEAH-DIGITAL' },
-  { value:'WHITE-TEA', label:'白茶生活馆', id:'WHITE-TEA' }
+  { value:'SHAN-YE', label:'演示生活店A', id:'SHAN-YE' },
+  { value:'YEAH-DIGITAL', label:'演示数码生活馆', id:'YEAH-DIGITAL' },
+  { value:'WHITE-TEA', label:'演示茶居生活馆', id:'WHITE-TEA' }
 ];
 
 function ReviewSearchPicker({ value, options, placeholder, onChange }) {
@@ -2533,7 +2533,7 @@ const seckillRichPlain = (html)=>{ if(!html) return ''; const div=document.creat
 const seckillRichHasContent = (html)=> !!html && (!!seckillRichPlain(html) || /<img|<iframe/i.test(html));
 const SECKILL_APPLIES_INITIAL = [
   {
-    id:'ap-1', activityId:'sa-2', sessionId:'ss-5', mchName:'山野生活', shopName:'山野生活店',
+    id:'ap-1', activityId:'sa-2', sessionId:'ss-5', mchName:'演示生活', shopName:'演示生活店A',
     spuName:'轻量露营折叠桌', art:'chair', detailDesc:'<p>铝合金折叠结构，桌面承重 30kg，附收纳袋。</p><h3>产品亮点</h3><ul><li><strong>一秒开合</strong>：免安装折叠骨架，收纳厚度仅 8cm</li><li>阳极氧化铝桌面，<span style="color:#e6a23c">耐刮耐高温</span>，可直接放置卡式炉</li><li>附 600D 牛津布收纳袋，肩背手提两用</li></ul><p><img src="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27560%27 height=%27220%27%3E%3Crect width=%27560%27 height=%27220%27 rx=%2712%27 fill=%27%23e8efe9%27/%3E%3Ctext x=%27280%27 y=%27118%27 text-anchor=%27middle%27 font-size=%2718%27 fill=%27%2365726a%27%3EFOLDING TABLE · 120×60cm%3C/text%3E%3C/svg%3E" alt="折叠桌展开示意"/></p><blockquote>露营实测：四人围坐不晃动，桌面可同时放炉具与餐具。</blockquote>',
     auditStatus:1, applyTime:'2026-11-17 10:24:00', auditTime:'', applyRemark:'加场首推，计划限量 80 件。', auditRemark:'',
     skus:[seckillApplySku('原木色 · 中号','CAMP-TABLE-M',459,269,50),seckillApplySku('曜石黑 · 中号','CAMP-TABLE-BK',459,269,30)]
@@ -2545,7 +2545,7 @@ const SECKILL_APPLIES_INITIAL = [
     skus:[seckillApplySku('雾银 · 600ml','KETTLE-600-SV',199,109,60),seckillApplySku('哑黑 · 600ml','KETTLE-600-BK',209,119,40)]
   },
   {
-    id:'ap-3', activityId:'sa-2', sessionId:'ss-4', mchName:'山野生活', shopName:'山野生活店',
+    id:'ap-3', activityId:'sa-2', sessionId:'ss-4', mchName:'演示生活', shopName:'演示生活店A',
     spuName:'弧光人体工学休闲椅', art:'chair', detailDesc:'<p>高回弹海绵与弧形靠背，适配客厅阅读角。</p><h3>坐感说明</h3><ol><li>45D 高回弹海绵，久坐不塌陷</li><li>弧形靠背贴合腰椎曲线，倾角 105°</li><li>实木框架 + 蛇形弹簧，承重 150kg</li></ol><blockquote>面料可选棉麻 / 科技布，秒杀场次默认发棉麻款。</blockquote>',
     auditStatus:2, applyTime:'2026-11-15 16:40:00', auditTime:'2026-11-16 09:30:00', applyRemark:'主推款，参与晚八点场。', auditRemark:'资料完整，秒杀价符合活动要求。',
     skus:[seckillApplySku('暖棕 · 标准款','ARC-CHAIR-BR',1299,699,60),seckillApplySku('雾灰 · 标准款','ARC-CHAIR-GY',1299,699,60)]
@@ -2563,31 +2563,31 @@ const SECKILL_APPLIES_INITIAL = [
     skus:[seckillApplySku('雪松白茶 · 200ml','DIFFUSER-200',259,139,80),seckillApplySku('无花果 · 200ml','DIFFUSER-FIG',259,139,60)]
   },
   {
-    id:'ap-6', activityId:'sa-8', sessionId:'ss-14', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆',
+    id:'ap-6', activityId:'sa-8', sessionId:'ss-14', mchName:'演示数码', shopName:'演示数码生活馆',
     spuName:'主动降噪真无线耳机', art:'headphone', detailDesc:'<p>42dB 主动降噪，双设备连接，单次续航 8 小时。</p><h3>核心参数</h3><ul><li><strong>42dB 混合降噪</strong>，地铁 / 机舱场景实测</li><li>蓝牙 5.4，双设备无缝切换</li><li>单次 8h，含仓 32h，支持快充</li></ul>',
     auditStatus:1, applyTime:'2026-11-05 21:40:00', auditTime:'', applyRemark:'会员专享场，计划报名 200 件。', auditRemark:'',
     skus:[seckillApplySku('曜石黑 · 标准版','TWS-ANC-BK',399,299,100),seckillApplySku('雾银 · 标准版','TWS-ANC-SV',399,299,100)]
   },
   {
-    id:'ap-7', activityId:'sa-8', sessionId:'ss-14', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆',
+    id:'ap-7', activityId:'sa-8', sessionId:'ss-14', mchName:'演示数码', shopName:'演示数码生活馆',
     spuName:'云感降噪头戴耳机', art:'headphone', detailDesc:'<p>40mm 动圈单元，佩戴轻量，支持有线模式。</p><p>整机 <strong>248g</strong>，蛋白皮耳罩 + 减压头梁，长时间佩戴不夹头。</p><ul><li>有线 / 蓝牙双模，没电也能听</li><li>折叠收纳，附硬壳收纳包</li></ul>',
     auditStatus:2, applyTime:'2026-11-03 10:15:00', auditTime:'2026-11-04 09:30:00', applyRemark:'主推款，备货 120 件。', auditRemark:'品牌授权与质检资料已核对，通过。',
     skus:[seckillApplySku('曜石黑 · 标准版','HEAD-ANC-BK',999,599,60),seckillApplySku('雾银 · 标准版','HEAD-ANC-SV',999,599,60)]
   },
   {
-    id:'ap-8', activityId:'sa-8', sessionId:'ss-15', mchName:'声屿音频', shopName:'声屿音频店',
+    id:'ap-8', activityId:'sa-8', sessionId:'ss-15', mchName:'演示音频', shopName:'演示音频店',
     spuName:'开放式运动耳机', art:'headphone', detailDesc:'<p><br></p>',
     auditStatus:3, applyTime:'2026-11-04 16:22:00', auditTime:'2026-11-05 11:10:00', applyRemark:'加场报名 60 件。', auditRemark:'秒杀价与近期活动价差不足，请调整后再报。',
     skus:[seckillApplySku('曜石黑 · 运动版','OPEN-SPORT-BK',299,229,60)]
   },
   {
-    id:'ap-9', activityId:'sa-8', sessionId:'ss-15', mchName:'山野生活', shopName:'山野生活店',
+    id:'ap-9', activityId:'sa-8', sessionId:'ss-15', mchName:'演示生活', shopName:'演示生活店A',
     spuName:'户外便携音箱', art:'headphone', detailDesc:'<p>双单元立体声，IPX7 防水，续航 12 小时。</p><ul><li>20W 双单元 + 被动振膜，低频下潜 60Hz</li><li>IPX7 防水，雨天 / 泳池边可用</li><li>支持 TWS 串联，两台组立体声</li></ul><blockquote>挂绳孔位兼容主流登山扣，徒步可外挂背包。</blockquote>',
     auditStatus:2, applyTime:'2026-11-03 14:08:00', auditTime:'2026-11-04 10:02:00', applyRemark:'户外场景主推，库存 80 件。', auditRemark:'资料齐全，通过。',
     skus:[seckillApplySku('松针绿 · 标准版','SPK-OUT-GN',499,329,50),seckillApplySku('岩石灰 · 标准版','SPK-OUT-GY',499,329,30)]
   },
   {
-    id:'ap-10', activityId:'sa-5', sessionId:'ss-8', mchName:'山野生活', shopName:'山野生活店',
+    id:'ap-10', activityId:'sa-5', sessionId:'ss-8', mchName:'演示生活', shopName:'演示生活店A',
     spuName:'轻量露营折叠椅', art:'chair', detailDesc:'<p>铝合金支架，收纳体积小，承重 120kg。</p><ul><li>7075 铝合金杖杆，整椅仅 980g</li><li>收纳后约雨伞大小，侧袋可放</li><li>牛津布坐面，透气耐磨</li></ul>',
     auditStatus:2, applyTime:'2026-11-13 09:16:00', auditTime:'2026-11-14 10:05:00', applyRemark:'日间场主推，备货 80 件。', auditRemark:'通过，库存与价格符合要求。',
     skus:[seckillApplySku('沙丘色 · 标准款','CAMP-CHAIR-SD',329,199,40),seckillApplySku('墨绿色 · 标准款','CAMP-CHAIR-GN',329,199,40)]
@@ -2599,13 +2599,13 @@ const SECKILL_APPLIES_INITIAL = [
     skus:[seckillApplySku('钛本色 · 450ml','CUP-TI-450',399,259,60)]
   },
   {
-    id:'ap-12', activityId:'sa-1', sessionId:'ss-1', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆',
+    id:'ap-12', activityId:'sa-1', sessionId:'ss-1', mchName:'演示数码', shopName:'演示数码生活馆',
     spuName:'头戴式降噪耳机 Pro', art:'headphone', detailDesc:'<p>自适应降噪与空间音频，支持多设备切换。</p><h3>Pro 升级点</h3><ul><li><strong>自适应降噪</strong>：随环境噪声实时调节深度</li><li>空间音频 + 头部追踪，观影更沉浸</li><li><span style="color:#409eff">三设备同时连接</span>，会议 / 手机 / 平板秒切</li></ul>',
     auditStatus:2, applyTime:'2026-10-20 10:22:00', auditTime:'2026-10-21 09:18:00', applyRemark:'早鸟场主推款。', auditRemark:'通过，资料与价格均符合要求。',
     skus:[seckillApplySku('曜石黑 · Pro','HEAD-PRO-BK',1299,799,40),seckillApplySku('雾银 · Pro','HEAD-PRO-SV',1299,799,40)]
   },
   {
-    id:'ap-13', activityId:'sa-6', sessionId:'ss-10', mchName:'声屿音频', shopName:'声屿音频店',
+    id:'ap-13', activityId:'sa-6', sessionId:'ss-10', mchName:'演示音频', shopName:'演示音频店',
     spuName:'便携蓝牙音箱', art:'headphone', detailDesc:'织物网罩与金属提手，支持立体声串联。',
     auditStatus:3, applyTime:'2026-10-29 15:40:00', auditTime:'2026-10-30 10:05:00', applyRemark:'返场活动报名。', auditRemark:'同款近 30 天存在更低成交价，驳回。',
     skus:[seckillApplySku('砂岩灰 · 标准版','SPK-GRAY',399,279,40)]
@@ -2617,37 +2617,37 @@ const SECKILL_APPLIES_INITIAL = [
     skus:[seckillApplySku('透明 · 1L','COLD-BREW-1L',159,89,50)]
   },
   {
-    id:'ap-15', activityId:'sa-1', sessionId:'ss-2', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆',
+    id:'ap-15', activityId:'sa-1', sessionId:'ss-2', mchName:'演示数码', shopName:'演示数码生活馆',
     spuName:'真无线降噪耳机 Air', art:'headphone', detailDesc:'<p>半入耳轻量设计，单次续航 6 小时，支持无线充电。</p><ul><li>13mm 动圈单元，低频量感充足</li><li>双麦通话降噪，地铁通话清晰</li><li>含仓 24h，充电 10 分钟听 2 小时</li></ul>',
     auditStatus:2, applyTime:'2026-10-21 09:40:00', auditTime:'2026-10-22 10:05:00', applyRemark:'主会场次推款，备货 100 件。', auditRemark:'通过，价格与库存符合要求。',
     skus:[seckillApplySku('曜石黑 · Air','TWS-AIR-BK',399,249,60),seckillApplySku('雾银 · Air','TWS-AIR-SV',399,249,40)]
   },
   {
-    id:'ap-16', activityId:'sa-1', sessionId:'ss-1', mchName:'声屿音频', shopName:'声屿音频店',
+    id:'ap-16', activityId:'sa-1', sessionId:'ss-1', mchName:'演示音频', shopName:'演示音频店',
     spuName:'桌面监听音箱', art:'headphone', detailDesc:'<p>4 英寸低音单元 + 丝膜高音，桌面近场监听。</p><blockquote>早鸟场限量 30 台，售完即止。</blockquote>',
     auditStatus:2, applyTime:'2026-10-20 15:12:00', auditTime:'2026-10-21 09:30:00', applyRemark:'早鸟场限量 30 台。', auditRemark:'通过，限量库存与报名一致。',
     skus:[seckillApplySku('胡桃木 · 标准版','MONITOR-SPK-WN',699,429,30)]
   },
   {
-    id:'ap-17', activityId:'sa-6', sessionId:'ss-10', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆',
+    id:'ap-17', activityId:'sa-6', sessionId:'ss-10', mchName:'演示数码', shopName:'演示数码生活馆',
     spuName:'头戴式游戏耳机', art:'headphone', detailDesc:'<p>50mm 单元与可拆卸麦克风，支持 7.1 声道。</p><ul><li>USB / 3.5mm 双接口</li><li>记忆棉耳罩，长时间佩戴不压耳</li></ul>',
     auditStatus:2, applyTime:'2026-10-29 10:20:00', auditTime:'2026-10-30 09:40:00', applyRemark:'返场上午场主推。', auditRemark:'通过，历史活动资料完整。',
     skus:[seckillApplySku('曜石黑 · 游戏版','HEAD-GAME-BK',599,359,50)]
   },
   {
-    id:'ap-18', activityId:'sa-6', sessionId:'ss-11', mchName:'声屿音频', shopName:'声屿音频店',
+    id:'ap-18', activityId:'sa-6', sessionId:'ss-11', mchName:'演示音频', shopName:'演示音频店',
     spuName:'便携 K 歌音箱', art:'headphone', detailDesc:'<p>30W 双单元，自带无线麦克风与混响调节。</p><p>续航 8 小时，支持蓝牙 / U 盘 / TF 卡播放。</p>',
     auditStatus:2, applyTime:'2026-10-29 14:05:00', auditTime:'2026-10-30 10:12:00', applyRemark:'返场下午场，库存 40 件。', auditRemark:'通过。',
     skus:[seckillApplySku('砂岩灰 · 标准版','SPK-KARAOKE-GY',899,549,40)]
   },
   {
-    id:'ap-19', activityId:'sa-8', sessionId:'ss-14', mchName:'声屿音频', shopName:'声屿音频店',
+    id:'ap-19', activityId:'sa-8', sessionId:'ss-14', mchName:'演示音频', shopName:'演示音频店',
     spuName:'开放式运动耳机 Pro', art:'headphone', detailDesc:'<p>不入耳开放式结构，IPX5 防汗，续航 10 小时。</p><ul><li>定向声场技术，减少漏音</li><li>钛合金记忆耳挂，跑步不位移</li></ul>',
     auditStatus:2, applyTime:'2026-11-02 09:36:00', auditTime:'2026-11-03 10:20:00', applyRemark:'会员首场运动品类补充。', auditRemark:'通过，质检资料齐全。',
     skus:[seckillApplySku('松针绿 · Pro','OPEN-PRO-GN',499,329,50)]
   },
   {
-    id:'ap-20', activityId:'sa-8', sessionId:'ss-14', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆',
+    id:'ap-20', activityId:'sa-8', sessionId:'ss-14', mchName:'演示数码', shopName:'演示数码生活馆',
     spuName:'智能降噪耳夹耳机', art:'headphone', detailDesc:'<p>耳夹式开放设计，单耳 5.6g，支持空间音频。</p><p><strong>自适应降噪</strong>按环境噪声调节深度，含仓续航 28 小时。</p>',
     auditStatus:2, applyTime:'2026-11-02 16:48:00', auditTime:'2026-11-03 11:05:00', applyRemark:'会员首场新品，限量 60 件。', auditRemark:'通过，新品资料与价格符合要求。',
     skus:[seckillApplySku('雾银 · 标准版','CLIP-ANC-SV',299,199,60)]
@@ -4055,13 +4055,13 @@ function moduleDefinition(surface, page) {
   const modules = {
     platform: {
       merchants: { title:'商家管理', desc:'维护商家登录账号和关联店铺', action:'新增商家', columns:['商家账号','店铺数量','账号状态','创建时间'], rows:[['mch001','2 家','启用','2026-10-18 09:20'],['mch002','1 家','启用','2026-10-20 14:32'],['mch003','0 家','停用','2026-10-24 11:05']] },
-      shops: { title:'店铺管理', desc:'管理平台店铺、佣金、结算周期和平台状态', action:'新增店铺', columns:['店铺编号','店铺名称','所属商家','平台佣金','结算周期','平台状态','创建时间'], rows:[['SHAN-YE','山野生活店','mch001','5%','T+7','正常营业','2026-10-18'],['YEAH-DIGITAL','Yeah 数码生活馆','mch002','4%','T+7','正常营业','2026-10-20'],['WHITE-TEA','白茶生活馆','mch003','6%','T+15','暂停营业','2026-10-24']] },
+      shops: { title:'店铺管理', desc:'管理平台店铺、佣金、结算周期和平台状态', action:'新增店铺', columns:['店铺编号','店铺名称','所属商家','平台佣金','结算周期','平台状态','创建时间'], rows:[['SHAN-YE','演示生活店A','mch001','5%','T+7','正常营业','2026-10-18'],['YEAH-DIGITAL','演示数码生活馆','mch002','4%','T+7','正常营业','2026-10-20'],['WHITE-TEA','演示茶居生活馆','mch003','6%','T+15','暂停营业','2026-10-24']] },
       categories: { title:'平台分类', desc:'维护 App 分类页使用的平台三级分类树', action:'新增平台分类', columns:['分类图片','平台分类名称','分类编码','层级','排序','备注','更新时间'], rows:[['数','数码家电','digital','1','1','平台一级分类','2026-10-28 09:12'],['耳','耳机音响','audio','2','2','数码家电子分类','2026-10-28 09:16'],['机','头戴耳机','headphone','3','1','三级分类','2026-10-28 09:20']] },
-      reviews: { title:'评价管理', desc:'查看、隐藏和恢复商品评价及回复', tabs:['全部评价','已隐藏'], columns:['商品','评价用户','评分','评价内容','状态'], rows:[['云感降噪头戴耳机','林可','5 星','佩戴舒适，降噪效果很好','公开'],['白茶屏障修护精华','陈一禾','5 星','敏感肌使用没有刺激','公开'],['山野拼配挂耳咖啡','周予安','3 星','包装有轻微压痕','已隐藏']] },
+      reviews: { title:'评价管理', desc:'查看、隐藏和恢复商品评价及回复', tabs:['全部评价','已隐藏'], columns:['商品','评价用户','评分','评价内容','状态'], rows:[['云感降噪头戴耳机','林可','5 星','佩戴舒适，降噪效果很好','公开'],['白茶屏障修护精华','陈一禾','5 星','敏感肌使用没有刺激','公开'],['演示拼配挂耳咖啡','周予安','3 星','包装有轻微压痕','已隐藏']] },
       points: { title:'积分管理', desc:'查询积分流水并维护积分获取规则', tabs:['积分流水','积分规则'], columns:['会员','业务类型','变动积分','变动前','变动后'], rows:[['林可','订单完成','+399','881','1,280'],['林可','完成评价','+10','871','881'],['陈一禾','平台调整','+500','3,000','3,500']] },
       'points-mall': { title:'积分商城', desc:'管理积分商品、分类和兑换订单', action:'新增积分商品', tabs:['商品分类','积分商品','兑换订单'], columns:['积分商品','类型','积分价格','库存','状态'], rows:[['品牌帆布袋','实物商品','600','36','已上架'],['全店 20 元券','优惠券','300','88','已上架'],['专属客服权益','虚拟权益','1,200','12','已下架']] },
       seckill: { title:'秒杀管理', desc:'管理活动、场次、报名审核、商品与成交数据', action:'新建活动', tabs:['活动管理','场次管理','报名审核','商品管理','实时监控','成交分析'], columns:['活动','报名时间','活动时间','商品数','状态'], rows:[['秋日数码秒杀','10/20–10/24','10/27 10:00–12:00','8','进行中'],['晚八点居家场','10/22–10/26','10/28 20:00–22:00','5','待开始']] },
-      groupbuy: { title:'拼团管理', desc:'管理拼团活动、审核、商品与订单', action:'新建活动', tabs:['活动管理','申请审核','商品管理','订单管理'], columns:['活动','成团人数','开团上限','活动时间','状态'], rows:[['双人好物团','2 人','20 团','10/27–10/31','活动中'],['山野咖啡拼团','3 人','不限','11/01–11/05','待开始']] },
+      groupbuy: { title:'拼团管理', desc:'管理拼团活动、审核、商品与订单', action:'新建活动', tabs:['活动管理','申请审核','商品管理','订单管理'], columns:['活动','成团人数','开团上限','活动时间','状态'], rows:[['双人好物团','2 人','20 团','10/27–10/31','活动中'],['演示咖啡拼团','3 人','不限','11/01–11/05','待开始']] },
       content: { title:'首页运营', desc:'配置 Banner 与 App 快捷入口', action:'新增内容', tabs:['Banner','快捷入口'], columns:['名称','展示位置','跳转目标','排序','状态'], rows:[['秋日上新','首页 Banner','商品详情','1','启用'],['积分商城','快捷入口','积分商城','5','启用'],['拼团活动','快捷入口','拼团活动','2','启用']] },
       feedback: { title:'意见反馈', desc:'处理会员问题与建议', tabs:['全部','待处理','处理中','已解决'], columns:['会员','反馈内容','联系方式','提交时间','状态'], rows:[['林可','希望优化订单页面信息层级','138****7621','10/27 09:12','待处理'],['周予安','商品图片加载偶尔较慢','-','10/26 18:40','处理中'],['陈一禾','建议增加积分兑换商品','177****4403','10/24 15:22','已解决']] }
     },
@@ -4073,9 +4073,9 @@ function moduleDefinition(surface, page) {
       reviews: { title:'评价管理', desc:'查看并回复本店商品评价', tabs:['全部评价','待回复','已回复'], columns:['商品','评价用户','评分','评价内容','回复状态'], rows:[['云感降噪头戴耳机','林可','5 星','佩戴两小时没有压耳','已回复'],['便携蓝牙音箱','木棉','4 星','低音表现不错','待回复']] },
       coupons: { title:'优惠券管理', desc:'配置店铺券并查看领取和使用记录', action:'新增优惠券', tabs:['优惠券','领取记录','使用记录'], columns:['优惠券','类型','优惠内容','已领取/总量','状态'], rows:[['全店满 199 减 20','满减券','满199减20','88/300','启用'],['护肤专享 9 折券','折扣券','9折','42/100','启用'],['新人无门槛券','无门槛券','减8元','100/100','已领完']] },
       seckill: { title:'秒杀活动', desc:'查看平台活动并提交商品报名', tabs:['活动列表','报名记录','秒杀商品'], columns:['活动','报名时间','活动时间','报名状态','操作'], rows:[['秋日数码秒杀','10/20–10/24','10/27 10:00','审核通过','查看商品'],['晚八点居家场','10/22–10/26','10/28 20:00','可报名','申请参加']] },
-      groupbuy: { title:'拼团活动', desc:'申请活动并管理拼团商品与订单', tabs:['活动列表','申请记录','拼团商品','拼团订单'], columns:['活动','成团人数','活动时间','申请状态','状态'], rows:[['双人好物团','2 人','10/27–10/31','审核通过','活动中'],['山野咖啡拼团','3 人','11/01–11/05','待审核','待开始']] },
+      groupbuy: { title:'拼团活动', desc:'申请活动并管理拼团商品与订单', tabs:['活动列表','申请记录','拼团商品','拼团订单'], columns:['活动','成团人数','活动时间','申请状态','状态'], rows:[['双人好物团','2 人','10/27–10/31','审核通过','活动中'],['演示咖啡拼团','3 人','11/01–11/05','待审核','待开始']] },
       shipping: { title:'物流设置', desc:'管理发货地址和物流服务商', action:'新增物流公司', tabs:['物流公司','发货地址'], columns:['物流公司','编码','是否常用','更新时间','状态'], rows:[['顺丰速运','SF','是','10/26 17:22','启用'],['京东物流','JD','是','10/25 10:16','启用'],['圆通速递','YTO','否','10/24 09:05','启用']] },
-      settings: { title:'店铺设置', desc:'维护当前登录店铺的基础资料与营业信息', action:'保存设置', columns:['配置项','当前内容','更新时间','操作','状态'], rows:[['店铺名称','山野生活店','10/27 08:12','编辑','已生效'],['客服电话','400-800-2026','10/24 16:30','编辑','已生效'],['营业状态','正常营业','10/20 09:00','编辑','已生效']] }
+      settings: { title:'店铺设置', desc:'维护当前登录店铺的基础资料与营业信息', action:'保存设置', columns:['配置项','当前内容','更新时间','操作','状态'], rows:[['店铺名称','演示生活店A','10/27 08:12','编辑','已生效'],['客服电话','400-800-2026','10/24 16:30','编辑','已生效'],['营业状态','正常营业','10/20 09:00','编辑','已生效']] }
     }
   };
   return modules[surface]?.[page];
@@ -4083,16 +4083,16 @@ function moduleDefinition(surface, page) {
 
 function moduleTabView(surface, page, tab, fallback) {
   const views = {
-    'platform:reviews:已隐藏': { columns:['商品','评价用户','评分','评价内容','状态'], rows:[['山野拼配挂耳咖啡','周予安','3 星','包装有轻微压痕','已隐藏']] },
+    'platform:reviews:已隐藏': { columns:['商品','评价用户','评分','评价内容','状态'], rows:[['演示拼配挂耳咖啡','周予安','3 星','包装有轻微压痕','已隐藏']] },
     'platform:points:积分流水': { columns:['会员ID','会员','业务类型','变动积分','变动前','变动后','业务单号','创建时间'], rows:[['211386217001','林可','订单完成','+399','881','1,280','YM202611020018','2026-11-01 18:42'],['211386217001','林可','完成评价','+10','871','881','YM202611010086','2026-10-28 09:16'],['211386217004','陈一禾','积分兑换','-300','3,800','3,500','PX202610240012','2026-10-24 16:30'],['211386217002','周予安','平台调整','+500','3,000','3,500','ADJ202610200003','2026-10-20 10:12']] },
     'platform:points:积分规则': { columns:['规则名称','触发事件','积分值','每日上限','状态'], rows:[['订单完成赠送','订单完成','实付 1 元 = 1 积分','2,000','启用'],['评价奖励','首次发表评价','10 积分','10','启用'],['注册奖励','完成会员注册','50 积分','50','停用']] },
     'platform:points-mall:商品分类': { columns:['分类名称','分类编码','商品数','排序','状态'], rows:[['实物好礼','physical','6','1','启用'],['优惠券','coupon','4','2','启用'],['会员权益','benefit','3','3','启用']] },
     'platform:points-mall:兑换订单': { columns:['兑换单号','会员','兑换商品','消耗积分','状态'], rows:[['PX20261027001','林可','品牌帆布袋','600','待发货'],['PX20261020008','周予安','全店 20 元券','300','已完成']] },
     'platform:seckill:场次管理': { columns:['场次','活动','开始时间','结束时间','商品数'], rows:[['10:00 场','秋日数码秒杀','10/27 10:00','10/27 12:00','8'],['20:00 场','晚八点居家场','10/28 20:00','10/28 22:00','5']] },
-    'platform:seckill:报名审核': { columns:['商家','店铺','活动','商品','审核状态'], rows:[['Yeah 数码','Yeah 数码生活馆','秋日数码秒杀','云感降噪头戴耳机','待审核'],['山野生活','山野生活店','晚八点居家场','弧光人体工学休闲椅','审核通过']] },
-    'platform:groupbuy:申请审核': { columns:['申请时间','商家','店铺','活动','审核状态'], rows:[['10/24 09:18','Yeah 数码','Yeah 数码生活馆','双人好物团','待审核'],['10/23 16:40','山野生活','山野生活店','山野咖啡拼团','审核通过']] },
-    'platform:groupbuy:商品管理': { columns:['拼团商品','源商品','拼团价','拼团库存','状态'], rows:[['白茶修护双人团','白茶屏障修护精华','¥139.00','48','销售中'],['山野咖啡三人团','山野拼配挂耳咖啡','¥49.00','90','销售中']] },
-    'platform:groupbuy:订单管理': { columns:['订单编号','拼团活动','团编号','已占席/成团','状态'], rows:[['YM202610260018','双人好物团','G20261027003','2/2','待发货'],['YM202610270021','山野咖啡拼团','G20261027008','2/3','待成团']] },
+    'platform:seckill:报名审核': { columns:['商家','店铺','活动','商品','审核状态'], rows:[['演示数码','演示数码生活馆','秋日数码秒杀','云感降噪头戴耳机','待审核'],['演示生活','演示生活店A','晚八点居家场','弧光人体工学休闲椅','审核通过']] },
+    'platform:groupbuy:申请审核': { columns:['申请时间','商家','店铺','活动','审核状态'], rows:[['10/24 09:18','演示数码','演示数码生活馆','双人好物团','待审核'],['10/23 16:40','演示生活','演示生活店A','演示咖啡拼团','审核通过']] },
+    'platform:groupbuy:商品管理': { columns:['拼团商品','源商品','拼团价','拼团库存','状态'], rows:[['白茶修护双人团','白茶屏障修护精华','¥139.00','48','销售中'],['演示咖啡三人团','演示拼配挂耳咖啡','¥49.00','90','销售中']] },
+    'platform:groupbuy:订单管理': { columns:['订单编号','拼团活动','团编号','已占席/成团','状态'], rows:[['YM202610260018','双人好物团','G20261027003','2/2','待发货'],['YM202610270021','演示咖啡拼团','G20261027008','2/3','待成团']] },
     'platform:content:快捷入口': { columns:['入口名称','图标','跳转目标','排序','状态'], rows:[['秒杀','闪电','秒杀活动','1','启用'],['拼团','用户组','拼团活动','2','启用'],['积分商城','钻石','积分中心','4','启用']] },
     'platform:feedback:待处理': { columns:['会员','反馈内容','联系方式','提交时间','状态'], rows:[['林可','希望优化订单页面信息层级','138****7621','10/27 09:12','待处理']] },
     'platform:feedback:处理中': { columns:['会员','反馈内容','处理人','更新时间','状态'], rows:[['周予安','商品图片加载偶尔较慢','admin','10/27 08:40','处理中']] },
@@ -4104,9 +4104,9 @@ function moduleTabView(surface, page, tab, fallback) {
     'merchant:coupons:使用记录': { columns:['会员','优惠券','关联订单','优惠金额','使用时间'], rows:[['周予安','新人无门槛券','YM202610260018','¥8.00','10/26 19:36'],['陈一禾','护肤专享 9 折券','YM202610270002','¥16.80','10/27 10:02']] },
     'merchant:seckill:报名记录': { columns:['活动','报名商品','秒杀价','报名时间','状态'], rows:[['秋日数码秒杀','云感降噪头戴耳机','¥299.00','10/23 09:12','审核通过'],['晚八点居家场','弧光人体工学休闲椅','¥499.00','10/25 14:36','待审核']] },
     'merchant:seckill:秒杀商品': { columns:['活动','商品','秒杀价','活动库存','状态'], rows:[['秋日数码秒杀','云感降噪头戴耳机','¥299.00','18','销售中'],['晚八点居家场','弧光人体工学休闲椅','¥499.00','10','待开始']] },
-    'merchant:groupbuy:申请记录': { columns:['申请时间','活动','商品','审核结果','状态'], rows:[['10/24 09:18','双人好物团','白茶屏障修护精华','审核通过','活动中'],['10/23 16:40','山野咖啡拼团','山野拼配挂耳咖啡','待审核','待审核']] },
-    'merchant:groupbuy:拼团商品': { columns:['拼团商品','源商品','拼团价','库存','状态'], rows:[['白茶修护双人团','白茶屏障修护精华','¥139.00','48','销售中'],['山野咖啡三人团','山野拼配挂耳咖啡','¥49.00','90','待开始']] },
-    'merchant:groupbuy:拼团订单': { columns:['订单编号','拼团活动','团编号','已占席/成团','状态'], rows:[['YM202610260018','双人好物团','G20261027003','2/2','待发货'],['YM202610270021','山野咖啡拼团','G20261027008','2/3','待成团']] },
+    'merchant:groupbuy:申请记录': { columns:['申请时间','活动','商品','审核结果','状态'], rows:[['10/24 09:18','双人好物团','白茶屏障修护精华','审核通过','活动中'],['10/23 16:40','演示咖啡拼团','演示拼配挂耳咖啡','待审核','待审核']] },
+    'merchant:groupbuy:拼团商品': { columns:['拼团商品','源商品','拼团价','库存','状态'], rows:[['白茶修护双人团','白茶屏障修护精华','¥139.00','48','销售中'],['演示咖啡三人团','演示拼配挂耳咖啡','¥49.00','90','待开始']] },
+    'merchant:groupbuy:拼团订单': { columns:['订单编号','拼团活动','团编号','已占席/成团','状态'], rows:[['YM202610260018','双人好物团','G20261027003','2/2','待发货'],['YM202610270021','演示咖啡拼团','G20261027008','2/3','待成团']] },
     'merchant:shipping:发货地址': { columns:['地址名称','联系人','联系电话','详细地址','状态'], rows:[['默认发货仓','周予安','138****1622','杭州市余杭区仓前街道 18 号','默认'],['售后收货点','林可','186****7304','杭州市西湖区文三路 88 号','启用']] }
   };
   return views[`${surface}:${page}:${tab}`] || fallback;
@@ -4406,7 +4406,7 @@ const HOME_BANNERS_INITIAL = [
   { id:'hb-1', art:'headphone', tone:'forest', kicker:'本周精选', caption:'秋日声学上新', title:'安静，留给喜欢的声音', target:'/pages/product/list?scene=new', sort:1, isEnabled:true, createdAt:'2026-11-01 09:12:08', updatedAt:'2026-11-02 10:18:32' },
   { id:'hb-2', art:'chair', tone:'clay', kicker:'居家焕新', caption:'居家生活专场', title:'把松弛感，搬进日常每个角落', target:'/pages/product/list?category=home', sort:2, isEnabled:true, createdAt:'2026-10-28 14:20:11', updatedAt:'2026-10-30 09:05:24' },
   { id:'hb-3', art:'serum', tone:'ocean', kicker:'积分有礼', caption:'积分商城上新', title:'积分商城好礼上新', target:'/pages/points-mall/list', sort:3, isEnabled:true, createdAt:'2026-10-24 16:02:45', updatedAt:'2026-10-24 16:02:45' },
-  { id:'hb-4', art:'coffee', tone:'ink', kicker:'周末市集', caption:'周末好物折扣', title:'山野咖啡限时折扣', target:'', sort:4, isEnabled:false, createdAt:'2026-10-20 11:40:16', updatedAt:'2026-10-20 11:40:16' }
+  { id:'hb-4', art:'coffee', tone:'ink', kicker:'周末市集', caption:'周末好物折扣', title:'演示咖啡限时折扣', target:'', sort:4, isEnabled:false, createdAt:'2026-10-20 11:40:16', updatedAt:'2026-10-20 11:40:16' }
 ];
 
 const HOME_QUICK_ACTIONS = {
@@ -5169,7 +5169,7 @@ const GROUPBUY_FLOW = [
 ];
 const GROUPBUY_ACTIVITIES_INITIAL = [
   { id:'gb-1', name:'秋日好物双人团', description:'居家好物两人成团，主推休闲椅与露营折叠桌。', art:'chair', applyBeginTime:'2026-10-20 10:00:00', applyEndTime:'2026-10-24 22:00:00', activityBeginTime:'2026-11-16 10:00:00', activityEndTime:'2026-11-22 22:00:00', minPeople:2, groupLimit:20, status:'5', sort:1, enabled:true, remark:'活动进行中，满团后于活动结束统一结算发货。', createTime:'2026-10-15 09:20:00', updateTime:'2026-11-16 10:02:18' },
-  { id:'gb-2', name:'山野咖啡拼团', description:'手冲器具与磨豆机三人成团，咖啡爱好者专场。', art:'coffee', applyBeginTime:'2026-11-14 10:00:00', applyEndTime:'2026-11-22 18:00:00', activityBeginTime:'2026-11-24 10:00:00', activityEndTime:'2026-11-30 22:00:00', minPeople:3, groupLimit:-1, status:'3', sort:2, enabled:true, remark:'', createTime:'2026-11-10 14:30:00', updateTime:'2026-11-14 10:05:40' },
+  { id:'gb-2', name:'演示咖啡拼团', description:'手冲器具与磨豆机三人成团，咖啡爱好者专场。', art:'coffee', applyBeginTime:'2026-11-14 10:00:00', applyEndTime:'2026-11-22 18:00:00', activityBeginTime:'2026-11-24 10:00:00', activityEndTime:'2026-11-30 22:00:00', minPeople:3, groupLimit:-1, status:'3', sort:2, enabled:true, remark:'', createTime:'2026-11-10 14:30:00', updateTime:'2026-11-14 10:05:40' },
   { id:'gb-3', name:'深秋护肤 trio 团', description:'精华与香薰礼盒三人成团，面向秋冬敏感肌。', art:'serum', applyBeginTime:'2026-11-20 10:00:00', applyEndTime:'2026-11-24 22:00:00', activityBeginTime:'2026-11-26 10:00:00', activityEndTime:'2026-12-02 22:00:00', minPeople:3, groupLimit:10, status:'2', sort:3, enabled:true, remark:'', createTime:'2026-11-12 10:12:00', updateTime:'2026-11-17 09:20:05' },
   { id:'gb-4', name:'周末咖啡闪购团', description:'挂耳咖啡与手冲壶周末双人团，开团数待设置。', art:'coffee', applyBeginTime:'2026-11-18 10:00:00', applyEndTime:'2026-11-20 22:00:00', activityBeginTime:'2026-11-22 10:00:00', activityEndTime:'2026-11-23 14:00:00', minPeople:2, groupLimit:0, status:'1', sort:4, enabled:true, remark:'最大开团数未设置，发布前需补充。', createTime:'2026-11-17 11:42:18', updateTime:'2026-11-17 11:42:18' },
   { id:'gb-5', name:'户外装备拼团节', description:'露营折叠椅与户外音箱双人成团，日间场景主推。', art:'chair', applyBeginTime:'2026-11-10 10:00:00', applyEndTime:'2026-11-15 22:00:00', activityBeginTime:'2026-11-20 10:00:00', activityEndTime:'2026-11-26 22:00:00', minPeople:2, groupLimit:15, status:'4', sort:5, enabled:true, remark:'', createTime:'2026-11-05 09:08:00', updateTime:'2026-11-16 14:30:22' },
@@ -5210,11 +5210,11 @@ const GROUPBUY_ORDER_TABS = [
 ];
 const groupbuySku = (name,specCode,originPrice,groupPrice,stock)=>({ name,specCode,originPrice,groupPrice,stock });
 const GROUPBUY_APPLIES_INITIAL = [
-  { id:'gap-1', activityId:'gb-1', mchName:'山野生活', shopName:'山野生活店', spuName:'弧光人体工学休闲椅', art:'chair',
+  { id:'gap-1', activityId:'gb-1', mchName:'演示生活', shopName:'演示生活店A', spuName:'弧光人体工学休闲椅', art:'chair',
     detailDesc:'<p>高回弹海绵与弧形靠背，适配客厅阅读角，双人团主推款。</p><h3>坐感说明</h3><ol><li>45D 高回弹海绵，久坐不塌陷</li><li>弧形靠背贴合腰椎曲线，倾角 105°</li><li>实木框架 + 蛇形弹簧，承重 150kg</li></ol><blockquote>面料可选棉麻 / 科技布，拼团默认发棉麻款。</blockquote>',
     auditStatus:2, applyTime:'2026-10-21 16:40:00', auditTime:'2026-10-22 09:30:00', applyRemark:'主推款，计划开团 20 个。', auditRemark:'资料完整，拼团价符合活动要求。',
     skus:[groupbuySku('暖棕 · 标准款','ARC-CHAIR-BR',1299,699,60),groupbuySku('雾灰 · 标准款','ARC-CHAIR-GY',1299,699,60)] },
-  { id:'gap-2', activityId:'gb-1', mchName:'山野生活', shopName:'山野生活店', spuName:'轻量露营折叠桌', art:'chair',
+  { id:'gap-2', activityId:'gb-1', mchName:'演示生活', shopName:'演示生活店A', spuName:'轻量露营折叠桌', art:'chair',
     detailDesc:'<p>铝合金折叠结构，桌面承重 30kg，附收纳袋。</p><ul><li><strong>一秒开合</strong>：免安装折叠骨架，收纳厚度仅 8cm</li><li>阳极氧化铝桌面，<span style="color:#e6a23c">耐刮耐高温</span></li><li>附 600D 牛津布收纳袋，肩背手提两用</li></ul>',
     auditStatus:2, applyTime:'2026-10-22 10:24:00', auditTime:'2026-10-23 09:12:00', applyRemark:'搭配休闲椅做居家场景团。', auditRemark:'通过，库存与价格符合要求。',
     skus:[groupbuySku('原木色 · 中号','CAMP-TABLE-M',459,269,50),groupbuySku('曜石黑 · 中号','CAMP-TABLE-BK',459,269,30)] },
@@ -5234,19 +5234,19 @@ const GROUPBUY_APPLIES_INITIAL = [
     detailDesc:'<p>双层真空结构，轻量钛合金杯体，容量 450ml。</p><p><strong>纯钛内胆</strong>无金属味，盛茶 / 咖啡不串味。</p>',
     auditStatus:1, applyTime:'2026-11-18 18:30:00', auditTime:'', applyRemark:'新品首发，报名三人团。', auditRemark:'',
     skus:[groupbuySku('钛本色 · 450ml','CUP-TI-450',399,259,60)] },
-  { id:'gap-7', activityId:'gb-2', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆', spuName:'云感降噪头戴耳机', art:'headphone',
+  { id:'gap-7', activityId:'gb-2', mchName:'演示数码', shopName:'演示数码生活馆', spuName:'云感降噪头戴耳机', art:'headphone',
     detailDesc:'<p>40mm 动圈单元，佩戴轻量，支持有线模式。</p><ul><li>有线 / 蓝牙双模，没电也能听</li><li>折叠收纳，附硬壳收纳包</li></ul>',
     auditStatus:2, applyTime:'2026-11-15 10:15:00', auditTime:'2026-11-16 09:30:00', applyRemark:'咖啡团跨界补充品类。', auditRemark:'品牌授权与质检资料已核对，通过。',
     skus:[groupbuySku('曜石黑 · 标准版','HEAD-ANC-BK',999,599,60),groupbuySku('雾银 · 标准版','HEAD-ANC-SV',999,599,60)] },
-  { id:'gap-8', activityId:'gb-2', mchName:'声屿音频', shopName:'声屿音频店', spuName:'开放式运动耳机', art:'headphone',
+  { id:'gap-8', activityId:'gb-2', mchName:'演示音频', shopName:'演示音频店', spuName:'开放式运动耳机', art:'headphone',
     detailDesc:'<p><br></p>',
     auditStatus:3, applyTime:'2026-11-16 16:22:00', auditTime:'2026-11-17 11:10:00', applyRemark:'报名三人团 60 件。', auditRemark:'商品详情为空，请补充图文后重新提交。',
     skus:[groupbuySku('曜石黑 · 运动版','OPEN-SPORT-BK',299,229,60)] },
-  { id:'gap-9', activityId:'gb-5', mchName:'山野生活', shopName:'山野生活店', spuName:'轻量露营折叠椅', art:'chair',
+  { id:'gap-9', activityId:'gb-5', mchName:'演示生活', shopName:'演示生活店A', spuName:'轻量露营折叠椅', art:'chair',
     detailDesc:'<p>铝合金支架，收纳体积小，承重 120kg。</p><ul><li>7075 铝合金杖杆，整椅仅 980g</li><li>收纳后约雨伞大小，侧袋可放</li></ul>',
     auditStatus:2, applyTime:'2026-11-13 09:16:00', auditTime:'2026-11-14 10:05:00', applyRemark:'日间场主推，备货 80 件。', auditRemark:'通过，库存与价格符合要求。',
     skus:[groupbuySku('沙丘色 · 标准款','CAMP-CHAIR-SD',329,199,40),groupbuySku('墨绿色 · 标准款','CAMP-CHAIR-GN',329,199,40)] },
-  { id:'gap-10', activityId:'gb-5', mchName:'山野生活', shopName:'山野生活店', spuName:'户外便携音箱', art:'headphone',
+  { id:'gap-10', activityId:'gb-5', mchName:'演示生活', shopName:'演示生活店A', spuName:'户外便携音箱', art:'headphone',
     detailDesc:'<p>双单元立体声，IPX7 防水，续航 12 小时。</p><ul><li>20W 双单元 + 被动振膜，低频下潜 60Hz</li><li>支持 TWS 串联，两台组立体声</li></ul>',
     auditStatus:2, applyTime:'2026-11-13 14:08:00', auditTime:'2026-11-14 10:02:00', applyRemark:'户外场景主推，库存 80 件。', auditRemark:'资料齐全，通过。',
     skus:[groupbuySku('松针绿 · 标准版','SPK-OUT-GN',499,329,50),groupbuySku('岩石灰 · 标准版','SPK-OUT-GY',499,329,30)] },
@@ -5254,23 +5254,23 @@ const GROUPBUY_APPLIES_INITIAL = [
     detailDesc:'<p>双层真空钛杯，容量 450ml，整杯 186g。</p>',
     auditStatus:1, applyTime:'2026-11-15 20:30:00', auditTime:'', applyRemark:'报名截止前补充提交。', auditRemark:'',
     skus:[groupbuySku('钛本色 · 450ml','CUP-TI-450',399,259,60)] },
-  { id:'gap-12', activityId:'gb-6', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆', spuName:'头戴式降噪耳机 Pro', art:'headphone',
+  { id:'gap-12', activityId:'gb-6', mchName:'演示数码', shopName:'演示数码生活馆', spuName:'头戴式降噪耳机 Pro', art:'headphone',
     detailDesc:'<p>自适应降噪与空间音频，支持多设备切换。</p><h3>Pro 升级点</h3><ul><li><strong>自适应降噪</strong>：随环境噪声实时调节深度</li><li>空间音频 + 头部追踪，观影更沉浸</li></ul>',
     auditStatus:2, applyTime:'2026-10-29 10:22:00', auditTime:'2026-10-30 09:18:00', applyRemark:'返场主推款。', auditRemark:'通过，资料与价格均符合要求。',
     skus:[groupbuySku('曜石黑 · Pro','HEAD-PRO-BK',1299,799,40),groupbuySku('雾银 · Pro','HEAD-PRO-SV',1299,799,40)] },
-  { id:'gap-13', activityId:'gb-6', mchName:'声屿音频', shopName:'声屿音频店', spuName:'便携蓝牙音箱', art:'headphone',
+  { id:'gap-13', activityId:'gb-6', mchName:'演示音频', shopName:'演示音频店', spuName:'便携蓝牙音箱', art:'headphone',
     detailDesc:'<p>织物网罩与金属提手，支持立体声串联。</p>',
     auditStatus:2, applyTime:'2026-10-29 15:40:00', auditTime:'2026-10-30 10:05:00', applyRemark:'返场活动报名。', auditRemark:'通过，历史活动资料完整。',
     skus:[groupbuySku('砂岩灰 · 标准版','SPK-GRAY',399,279,40)] },
-  { id:'gap-14', activityId:'gb-8', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆', spuName:'主动降噪真无线耳机', art:'headphone',
+  { id:'gap-14', activityId:'gb-8', mchName:'演示数码', shopName:'演示数码生活馆', spuName:'主动降噪真无线耳机', art:'headphone',
     detailDesc:'<p>42dB 主动降噪，双设备连接，单次续航 8 小时。</p><ul><li>蓝牙 5.4，双设备无缝切换</li><li>单次 8h，含仓 32h，支持快充</li></ul>',
     auditStatus:2, applyTime:'2026-11-03 21:40:00', auditTime:'2026-11-04 09:30:00', applyRemark:'会员专享团，计划开团 30 个。', auditRemark:'通过，质检资料齐全。',
     skus:[groupbuySku('曜石黑 · 标准版','TWS-ANC-BK',399,299,100),groupbuySku('雾银 · 标准版','TWS-ANC-SV',399,299,100)] },
-  { id:'gap-15', activityId:'gb-8', mchName:'Yeah 数码', shopName:'Yeah 数码生活馆', spuName:'智能降噪耳夹耳机', art:'headphone',
+  { id:'gap-15', activityId:'gb-8', mchName:'演示数码', shopName:'演示数码生活馆', spuName:'智能降噪耳夹耳机', art:'headphone',
     detailDesc:'<p>耳夹式开放设计，单耳 5.6g，支持空间音频。</p><p><strong>自适应降噪</strong>按环境噪声调节深度，含仓续航 28 小时。</p>',
     auditStatus:2, applyTime:'2026-11-02 16:48:00', auditTime:'2026-11-03 11:05:00', applyRemark:'会员团新品，限量 60 件。', auditRemark:'通过，新品资料与价格符合要求。',
     skus:[groupbuySku('雾银 · 标准版','CLIP-ANC-SV',299,199,60)] },
-  { id:'gap-16', activityId:'gb-8', mchName:'声屿音频', shopName:'声屿音频店', spuName:'桌面监听音箱', art:'headphone',
+  { id:'gap-16', activityId:'gb-8', mchName:'演示音频', shopName:'演示音频店', spuName:'桌面监听音箱', art:'headphone',
     detailDesc:'<p>4 英寸低音单元 + 丝膜高音，桌面近场监听。</p><blockquote>会员团限量 30 台，售完即止。</blockquote>',
     auditStatus:2, applyTime:'2026-11-02 15:12:00', auditTime:'2026-11-03 09:30:00', applyRemark:'会员团限量 30 台。', auditRemark:'通过，限量库存与报名一致。',
     skus:[groupbuySku('胡桃木 · 标准版','MONITOR-SPK-WN',699,429,30)] },
@@ -6394,7 +6394,7 @@ function AdminGroupBuyPage({ route, navigate, notify }) {
 
 function MerchantSettingsPage({ notify }) {
   const [open,setOpen] = useState(true);
-  const [name,setName] = useState('山野生活店');
+  const [name,setName] = useState('演示生活店A');
   const [intro,setIntro] = useState('挑选耐用、舒适、有生活气息的日常好物。');
   return <section className="admin-page merchant-settings-page" data-screen-label="商家后台店铺设置"><div className="settings-form-card"><div className="settings-section-title"><span className="shelf-mark"></span><div><b>店铺信息设置</b><small>资料仅作用于当前登录选择的店铺，保存后同步展示在 App 店铺页</small></div><StatusTicket tone={open?'success':'neutral'}>{open?'营业中':'已停业'}</StatusTicket></div><div className="settings-form-layout"><div className="settings-logo-panel"><div className="settings-logo-preview">野</div><button onClick={()=>notify('请选择店铺 Logo 图片')}>更换 Logo</button><small>建议 200 × 200，支持 JPG、PNG</small></div><div className="settings-form-grid"><label><span>店铺编号</span><input value="SHAN-YE" disabled/></label><label><span>店铺名称</span><input value={name} onChange={(e)=>setName(e.target.value)}/></label><label className="wide"><span>店铺简介</span><textarea maxLength="500" value={intro} onChange={(e)=>setIntro(e.target.value)}></textarea><small>{intro.length}/500</small></label><label className="business-switch"><span><b>营业状态</b><small>停业后商品仍可浏览，但用户不能提交新订单</small></span><input type="checkbox" checked={open} onChange={(e)=>setOpen(e.target.checked)}/></label><label><span>平台佣金</span><input value="5%" disabled/><small>由平台统一设置</small></label><label><span>结算周期</span><input value="订单完成后 7 天" disabled/><small>如有疑问请联系平台管理员</small></label></div></div><div className="settings-save-bar"><button onClick={()=>notify('店铺设置已恢复为加载值')}>重置</button><button className="primary" onClick={()=>notify('店铺设置已保存')}>保存设置</button></div></div></section>;
 }
@@ -6420,6 +6420,23 @@ function FrameworkReferencePage({ route, notify }) {
   return <section className="admin-page framework-reference-page" data-screen-label={`平台后台系统管理-${title}`}><div className="framework-preserved-note"><AdminIcon name="settings" size={18}/><span className="framework-note-copy"><b>{title}沿用 YeahBoot 页面能力</b><small>仅接入统一主题、紧凑密度和布局外壳，不改变框架接口、权限与交互契约。</small></span><StatusTicket>FRAMEWORK</StatusTicket></div><FilterBar onReset={()=>notify('筛选条件已重置')} onSearch={()=>notify(`找到 ${rows.length} 条记录`)}><label><span>关键词</span><input placeholder={`搜索${title}`}/></label><label><span>状态</span><select defaultValue="全部状态"><option>全部状态</option><option>正常</option><option>停用</option></select></label></FilterBar><div className="admin-table-frame"><table data-align-table="t24" className="admin-table"><thead><tr>{columns.map((col)=><th key={col}>{col}</th>)}<th className="actions">操作</th></tr></thead><tbody>{rows.map((row,index)=><tr key={index}>{row.map((cell,cellIndex)=><td key={`${cell}-${cellIndex}`}><div className="cb">{isCopyableAdminColumn(columns[cellIndex])?<CopyableText value={cell} label={columns[cellIndex]} notify={notify}/>:cell}</div></td>)}<td className="actions"><div className="cb"><button className="table-link" onClick={()=>setSelected(row)}>查看</button></div></td></tr>)}</tbody></table><AdminPagination count={rows.length}/></div>{selected&&<div className="drawer-mask" onClick={()=>setSelected(null)}><aside className="admin-drawer framework-detail-drawer" onClick={(event)=>event.stopPropagation()}><div className="drawer-head"><div><span className="drawer-kicker">YEAHBOOT DETAIL</span><h2>{title}详情</h2></div><button onClick={()=>setSelected(null)}>×</button></div><div className="description-grid">{columns.map((column,index)=><div className={index===0?'wide':''} key={column}><span>{column}</span><b>{isCopyableAdminColumn(column)?<CopyableText value={selected[index]} label={column} notify={notify}/>:selected[index]}</b></div>)}</div><div className="drawer-section"><h3>维护说明</h3><p className="framework-detail-note">该页面沿用 YeahBoot 的权限和数据契约，YeahMall 仅统一视觉主题与内容密度。</p></div><div className="drawer-actions"><button onClick={()=>setSelected(null)}>关闭</button><button className="primary" onClick={()=>{setSelected(null);notify(`${title}记录已更新`);}}>编辑记录</button></div></aside></div>}</section>;
 }
 
+const GB_SETTLEMENT_LEDGER = [
+  { no:'YM202611020018', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:'299.00', commission:'14.95', rate:5, amount:'+284.05', available:'2026-11-03 10:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { no:'YM202611010086', shopId:'10086', shop:'演示数码生活馆', biz:'订单收入', gross:'1299.00', commission:'64.95', rate:5, amount:'+1234.05', available:'2026-11-02 09:30', status:'已结算', batch:'JS20261101001', txn:'BK20261101088', proof:true, settled:'2026-11-01 16:42' },
+  { no:'YM202610290032', shopId:'10033', shop:'演示茶居生活馆', biz:'退款冲减', gross:'139.00', commission:'0.00', rate:0, amount:'-139.00', available:'2026-10-30 11:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { no:'YM202610280119', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:'459.00', commission:'22.95', rate:5, amount:'+436.05', available:'2026-10-29 10:00', status:'已取消', batch:'-', txn:'-', proof:false, settled:'-' }
+];
+const GB_SETTLEMENT_ACCOUNTS = [
+  { id:'1', shopId:'10021', shop:'演示生活店A', type:'银行卡', name:'演示生活（杭州）有限公司', no:'**** 8862', bank:'招商银行杭州分行', status:'待审核', time:'2026-11-01 15:20' },
+  { id:'2', shopId:'10086', shop:'演示数码生活馆', type:'支付宝', name:'演示数科（杭州）有限公司', no:'pay***@mail.com', bank:'-', status:'已通过', time:'2026-10-28 09:36' },
+  { id:'3', shopId:'10033', shop:'演示茶居生活馆', type:'银行卡', name:'演示茶居（杭州）贸易行', no:'**** 2041', bank:'工商银行杭州支行', status:'已拒绝', time:'2026-10-26 10:12' }
+];
+const GB_SETTLEMENT_CHANNELS = [
+  { name:'平台普通商户主通道', scope:'平台主通道', mode:'平台普通商户直收', app:'platform', appId:'wx9a21e3b5c7d9f01', mch:'1900001234', subMch:'-', enabled:true },
+  { name:'服务商代收主通道', scope:'平台主通道', mode:'服务商代子商户收款', app:'platform', appId:'wx8b17c2d4e6f8a02', mch:'1900005678', subMch:'-', enabled:false },
+  { name:'数码馆子商户路由', scope:'演示数码生活馆', mode:'服务商代子商户收款', app:'platform', appId:'wx8b17c2d4e6f8a02', mch:'1900005678', subMch:'1900009821', enabled:true },
+  { name:'演示独立 App 支付', scope:'演示生活店A', mode:'独立店铺普通商户直收', app:'shan-ye-app', appId:'wx7c11d2e4f6a8b03', mch:'1900004321', subMch:'-', enabled:true }
+];
 function AdminSettlementPage({ surface, route, navigate, notify }) {
   const platform=surface==='platform';
   const tabs=platform?['结算台账','账户审核','支付通道']:['结算记录','收款账户','独立App支付'];
@@ -6430,20 +6447,15 @@ function AdminSettlementPage({ surface, route, navigate, notify }) {
   const [selected,setSelected]=useState([]);
   const [dialog,setDialog]=useState(null);
   useEffect(()=>{setKeyword('');setStatus('全部状态');setSelected([]);setDialog(null);},[active,surface]);
-  const ledger=[
-    ['YM202611020018','山野生活店','订单收入','¥0.01','¥0.00','+¥0.01','待结算','-'],
-    ['YM202611010086','Yeah 数码生活馆','订单收入','¥299.00','¥14.95','+¥284.05','已结算','JS20261101001'],
-    ['YM202610290032','白茶生活馆','退款冲减','¥139.00','¥0.00','-¥139.00','待结算','-']
-  ];
-  const filteredLedger=ledger.filter((row)=>(status==='全部状态'||row.includes(status))&&row.join('').includes(keyword));
-  const accounts=[['1','山野生活店','银行卡','杭州山野生活有限公司','**** 8862','待审核','2026-11-01 15:20'],['2','Yeah 数码生活馆','支付宝','杭州悦数科技有限公司','pay***@mail.com','已通过','2026-10-28 09:36']];
-  const channels=[['平台普通商户','平台主通道','平台普通商户直收','platform','启用'],['服务商主通道','平台主通道','服务商代子商户收款','platform','停用'],['山野独立 App','山野生活店','独立店铺普通商户直收','shop-app','启用']];
+  const ledgerRows=GB_SETTLEMENT_LEDGER.filter((row)=>(status==='全部状态'||row.status===status)&&(!keyword||Object.values(row).join('').includes(keyword)));
+  const accountRows=GB_SETTLEMENT_ACCOUNTS.filter((row)=>(status==='全部状态'||row.status===status)&&(!keyword||Object.values(row).join('').includes(keyword)));
   const changeTab=(tab)=>navigate(`${surface}/settlement?tab=${encodeURIComponent(tab)}`);
-  const renderLedger=()=> <><FilterBar onReset={()=>{setKeyword('');setStatus('全部状态');}} onSearch={()=>notify(`找到 ${filteredLedger.length} 条结算记录`)} actions={platform&&<button className="business-primary" disabled={!selected.length} onClick={()=>setDialog({type:'settle'})}><AdminIcon name="check" size={16}/>确认线下打款</button>}><label><span>{platform?'店铺或订单':'订单编号'}</span><input value={keyword} onChange={(e)=>setKeyword(e.target.value)} placeholder={platform?'店铺 ID、名称或订单号':'请输入订单编号'}/></label><label><span>结算状态</span><select value={status} onChange={(e)=>setStatus(e.target.value)}><option>全部状态</option><option>待结算</option><option>已结算</option><option>已取消</option></select></label><label><span>结算批次</span><input placeholder="请输入结算批次编号"/></label></FilterBar><div className="admin-table-frame"><table data-align-table="t25" className="admin-table"><thead><tr>{platform&&<th className="selection-cell"></th>}<th>订单编号</th>{platform&&<th>店铺</th>}<th>业务类型</th><th className="numeric">实际支付</th><th className="numeric">平台佣金</th><th className="numeric">结算变动</th><th>状态</th><th>结算批次</th></tr></thead><tbody>{filteredLedger.map((row,index)=><tr key={row[0]}>{platform&&<td className="selection-cell"><input type="checkbox" checked={selected.includes(index)} disabled={row[6]!=='待结算'} onChange={()=>setSelected(selected.includes(index)?selected.filter((item)=>item!==index):[...selected,index])}/></td>}<td><div className="cb"><b className="mono"><CopyableText value={row[0]} label="订单编号" notify={notify}/></b><small className="cell-sub">可结算 2026-11-03</small></div></td>{platform&&<td><div className="cb"><CopyableText value={row[1]} label="店铺名称" notify={notify}/></div></td>}<td><div className="cb">{row[2]}</div></td><td className="numeric"><div className="cb">{row[3]}</div></td><td className="numeric"><div className="cb">{row[4]}</div></td><td className={`numeric ${row[5].startsWith('-')?'negative-amount':'positive-amount'}`}><div className="cb">{row[5]}</div></td><td><div className="cb"><StatusTicket tone={row[6]==='已结算'?'success':'warning'}>{row[6]}</StatusTicket></div></td><td className="mono"><div className="cb">{row[7]==='-'?'-':<CopyableText value={row[7]} label="结算批次" notify={notify}/>}</div></td></tr>)}</tbody></table><AdminPagination count={filteredLedger.length}/></div></>;
-  const renderAccounts=()=> <><FilterBar onReset={()=>{setKeyword('');setStatus('全部状态');}} onSearch={()=>notify(`找到 ${accounts.length} 个账户`)}><label><span>店铺</span><input value={keyword} onChange={(event)=>setKeyword(event.target.value)} placeholder="店铺 ID 或名称"/></label><label><span>审核状态</span><select value={status} onChange={(event)=>setStatus(event.target.value)}><option>全部状态</option><option>待审核</option><option>已通过</option><option>已拒绝</option></select></label></FilterBar><div className="admin-table-frame"><table data-align-table="t26" className="admin-table"><thead><tr><th>店铺</th><th>账户类型</th><th>收款名称</th><th>收款账号</th><th>审核状态</th><th>提交时间</th><th className="actions">操作</th></tr></thead><tbody>{accounts.filter((row)=>(status==='全部状态'||row[5]===status)&&(!keyword||row.join('').includes(keyword))).map((row)=><tr key={row[0]}><td><div className="cb"><CopyableText value={row[1]} label="店铺名称" notify={notify}/></div></td><td><div className="cb">{row[2]}</div></td><td><div className="cb"><CopyableText value={row[3]} label="收款名称" notify={notify}/></div></td><td className="mono"><div className="cb"><CopyableText value={row[4]} label="收款账号" notify={notify}/></div></td><td><div className="cb"><StatusTicket tone={row[5]==='已通过'?'success':'warning'}>{row[5]}</StatusTicket></div></td><td><div className="cb">{row[6]}</div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDialog({type:'audit',row})}>{row[5]==='待审核'?'审核':'查看'}</button></div></td></tr>)}</tbody></table><AdminPagination count={accounts.length}/></div></>;
-  const renderChannels=()=> <><div className="settlement-channel-actions"><button className="business-primary" onClick={()=>setDialog({type:'channel',mode:'平台普通商户直收'})}>新增平台普通商户通道</button><button onClick={()=>setDialog({type:'channel',mode:'服务商代子商户收款'})}>新增服务商主通道</button><button onClick={()=>setDialog({type:'channel',mode:'子商户路由'})}>新增子商户路由</button></div><div className="admin-table-frame"><table data-align-table="t27" className="admin-table"><thead><tr><th>通道名称</th><th>适用范围</th><th>收款模式</th><th>App 目标</th><th>状态</th><th className="actions">操作</th></tr></thead><tbody>{channels.map((row)=><tr key={row[0]}>{row.map((cell,index)=><td key={index}><div className="cb">{index===4?<StatusTicket tone={cell==='启用'?'success':'neutral'}>{cell}</StatusTicket>:[0,1,3].includes(index)?<CopyableText value={cell} label={index===0?'通道名称':index===1?'适用范围':'App目标'} notify={notify}/>:cell}</div></td>)}<td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDialog({type:'channel',mode:row[2],editing:true})}>编辑</button></div></td></tr>)}</tbody></table><AdminPagination count={channels.length}/></div></>;
-  const renderMerchantForm=(payment=false)=> <section className="settlement-editor"><div className="settlement-editor-head"><div><b>{payment?'独立 App 支付通道':'收款账户'}</b><span>{payment?'配置当前店铺独立 App 的微信支付信息':'平台线下结算将打款到审核通过的账户'}</span></div><StatusTicket tone={payment?'success':'warning'}>{payment?'已启用':'待审核'}</StatusTicket></div><div className="settlement-form-grid">{payment?<><label><span>通道名称</span><input defaultValue="山野独立 App 支付"/></label><label><span>App 目标</span><input defaultValue="shop-app"/></label><label><span>应用 AppID</span><input placeholder="请输入应用 AppID"/></label><label><span>商户号</span><input placeholder="请输入微信支付商户号"/></label><label><span>商户 API 证书序列号</span><input placeholder="请输入证书序列号"/></label><label><span>微信支付公钥 ID</span><input placeholder="请输入公钥 ID"/></label><label className="wide"><span>支付回调地址</span><input placeholder="请输入支付回调地址"/></label><label className="wide"><span>退款回调地址</span><input placeholder="请输入退款回调地址"/></label></>:<><label><span>账户类型</span><select defaultValue="银行卡"><option>银行卡</option><option>支付宝</option></select></label><label><span>收款名称</span><input defaultValue="杭州山野生活有限公司"/></label><label><span>收款账号</span><input defaultValue="6222 **** **** 8862"/></label><label><span>开户银行</span><input defaultValue="招商银行杭州分行"/></label></>}</div><div className="settlement-save-bar"><span>{payment?'敏感凭据仅在保存时提交，页面不回显明文':'审核通过前可继续修改账户信息'}</span><button onClick={()=>notify(payment?'支付配置已保存':'收款账户已提交审核')}>保存设置</button></div></section>;
-  return <section className="admin-page settlement-admin-page" data-screen-label={`${platform?'平台':'商家'}结算管理-${active}`}><div className="module-tabs">{tabs.map((tab)=><button className={active===tab?'active':''} key={tab} onClick={()=>changeTab(tab)}>{tab}</button>)}</div>{platform?(active==='结算台账'?renderLedger():active==='账户审核'?renderAccounts():renderChannels()):(active==='结算记录'?renderLedger():renderMerchantForm(active==='独立App支付'))}{dialog?.type==='settle'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">OFFLINE SETTLEMENT</span><h2>确认线下打款</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-summary"><span>本次结算 {selected.length} 条记录</span><b>净额 ¥284.06</b></div><div className="description-grid"><div><span>收款方式</span><b>银行卡</b></div><div><span>收款名称</span><b>杭州山野生活有限公司</b></div><div className="wide"><span>收款账号</span><b>6222 **** **** 8862</b></div></div><label className="dialog-field"><span>转账流水号</span><input placeholder="请输入银行或第三方转账流水号"/></label><label className="dialog-field"><span>打款凭证</span><button className="upload-placeholder"><AdminIcon name="image" size={18}/>上传图片</button></label><label className="dialog-field"><span>备注 <small>选填</small></span><textarea placeholder="补充本次结算说明"></textarea></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('结算已确认');}}>确认已打款</button></div></section></div>}{dialog?.type==='audit'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">ACCOUNT AUDIT</span><h2>结算账户审核</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="description-grid">{[['店铺',dialog.row[1]],['账户类型',dialog.row[2]],['收款名称',dialog.row[3]],['收款账号',dialog.row[4]]].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div><label className="dialog-field"><span>审核备注</span><textarea placeholder="拒绝时必须填写审核原因"></textarea></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>关闭</button><button className="danger" onClick={()=>{setDialog(null);notify('账户已拒绝');}}>拒绝</button><button className="primary" onClick={()=>{setDialog(null);notify('账户审核通过');}}>通过</button></div></section></div>}{dialog?.type==='channel'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog channel-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">PAYMENT CHANNEL</span><h2>{dialog.editing?'编辑支付通道':'新增支付通道'}</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-form-grid"><label><span>通道名称</span><input placeholder="请输入通道名称"/></label><label><span>收款模式</span><select defaultValue={dialog.mode}><option>平台普通商户直收</option><option>服务商代子商户收款</option><option>子商户路由</option></select></label><label><span>适用店铺</span><select><option>平台主通道</option><option>山野生活店</option></select></label><label><span>App 目标</span><input defaultValue="platform"/></label><label><span>应用 AppID</span><input placeholder="请输入应用 AppID"/></label><label><span>商户号</span><input placeholder="请输入商户号"/></label><label className="wide"><span>支付回调地址</span><input placeholder="请输入支付回调地址"/></label></div><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('支付通道已保存');}}>保存</button></div></section></div>}</section>;
+  const toggleRow=(no)=>setSelected(selected.includes(no)?selected.filter((item)=>item!==no):[...selected,no]);
+  const renderLedger=()=> <><FilterBar onReset={()=>{setKeyword('');setStatus('全部状态');}} onSearch={()=>notify(`找到 ${ledgerRows.length} 条结算记录`)} actions={platform&&<button className="business-primary" disabled={!selected.length} onClick={()=>setDialog({type:'settle'})}><AdminIcon name="check" size={16}/>确认线下打款</button>}><label><span>{platform?'店铺或订单':'订单编号'}</span><input value={keyword} onChange={(e)=>setKeyword(e.target.value)} placeholder={platform?'店铺 ID、名称或订单号':'请输入订单编号'}/></label><label><span>结算状态</span><select value={status} onChange={(e)=>setStatus(e.target.value)}><option>全部状态</option><option>待结算</option><option>已结算</option><option>已取消</option></select></label><label><span>结算批次</span><input placeholder="请输入结算批次编号"/></label></FilterBar><div className="admin-table-frame"><table data-align-table="t25" className="admin-table"><thead><tr>{platform&&<th className="selection-cell"></th>}<th>订单编号</th>{platform&&<th>店铺ID</th>}<th>业务类型</th><th className="numeric">实际支付</th><th className="numeric">平台佣金</th><th className="numeric">结算变动</th><th>可结算时间</th><th>状态</th><th>结算批次</th><th>转账流水号</th><th>打款凭证</th><th>结算时间</th></tr></thead><tbody>{ledgerRows.map((row)=><tr key={row.no}>{platform&&<td className="selection-cell"><input type="checkbox" checked={selected.includes(row.no)} disabled={row.status!=='待结算'} onChange={()=>toggleRow(row.no)}/></td>}<td><div className="cb"><b className="mono"><CopyableText value={row.no} label="订单编号" notify={notify}/></b></div></td>{platform&&<td><div className="cb"><CopyableText value={row.shopId} label="店铺ID" notify={notify}/></div></td>}<td><div className="cb">{row.biz}</div></td><td className="numeric"><div className="cb">¥{row.gross}</div></td><td className="numeric"><div className="cb">¥{row.commission}（{row.rate}%）</div></td><td className={`numeric ${row.amount.startsWith('-')?'negative-amount':'positive-amount'}`}><div className="cb">{row.amount}</div></td><td><div className="cb"><span>{row.available.slice(0,10)}</span><small className="cell-sub">{row.available.slice(11)}</small></div></td><td><div className="cb"><StatusTicket tone={row.status==='已结算'?'success':row.status==='已取消'?'neutral':'warning'}>{row.status}</StatusTicket></div></td><td className="mono"><div className="cb">{row.batch==='-'?'-':<CopyableText value={row.batch} label="结算批次" notify={notify}/>}</div></td><td className="mono"><div className="cb">{row.txn==='-'?'-':row.txn}</div></td><td><div className="cb">{row.proof?<span className="gb-proof-thumb">凭证</span>:'-'}</div></td><td><div className="cb">{row.settled==='-'?'-':row.settled}</div></td></tr>)}</tbody></table><AdminPagination count={ledgerRows.length}/></div></>;
+  const renderAccounts=()=> <><FilterBar onReset={()=>{setKeyword('');setStatus('全部状态');}} onSearch={()=>notify(`找到 ${accountRows.length} 个账户`)}><label><span>店铺</span><input value={keyword} onChange={(event)=>setKeyword(event.target.value)} placeholder="店铺 ID 或名称"/></label><label><span>审核状态</span><select value={status} onChange={(event)=>setStatus(event.target.value)}><option>全部状态</option><option>待审核</option><option>已通过</option><option>已拒绝</option></select></label></FilterBar><div className="admin-table-frame"><table data-align-table="t26" className="admin-table"><thead><tr><th>店铺ID</th><th>账户类型</th><th>收款名称</th><th>收款账号</th><th>开户银行</th><th>审核状态</th><th>提交时间</th><th className="actions">操作</th></tr></thead><tbody>{accountRows.map((row)=><tr key={row.id}><td><div className="cb"><CopyableText value={row.shopId} label="店铺ID" notify={notify}/></div></td><td><div className="cb">{row.type}</div></td><td><div className="cb"><CopyableText value={row.name} label="收款名称" notify={notify}/></div></td><td className="mono"><div className="cb"><CopyableText value={row.no} label="收款账号" notify={notify}/></div></td><td><div className="cb">{row.bank}</div></td><td><div className="cb"><StatusTicket tone={row.status==='已通过'?'success':row.status==='已拒绝'?'danger':'warning'}>{row.status}</StatusTicket></div></td><td><div className="cb">{row.time}</div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDialog({type:'audit',row})}>{row.status==='待审核'?'审核':'查看'}</button></div></td></tr>)}</tbody></table><AdminPagination count={accountRows.length}/></div></>;
+  const renderChannels=()=> <><div className="settlement-channel-actions"><button className="business-primary" onClick={()=>setDialog({type:'channel',mode:'平台普通商户直收'})}>新增平台普通商户通道</button><button onClick={()=>setDialog({type:'channel',mode:'服务商代子商户收款'})}>新增服务商主通道</button><button onClick={()=>setDialog({type:'channel',mode:'子商户路由'})}>新增子商户路由</button></div><div className="admin-table-frame"><table data-align-table="t27" className="admin-table"><thead><tr><th>通道名称</th><th>适用范围</th><th>收款模式</th><th>App 目标</th><th>AppID</th><th>商户号</th><th>子商户号</th><th>状态</th><th className="actions">操作</th></tr></thead><tbody>{GB_SETTLEMENT_CHANNELS.map((row)=><tr key={row.name}><td><div className="cb"><CopyableText value={row.name} label="通道名称" notify={notify}/></div></td><td><div className="cb"><CopyableText value={row.scope} label="适用范围" notify={notify}/></div></td><td><div className="cb">{row.mode}</div></td><td><div className="cb"><CopyableText value={row.app} label="App目标" notify={notify}/></div></td><td className="mono"><div className="cb"><CopyableText value={row.appId} label="AppID" notify={notify}/></div></td><td className="mono"><div className="cb">{row.mch}</div></td><td className="mono"><div className="cb">{row.subMch}</div></td><td><div className="cb"><StatusTicket tone={row.enabled?'success':'neutral'}>{row.enabled?'启用':'停用'}</StatusTicket></div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDialog({type:'channel',mode:row.mode,editing:true})}>编辑</button></div></td></tr>)}</tbody></table><AdminPagination count={GB_SETTLEMENT_CHANNELS.length}/></div></>;
+  const renderMerchantForm=(payment=false)=> <section className="settlement-editor"><div className="settlement-editor-head"><div><b>{payment?'独立 App 支付通道':'收款账户'}</b><span>{payment?'配置当前店铺独立 App 的微信支付信息':'平台线下结算将打款到审核通过的账户'}</span></div><StatusTicket tone={payment?'success':'warning'}>{payment?'已启用':'待审核'}</StatusTicket></div><div className="settlement-form-grid">{payment?<><label><span>通道名称</span><input defaultValue="演示独立 App 支付"/></label><label><span>小程序 AppID</span><input defaultValue="wx7c11d2e4f6a8b03"/></label><label><span>小程序 AppSecret</span><input type="password" placeholder="已配置，留空表示保持不变"/></label><label><span>商户号</span><input defaultValue="1900004321"/></label><label><span>商户 API 证书序列号</span><input defaultValue="5F9D2A3B7C1E4D8A"/></label><label><span>微信支付公钥 ID</span><input defaultValue="PUB_KEY_9F2A1C7B"/></label><label><span>APIv3 密钥</span><input type="password" placeholder="已配置，留空表示保持不变"/></label><label className="wide"><span>商户 API 私钥</span><textarea defaultValue="已配置，留空表示保持不变"/></label><label className="wide"><span>微信支付公钥</span><textarea defaultValue="已配置，留空表示保持不变"/></label><label className="wide"><span>支付回调地址</span><input defaultValue="https://api.shanye.cn/pay/notify"/></label><label className="wide"><span>退款回调地址</span><input defaultValue="https://api.shanye.cn/pay/refund"/></label></>:<><label><span>账户类型</span><select defaultValue="银行卡"><option>银行卡</option><option>支付宝</option></select></label><label><span>收款人 / 账户名称</span><input defaultValue="演示生活（杭州）有限公司"/></label><label><span>收款账号</span><input defaultValue="**** 8862"/></label><label><span>开户银行</span><input defaultValue="招商银行杭州分行"/></label></>}</div><div className="settlement-save-bar"><span>{payment?'敏感凭据仅在保存时提交，页面不回显明文':'审核通过前可继续修改账户信息'}</span><button onClick={()=>notify(payment?'支付配置已保存':'收款账户已提交审核')}>保存设置</button></div></section>;
+  return <section className="admin-page settlement-admin-page" data-screen-label={`${platform?'平台':'商家'}结算管理-${active}`}><div className="module-tabs">{tabs.map((tab)=><button className={active===tab?'active':''} key={tab} onClick={()=>changeTab(tab)}>{tab}</button>)}</div>{platform?(active==='结算台账'?renderLedger():active==='账户审核'?renderAccounts():renderChannels()):(active==='结算记录'?renderLedger():renderMerchantForm(active==='独立App支付'))}{dialog?.type==='settle'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">OFFLINE SETTLEMENT</span><h2>确认线下打款</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-summary"><span>本次结算 {selected.length} 条记录</span><b>净额 ¥284.06</b></div><div className="settlement-auto-include"><AdminIcon name="warning" size={14}/><span>已自动纳入 1 条到期退款 / 冲减记录，最终净额以系统预览为准。</span></div><div className="description-grid"><div><span>收款方式</span><b>银行卡</b></div><div><span>收款名称</span><b>演示生活（杭州）有限公司</b></div><div className="wide"><span>收款账号</span><b>6222 **** **** 8862</b></div><div className="wide"><span>开户银行</span><b>招商银行杭州分行</b></div></div><label className="dialog-field"><span>转账流水号</span><input placeholder="请输入银行或第三方转账流水号"/></label><label className="dialog-field"><span>打款凭证</span><button className="upload-placeholder"><AdminIcon name="image" size={18}/>上传图片</button></label><label className="dialog-field"><span>备注 <small>选填</small></span><textarea placeholder="补充本次结算说明"></textarea></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('结算已确认');}}>确认已打款</button></div></section></div>}{dialog?.type==='audit'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">ACCOUNT AUDIT</span><h2>结算账户审核</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="description-grid">{[['店铺ID',dialog.row.shopId],['账户类型',dialog.row.type],['收款名称',dialog.row.name],['收款账号',dialog.row.no],['开户银行',dialog.row.bank]].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div><label className="dialog-field"><span>审核备注 <small>拒绝时必填</small></span><textarea placeholder="填写审核说明或拒绝原因"/></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>关闭</button><button className="danger" onClick={()=>{setDialog(null);notify('账户已拒绝');}}>拒绝</button><button className="primary" onClick={()=>{setDialog(null);notify('账户审核通过');}}>通过</button></div></section></div>}{dialog?.type==='channel'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog channel-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">PAYMENT CHANNEL</span><h2>{dialog.editing?'编辑支付通道':'新增支付通道'}</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-form-grid"><label><span>通道名称</span><input placeholder="请输入通道名称"/></label><label><span>收款模式</span><select defaultValue={dialog.mode}><option>平台普通商户直收</option><option>服务商代子商户收款</option><option>独立店铺普通商户直收</option></select></label><label><span>适用店铺</span><select defaultValue={dialog.mode==='子商户路由'?'演示数码生活馆':'平台主通道'}><option>平台主通道</option><option>演示生活店A</option><option>演示数码生活馆</option></select></label><label><span>App 目标</span><input defaultValue={dialog.mode==='独立店铺普通商户直收'?'shan-ye-app':'platform'}/></label>{dialog.mode==='子商户路由'&&<label><span>服务商主通道</span><select><option>服务商代收主通道</option></select></label>}<label><span>启用通道</span><select><option>启用</option><option>停用</option></select></label></div>{dialog.mode==='子商户路由'&&<><div className="settlement-form-section-title">子商户配置</div><div className="settlement-form-grid"><label><span>子商户号</span><input placeholder="请输入子商户号"/></label><label><span>子商户应用 AppID <small>选填</small></span><input placeholder="留空使用服务商 AppID"/></label></div></>}<div className="settlement-form-section-title">微信支付凭据</div><div className="settlement-form-grid"><label><span>应用 AppID</span><input placeholder="请输入应用 AppID"/></label><label><span>应用 AppSecret</span><input type="password" placeholder="敏感信息不回显"/></label><label><span>商户号</span><input placeholder="请输入商户号"/></label><label><span>商户 API 证书序列号</span><input placeholder="请输入证书序列号"/></label><label><span>微信支付公钥 ID</span><input placeholder="请输入公钥 ID"/></label><label><span>APIv3 密钥</span><input type="password" placeholder="敏感信息不回显"/></label></div><label className="dialog-field wide"><span>商户 API 私钥</span><textarea placeholder="请输入商户 API 私钥"/></label><label className="dialog-field wide"><span>微信支付公钥</span><textarea placeholder="请输入微信支付公钥"/></label><div className="settlement-form-grid"><label><span>支付回调地址</span><input placeholder="https://"/></label><label><span>退款回调地址</span><input placeholder="https://"/></label></div><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('支付通道已保存');}}>保存</button></div></section></div>}</section>;
 }
 
 function AdminServicePage({ notify }) {
@@ -6463,7 +6475,7 @@ function AdminServicePage({ notify }) {
   ]);
   const send=()=>{if(!text.trim())return;setMessages([...messages,{side:'me',type:'text',content:text.trim(),time:'刚刚'}]);setText('');notify('消息已发送');};
   const sendAttachment=(type)=>{setMessages([...messages,{side:'me',type,content:type==='image'?'客服图片':type==='video'?'商品演示视频.mp4':'商品说明.pdf',meta:type==='video'?'18.6 MB':'1.2 MB',time:'刚刚'}]);setAttachmentOpen(false);notify(`${type==='image'?'图片':type==='video'?'视频':'文件'}已发送`);};
-  return <section className="admin-page service-admin-page" data-screen-label="商家客服消息"><div className="service-console"><aside><label><AdminIcon name="search" size={16}/><input placeholder="搜索用户昵称或消息内容"/></label>{conversations.map((item)=><button key={item.id} className={active.id===item.id?'active':''} onClick={()=>setActive(item)}><Avatar name={item.name}/><span><b>{item.name}</b><small>{item.preview}</small></span><time>{item.time}</time></button>)}</aside><main><header><Avatar name={active.name}/><div><b>{active.name}</b><span>会员 ID 211094 · 订单咨询</span></div><StatusTicket tone="success">会话中</StatusTicket><button onClick={()=>notify('会话已标记完成')}>结束会话</button></header><div className="service-chat">{messages.map((message,index)=><article className={`service-message ${message.side}`} key={index}><Avatar name={message.side==='me'?'野':active.name} size={32}/><span><small>{message.side==='me'?'山野生活店':active.name} · {message.time}</small><div className={`service-bubble type-${message.type}`}>{message.type==='image'?<ProductArt type="serum"/>:message.type==='video'?<><span className="service-file-icon"><AdminIcon name="video" size={18}/></span><span><b>{message.content}</b><small>{message.meta}</small></span></>:message.type==='file'?<><span className="service-file-icon"><AdminIcon name="file" size={18}/></span><span><b>{message.content}</b><small>{message.meta}</small></span></>:message.content}</div></span></article>)}</div><footer className="service-input-bar"><div className="service-attachment-wrap"><button className="service-attachment-button" onClick={()=>setAttachmentOpen(!attachmentOpen)}><AdminIcon name="plus" size={18}/></button>{attachmentOpen&&<div className="service-attachment-menu"><button onClick={()=>sendAttachment('image')}><AdminIcon name="image" size={17}/>图片</button><button onClick={()=>sendAttachment('video')}><AdminIcon name="video" size={17}/>视频</button><button onClick={()=>sendAttachment('file')}><AdminIcon name="file" size={17}/>文件</button></div>}</div><input value={text} onChange={(e)=>setText(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&send()} placeholder="输入回复内容"/><button className="service-send-button" onClick={send}>发送</button></footer></main></div></section>;
+  return <section className="admin-page service-admin-page" data-screen-label="商家客服消息"><div className="service-console"><aside><label><AdminIcon name="search" size={16}/><input placeholder="搜索用户昵称或消息内容"/></label>{conversations.map((item)=><button key={item.id} className={active.id===item.id?'active':''} onClick={()=>setActive(item)}><Avatar name={item.name}/><span><b>{item.name}</b><small>{item.preview}</small></span><time>{item.time}</time></button>)}</aside><main><header><Avatar name={active.name}/><div><b>{active.name}</b><span>会员 ID 211094 · 订单咨询</span></div><StatusTicket tone="success">会话中</StatusTicket><button onClick={()=>notify('会话已标记完成')}>结束会话</button></header><div className="service-chat">{messages.map((message,index)=><article className={`service-message ${message.side}`} key={index}><Avatar name={message.side==='me'?'野':active.name} size={32}/><span><small>{message.side==='me'?'演示生活店A':active.name} · {message.time}</small><div className={`service-bubble type-${message.type}`}>{message.type==='image'?<ProductArt type="serum"/>:message.type==='video'?<><span className="service-file-icon"><AdminIcon name="video" size={18}/></span><span><b>{message.content}</b><small>{message.meta}</small></span></>:message.type==='file'?<><span className="service-file-icon"><AdminIcon name="file" size={18}/></span><span><b>{message.content}</b><small>{message.meta}</small></span></>:message.content}</div></span></article>)}</div><footer className="service-input-bar"><div className="service-attachment-wrap"><button className="service-attachment-button" onClick={()=>setAttachmentOpen(!attachmentOpen)}><AdminIcon name="plus" size={18}/></button>{attachmentOpen&&<div className="service-attachment-menu"><button onClick={()=>sendAttachment('image')}><AdminIcon name="image" size={17}/>图片</button><button onClick={()=>sendAttachment('video')}><AdminIcon name="video" size={17}/>视频</button><button onClick={()=>sendAttachment('file')}><AdminIcon name="file" size={17}/>文件</button></div>}</div><input value={text} onChange={(e)=>setText(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&send()} placeholder="输入回复内容"/><button className="service-send-button" onClick={send}>发送</button></footer></main></div></section>;
 }
 
 function adminRouteTitle(surface, route) {
@@ -6545,7 +6557,7 @@ function PrototypeUtilityDialog({ value, onClose, onFinish }) {
     {spec&&<><div className="spec-picker-list">{[['颜色',['雾银','曜石黑','奶油白']],['版本',['标准版','长续航版']],['容量',['128G','256G']]].map(([name,options])=><section key={name}><b>{name}</b><div>{options.map((option)=><button className={selectedSpecs.includes(option)?'selected':''} key={option} onClick={()=>setSelectedSpecs(selectedSpecs.includes(option)?selectedSpecs.filter((item)=>item!==option):[...selectedSpecs,option])}><i>{selectedSpecs.includes(option)?'✓':''}</i>{option}</button>)}</div></section>)}</div></>}
     {logo&&<><div className="logo-picker-grid">{['野','山','Y','店'].map((item,index)=><button className={index===selectedLogo?'selected':''} key={item} onClick={()=>setSelectedLogo(index)}><span>{item}</span><small>{index===0?'当前 Logo':'备选样式'}</small></button>)}<button className="logo-upload-tile" onClick={()=>onFinish('店铺 Logo 已上传')}><AdminIcon name="image" size={20}/><span>上传图片</span></button></div><p className="utility-tip">建议使用 200 × 200 的正方形图片。</p></>}
     {log&&<div className="operation-timeline"><div><i></i><span><b>记录已更新</b><small>平台管理员 · 2026-11-02 10:18</small></span></div><div><i></i><span><b>状态变更为启用</b><small>系统自动处理 · 2026-11-01 16:40</small></span></div><div><i></i><span><b>记录已创建</b><small>运营人员 · 2026-10-28 09:12</small></span></div></div>}
-    {batch&&<div className="batch-action-panel"><p>选择要执行的批量操作</p><label><input type="checkbox" defaultChecked/>云感降噪头戴耳机</label><label><input type="checkbox" defaultChecked/>白茶屏障修护精华</label><label><input type="checkbox"/>山野拼配挂耳咖啡</label><select defaultValue="批量上架"><option>批量上架</option><option>批量下架</option><option>批量移动分类</option></select></div>}
+    {batch&&<div className="batch-action-panel"><p>选择要执行的批量操作</p><label><input type="checkbox" defaultChecked/>云感降噪头戴耳机</label><label><input type="checkbox" defaultChecked/>白茶屏障修护精华</label><label><input type="checkbox"/>演示拼配挂耳咖啡</label><select defaultValue="批量上架"><option>批量上架</option><option>批量下架</option><option>批量移动分类</option></select></div>}
     <div className="dialog-actions"><button onClick={onClose}>取消</button>{!log&&<button className="primary" onClick={()=>onFinish(`${title}已保存`)}>确认保存</button>}</div>
   </section></div>;
 }
