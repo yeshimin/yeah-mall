@@ -40,7 +40,7 @@ function usePrototypeRoute() {
   return [route, navigate];
 }
 
-function PrototypeToolbar({ surface, setSurface, route, navigate }) {
+function PrototypeToolbar({ surface, setSurface, onMerchantEnter, route, navigate }) {
   const currentPage = routePath(route);
   const appPages = surface === 'shop-app' ? SINGLE_SHOP_PAGES : APP_PAGES;
   const isAppSurface = surface === 'app' || surface === 'shop-app';
@@ -51,7 +51,7 @@ function PrototypeToolbar({ surface, setSurface, route, navigate }) {
         <button className={surface === 'app' ? 'active' : ''} onClick={() => { setSurface('app'); navigate('app/home'); }}>App</button>
         <button className={surface === 'shop-app' ? 'active' : ''} onClick={() => { setSurface('shop-app'); navigate('shop-app/home'); }}>App（单店）</button>
         <button className={surface === 'platform' ? 'active' : ''} onClick={() => { setSurface('platform'); navigate('platform/overview'); }}>平台后台</button>
-        <button className={surface === 'merchant' ? 'active' : ''} onClick={() => { setSurface('merchant'); navigate('merchant/overview'); }}>商家后台</button>
+        <button className={surface === 'merchant' ? 'active' : ''} onClick={() => onMerchantEnter ? onMerchantEnter() : (setSurface('merchant'), navigate('merchant/overview'))}>商家后台</button>
       </div>
       {isAppSurface && (
         <div className="scenario-switch">
@@ -1649,7 +1649,7 @@ function AdminAvatar({ size = 32 }) {
   return <span className="admin-user-avatar" style={{ width:size, height:size }}><AdminIcon name="Avatar" size={Math.round(size * .62)}/></span>;
 }
 
-function AdminTopbar({ surface, page, route, navigate, notify, collapsed, onToggleSidebar }) {
+function AdminTopbar({ surface, page, route, navigate, notify, collapsed, onToggleSidebar, currentShopName }) {
   const [panel,setPanel] = useState('');
   const names = { overview:'经营概览', merchants:'商家管理', shops:'店铺管理', members:'会员管理', order:'订单管理', reviews:'评价管理', points:'积分管理', 'points-mall':'积分商城', seckill:'秒杀管理', groupbuy:'拼团管理', content:'首页运营', feedback:'意见反馈', products:'SPU 管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'商品分类', specs:'规格管理', banner:'轮播图', orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理' };
   const systemNames = {user:'用户管理',org:'组织管理',position:'岗位管理',role:'角色管理',resource:'资源管理',dict:'字典管理',config:'系统参数',file:'文件管理',storage:'存储管理',log:'系统日志',area:'地区管理'};
@@ -1668,9 +1668,9 @@ function AdminTopbar({ surface, page, route, navigate, notify, collapsed, onTogg
   return (
     <>
       {panel&&<button className="admin-popover-backdrop" aria-label="关闭浮层" onClick={()=>setPanel('')}></button>}
-      <header className="admin-topbar"><div><button className="sidebar-collapse-button" title={collapsed?'展开菜单':'折叠菜单'} onClick={onToggleSidebar}><AdminIcon name={collapsed?'Expand':'Fold'} size={18}/></button>{showSection&&<><span>{sectionName}</span><AdminIcon name="ArrowRight" size={14}/></>}<b>{pageTitle}</b>{subName&&<><AdminIcon name="ArrowRight" size={14}/><b>{subName}</b></>}</div><div>{surface==='merchant'&&<span className="current-shop-chip"><AdminIcon name="Shop" size={15}/>演示生活店A</span>}
+      <header className="admin-topbar"><div><button className="sidebar-collapse-button" title={collapsed?'展开菜单':'折叠菜单'} onClick={onToggleSidebar}><AdminIcon name={collapsed?'Expand':'Fold'} size={18}/></button>{showSection&&<><span>{sectionName}</span><AdminIcon name="ArrowRight" size={14}/></>}<b>{pageTitle}</b>{subName&&<><AdminIcon name="ArrowRight" size={14}/><b>{subName}</b></>}</div><div>{surface==='merchant'&&<span className="current-shop-chip"><AdminIcon name="Shop" size={15}/>{currentShopName}</span>}
         <span className="topbar-action-wrap"><button className="notification-button" title="通知中心" onClick={()=>setPanel(panel==='notice'?'':'notice')}><AdminIcon name="Bell"/><i></i></button>{panel==='notice'&&<div className="topbar-popover notice-popover"><div className="popover-heading"><div><b>通知中心</b><span>待处理业务提醒</span></div><StatusTicket tone="warning">3 条</StatusTicket></div><div className="popover-list">{notifications.map(([label,target,icon],index)=><button key={target} onClick={()=>openRoute(target)}><span><i className="notice-icon"><AdminIcon name={icon} size={16}/></i><span><b>{label}</b><small>{index===0?'刚刚':index===1?'12 分钟前':'1 小时前'}</small></span></span><AdminIcon name="ArrowRight" size={14}/></button>)}</div><button className="popover-footer" onClick={()=>{setPanel('');notify('全部通知已标记为已读');}}>全部标记为已读</button></div>}</span>
-        <span className="topbar-action-wrap"><button className="topbar-account-trigger" title="账号菜单" onClick={()=>setPanel(panel==='account'?'':'account')}><AdminAvatar size={32}/><span>{surface==='platform'?'管理员':'演示生活店A'}</span><AdminIcon name="ArrowDown" size={14}/></button>{panel==='account'&&<div className="topbar-popover account-popover"><div className="account-summary"><AdminAvatar size={42}/><span><b>{surface==='platform'?'平台管理员':'演示生活店A'}</b><small>{surface==='platform'?'admin · 超级管理员':'mch001 · 商家账号'}</small></span></div><div className="account-menu"><button onClick={()=>setPanel('profile')}><AdminIcon name="User" size={16}/>个人中心</button><button onClick={()=>{setPanel('');notify('已安全退出原型账号');}}><AdminIcon name="SwitchButton" size={16}/>退出登录</button></div></div>}{panel==='profile'&&<div className="topbar-popover profile-popover"><div className="popover-heading"><div><b>个人资料</b><span>当前登录账号信息</span></div><button className="popover-back" onClick={()=>setPanel('account')}><AdminIcon name="Back" size={15}/></button></div><div className="profile-popover-body"><div className="account-summary"><AdminAvatar size={46}/><span><b>{surface==='platform'?'平台管理员':'演示生活店A'}</b><small>{surface==='platform'?'超级管理员':'商家账号'}</small></span></div><label><span>登录账号</span><input value={surface==='platform'?'admin':'mch001'} readOnly/></label><label><span>显示名称</span><input defaultValue={surface==='platform'?'平台管理员':'演示生活店A'}/></label></div><div className="profile-popover-actions"><button onClick={()=>setPanel('account')}>取消</button><button className="primary" onClick={()=>{setPanel('');notify('个人资料已保存');}}>保存</button></div></div>}</span>
+        <span className="topbar-action-wrap"><button className="topbar-account-trigger" title="账号菜单" onClick={()=>setPanel(panel==='account'?'':'account')}><AdminAvatar size={32}/><span>{surface==='platform'?'管理员':currentShopName}</span><AdminIcon name="ArrowDown" size={14}/></button>{panel==='account'&&<div className="topbar-popover account-popover"><div className="account-summary"><AdminAvatar size={42}/><span><b>{surface==='platform'?'平台管理员':currentShopName}</b><small>{surface==='platform'?'admin · 超级管理员':'mch001 · 商家账号'}</small></span></div><div className="account-menu"><button onClick={()=>setPanel('profile')}><AdminIcon name="User" size={16}/>个人中心</button><button onClick={()=>{setPanel('');notify('已安全退出原型账号');}}><AdminIcon name="SwitchButton" size={16}/>退出登录</button></div></div>}{panel==='profile'&&<div className="topbar-popover profile-popover"><div className="popover-heading"><div><b>个人资料</b><span>当前登录账号信息</span></div><button className="popover-back" onClick={()=>setPanel('account')}><AdminIcon name="Back" size={15}/></button></div><div className="profile-popover-body"><div className="account-summary"><AdminAvatar size={46}/><span><b>{surface==='platform'?'平台管理员':currentShopName}</b><small>{surface==='platform'?'超级管理员':'商家账号'}</small></span></div><label><span>登录账号</span><input value={surface==='platform'?'admin':'mch001'} readOnly/></label><label><span>显示名称</span><input defaultValue={surface==='platform'?'平台管理员':currentShopName}/></label></div><div className="profile-popover-actions"><button onClick={()=>setPanel('account')}>取消</button><button className="primary" onClick={()=>{setPanel('');notify('个人资料已保存');}}>保存</button></div></div>}</span>
       </div></header>
     </>
   );
@@ -4042,13 +4042,21 @@ function MerchantProducts({ notify }) {
 
 function AdminOverview({ surface, navigate }) {
   const merchant = surface === 'merchant';
+  // 指标口径对齐真实 /mch/dashboard/overview 与 /admin/dashboard/overview；
+  // hint 在真实端由近 7 日趋势计算，此处为演示种子保持自洽数值。
   const metrics = merchant
     ? [['今日支付订单','38','较昨日 +12%'],['今日销售额','¥12,680.00','较昨日 +8.4%'],['待发货','12','需及时处理'],['退款待处理','3','申请中或处理中']]
     : [['今日支付订单','126','全平台'],['今日交易额','¥58,240.00','较昨日 +9.7%'],['活跃店铺','18','共 24 家'],['退款待处理','7','跨 5 家店铺']];
+  // 待办点击带筛选 query 深链到对应列表，与真实 HomeView.openTask 一致；
+  // 低库存带阈值 10（后端 stockWarningThreshold）。
   const tasks = merchant
-    ? [['待发货订单','12','merchant/orders'],['低库存商品','4','merchant/products'],['待回复评价','6','merchant/reviews'],['拼团报名待审','2','merchant/groupbuy']]
-    : [['待启用商家','3','platform/merchants'],['秒杀报名待审','2','platform/seckill?tab=报名审核'],['已隐藏评价','8','platform/reviews'],['意见反馈待处理','5','platform/feedback']];
-  return <section className="admin-page overview-page" data-screen-label={`${merchant?'商家':'平台'}经营概览`}><div className="overview-metrics">{metrics.map((item,index)=><article key={item[0]}><span>{item[0]}</span><b>{item[1]}</b><small className={index>1?'attention':''}>{item[2]}</small></article>)}</div><div className="overview-grid"><section className="overview-tasks"><div className="table-toolbar"><div><span className="shelf-mark"></span><b>待办事项</b></div><StatusTicket tone="warning">今日</StatusTicket></div>{tasks.map((task)=><button key={task[0]} onClick={()=>navigate(task[2])}><span><b>{task[0]}</b><small>点击进入对应业务列表</small></span><strong>{task[1]}</strong><AdminIcon name="chevron" size={16}/></button>)}</section><section className="trend-panel"><div className="table-toolbar"><div><span className="shelf-mark"></span><b>近 7 日交易趋势</b></div><span className="mini-legend"><i></i>支付金额</span></div><div className="fake-chart">{[42,55,48,68,61,78,72].map((value,index)=><span key={index} style={{height:`${value}%`}}><i>{['21','22','23','24','25','26','27'][index]}</i></span>)}</div></section></div></section>;
+    ? [['待发货订单','12','merchant/orders?status=2'],['低库存商品（≤10）','4','merchant/sku?stockMax=10'],['待回复评价','6','merchant/reviews?isReplied=false'],['拼团报名待审','2','merchant/groupbuy?tab=报名申请&auditStatus=1']]
+    : [['待启用商家','3','platform/merchants?isEnabled=false'],['秒杀报名待审','2','platform/seckill?tab=报名审核&auditStatus=1'],['已隐藏评价','8','platform/reviews?isVisible=false'],['意见反馈待处理','5','platform/feedback?status=1']];
+  const trend = [
+    ['11/21',42,'¥8,320.00',26],['11/22',55,'¥10,960.00',33],['11/23',48,'¥9,540.00',29],
+    ['11/24',68,'¥13,520.00',41],['11/25',61,'¥12,180.00',37],['11/26',78,'¥15,560.00',46],['11/27',72,'¥14,360.00',43]
+  ];
+  return <section className="admin-page overview-page" data-screen-label={`${merchant?'商家':'平台'}经营概览`}><div className="overview-metrics">{metrics.map((item,index)=><article key={item[0]}><span>{item[0]}</span><b>{item[1]}</b><small className={index>1?'attention':''}>{item[2]}</small></article>)}</div><div className="overview-grid"><section className="overview-tasks"><div className="table-toolbar"><div><span className="shelf-mark"></span><b>待办事项</b></div><StatusTicket tone="warning">今日</StatusTicket></div>{tasks.map((task)=><button key={task[0]} onClick={()=>navigate(task[2])}><span><b>{task[0]}</b><small>点击进入对应业务列表</small></span><strong>{task[1]}</strong><AdminIcon name="chevron" size={16}/></button>)}</section><section className="trend-panel"><div className="table-toolbar"><div><span className="shelf-mark"></span><b>近 7 日交易趋势</b></div><span className="mini-legend"><i></i>支付金额</span></div><div className="fake-chart">{trend.map(([label,height,amount,orders])=><span key={label} style={{height:`${height}%`}} title={`${label} 支付金额 ${amount}，${orders} 笔`}><i>{label}</i></span>)}</div></section></div></section>;
 }
 
 function moduleDefinition(surface, page) {
@@ -6489,7 +6497,7 @@ function adminRouteTitle(surface, route) {
   return routeParam(route,'tab') || names[page] || '商城管理';
 }
 
-function AdminPrototype({ surface, route, navigate, notify }) {
+function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   const page = routePath(route).split('/')[1] || 'overview';
   const [members, setMembers] = useState(MOCKS.members);
   const [orders, setOrders] = useState(MOCKS.orders);
@@ -6533,7 +6541,7 @@ function AdminPrototype({ surface, route, navigate, notify }) {
   return (
     <div className={`admin-shell admin-shell-light${sidebarCollapsed?' is-collapsed':''}`} data-screen-label={surface === 'platform' ? '平台后台' : '商家后台'}>
       <AdminSidebar surface={surface} route={route} navigate={navigate} collapsed={sidebarCollapsed}/>
-      <div className="admin-workspace"><AdminTopbar surface={surface} page={page} route={route} navigate={navigate} notify={notify} collapsed={sidebarCollapsed} onToggleSidebar={()=>setSidebarCollapsed(!sidebarCollapsed)}/><AdminTabs tabs={pageTabs} route={route} navigate={navigate} onClose={closeTab} onCloseOthers={closeOtherTabs} onCloseAll={closeAllTabs}/>{content}</div>
+      <div className="admin-workspace"><AdminTopbar surface={surface} page={page} route={route} navigate={navigate} notify={notify} collapsed={sidebarCollapsed} currentShopName={currentShopName} onToggleSidebar={()=>setSidebarCollapsed(!sidebarCollapsed)}/><AdminTabs tabs={pageTabs} route={route} navigate={navigate} onClose={closeTab} onCloseOthers={closeOtherTabs} onCloseAll={closeAllTabs}/>{content}</div>
     </div>
   );
 }
@@ -6568,6 +6576,22 @@ function PrototypeApp() {
   const [surface, setSurface] = useState(['app','shop-app','platform','merchant'].includes(initialSurface) ? initialSurface : 'app');
   const [toast, setToast] = useState('');
   const [utilityDialog,setUtilityDialog] = useState('');
+  // 商家登录后必须选定店铺才能进入后台，否则后续 /mch/* 接口无 shopId 上下文会失败。
+  const merchantShops = [{id:'1',name:'演示生活店A'},{id:'2',name:'演示数码生活馆'},{id:'3',name:'演示茶居生活馆'}];
+  const [shopSelectOpen,setShopSelectOpen] = useState(false);
+  const [selectedShopId,setSelectedShopId] = useState(merchantShops[0].id);
+  const [currentShopName,setCurrentShopName] = useState(merchantShops[0].name);
+  const enterMerchant = (shopName) => {
+    setCurrentShopName(shopName);
+    setSurface('merchant');
+    navigate('merchant/overview');
+    showToast(`已进入 ${shopName}`);
+  };
+  const requestMerchant = () => {
+    if (merchantShops.length === 1) { enterMerchant(merchantShops[0].name); return; }
+    setSelectedShopId(merchantShops[0].id);
+    setShopSelectOpen(true);
+  };
   useEffect(() => {
     const next = route.split('/')[0];
     if (['app','shop-app','platform','merchant'].includes(next)) setSurface(next);
@@ -6595,13 +6619,19 @@ function PrototypeApp() {
   };
   return (
     <div className={`prototype-root surface-${surface}`}>
-      <PrototypeToolbar surface={surface} setSurface={setSurface} route={route} navigate={navigate}/>
+      <PrototypeToolbar surface={surface} setSurface={setSurface} onMerchantEnter={requestMerchant} route={route} navigate={navigate}/>
       <div className="prototype-content">
         {surface === 'app' || surface === 'shop-app'
           ? <AppPrototype route={route} navigate={navigate} notify={notify} appMode={surface === 'shop-app' ? 'shop' : 'platform'}/>
-          : <AdminPrototype surface={surface} route={route} navigate={navigate} notify={notify}/>}
+          : <AdminPrototype surface={surface} route={route} navigate={navigate} notify={notify} currentShopName={currentShopName}/>}
       </div>
       <PrototypeUtilityDialog value={utilityDialog} onClose={()=>setUtilityDialog('')} onFinish={(message)=>{setUtilityDialog('');showToast(message);}}/>
+      {shopSelectOpen && <div className="dialog-mask"><section className="admin-dialog shop-select-dialog" onClick={(event)=>event.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">SHOP CONTEXT</span><h2>选择店铺</h2></div></div>
+        <div className="dialog-hint"><AdminIcon name="shop" size={16}/><span>请选择本次登录要操作的店铺。商家登录后必须选定店铺，后续订单、商品、结算等业务均按该店铺隔离。</span></div>
+        <div className="shop-select-list">{merchantShops.map((shop)=><label key={shop.id} className={`shop-select-item${selectedShopId===shop.id?' active':''}`}><input type="radio" name="proto-shop" checked={selectedShopId===shop.id} onChange={()=>setSelectedShopId(shop.id)}/><span><b>{shop.name}</b><small>店铺 ID {shop.id} · 正常营业</small></span></label>)}</div>
+        <div className="dialog-actions"><button onClick={()=>setShopSelectOpen(false)}>取消登录</button><button className="primary" onClick={()=>{ const shop=merchantShops.find(s=>s.id===selectedShopId); if(!shop) return showToast('请选择店铺'); setShopSelectOpen(false); enterMerchant(shop.name); }}>进入后台</button></div>
+      </section></div>}
       <Toast message={toast}/>
     </div>
   );

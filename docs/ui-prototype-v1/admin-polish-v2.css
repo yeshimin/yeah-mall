@@ -1141,3 +1141,16 @@
   border-top: 1px solid var(--line);
   background: #fff;
 }
+
+
+/* 商家登录选店铺（对齐真实 LoginView 必选流程） */
+.shop-select-dialog { width: 440px; }
+.shop-select-dialog .dialog-head { padding-bottom: 14px; }
+.shop-select-list { display: flex; max-height: 240px; margin-top: 14px; overflow-y: auto; flex-direction: column; gap: 8px; }
+.shop-select-item { display: flex; min-height: 46px; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; cursor: pointer; }
+.shop-select-item:hover { border-color: var(--brand); background: var(--brand-soft); }
+.shop-select-item.active { border-color: var(--brand); background: var(--brand-soft); }
+.shop-select-item input { accent-color: var(--brand); }
+.shop-select-item > span { display: flex; flex-direction: column; gap: 3px; }
+.shop-select-item b { color: var(--ink); font-size: 12px !important; }
+.shop-select-item small { color: var(--muted); font-size: 10px !important; }
