@@ -1,0 +1,69 @@
+/* 商家交易服务·评价管理（MerchantReviews）rev merchant-review-v1
+   评价统计卡（好/中/差/待回复）+ 状态 Tab + 评价列表 + 回复弹窗 + 详情弹窗。 */
+
+/* ---------- 统计卡 ---------- */
+.review-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.review-metrics article { display: flex; min-height: 96px; justify-content: center; flex-direction: column; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.review-metrics span { color: var(--muted); font-size: 11px; }
+.review-metrics b { margin: 8px 0 6px; color: var(--ink); font: 600 24px var(--font-mono); }
+.review-metrics small { color: var(--brand); font-size: 10px; }
+.review-metrics article.attention b { color: var(--warning); }
+.review-metrics small.attention { color: var(--warning); }
+
+/* ---------- 状态 Tab ---------- */
+.mr-tabs { display: flex; gap: 22px; height: 40px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
+.mr-tabs button { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; color: var(--muted); background: transparent; font-size: 12px; }
+.mr-tabs button.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 700; }
+.mr-tabs button i { display: inline-grid; min-width: 18px; height: 18px; padding: 0 5px; place-items: center; border-radius: 9px; background: var(--paper); color: var(--muted); font-size: 10px; font-style: normal; font-weight: 600; }
+.mr-tabs button.active i { color: var(--brand); background: var(--brand-soft); }
+
+/* ---------- 列表 ---------- */
+.merchant-review-page .admin-table-frame { overflow-x: auto; }
+.mr-table { width: 100%; min-width: 1180px; table-layout: fixed; }
+.mr-table th:nth-child(1), .mr-table td:nth-child(1) { width: 235px; }
+.mr-table th:nth-child(2), .mr-table td:nth-child(2) { width: 185px; }
+.mr-table th:nth-child(3), .mr-table td:nth-child(3) { width: 88px; }
+.mr-table th:nth-child(4), .mr-table td:nth-child(4) { width: 64px; }
+.mr-table th:nth-child(5), .mr-table td:nth-child(5) { width: 226px; }
+.mr-table th:nth-child(6), .mr-table td:nth-child(6) { width: 100px; }
+.mr-table th:nth-child(7), .mr-table td:nth-child(7) { width: 150px; }
+.mr-table th:nth-child(8), .mr-table td:nth-child(8) { width: 140px; }
+.mr-table td { vertical-align: middle; }
+/* 操作列横滚时固定右侧（对齐真实页 fixed-right） */
+.mr-table th:nth-child(8) { position: sticky; right: 0; z-index: 3; background: #f5f8f5; box-shadow: -6px 0 8px -6px rgba(18,36,27,.14); }
+.mr-table td:nth-child(8) { position: sticky; right: 0; z-index: 2; background: #fff; box-shadow: -6px 0 8px -6px rgba(18,36,27,.14); }
+.mr-table tbody tr:hover td:nth-child(8) { background: #fbfdfb; }
+.mr-table .actions .cb { white-space: nowrap; }
+
+.mr-product { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.mr-art { display: block; width: 52px; height: 52px; flex: 0 0 52px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.mr-art .product-art { width: 100%; height: 100%; }
+.mr-product-info { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 3px; }
+.mr-product-info b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-product-info small { color: var(--muted); font-size: 10px; }
+.mr-content { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-rating { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.rv-rating.good { color: var(--brand); }
+.rv-rating.middle { color: #b07a1c; }
+.rv-rating.bad { color: var(--danger); }
+.mr-row-actions { display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+
+/* ---------- 弹窗 ---------- */
+.admin-shell-light .mr-reply-dialog { width: 600px; max-width: calc(100vw - 40px); }
+.admin-shell-light .mr-detail-dialog { width: 640px; max-width: calc(100vw - 40px); }
+.mr-review-quote { padding: 12px 14px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.mr-review-quote b { color: var(--ink); font-size: 13px; }
+.mr-review-quote small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+.mr-review-quote p { margin: 8px 0 0; color: var(--ink-2); font-size: 12px; line-height: 1.65; }
+.mr-thread { display: flex; max-height: 220px; flex-direction: column; gap: 8px; margin-bottom: 12px; overflow-y: auto; padding-right: 4px; }
+.mr-thread-detail { max-height: none; margin-top: 14px; }
+.mr-thread .review-reply-item p { font-size: 12px; }
+.mr-counter { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; font-style: normal; text-align: right; }
+.mr-evidence { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.mr-evidence-item { display: block; width: 88px; height: 88px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.mr-evidence-item .product-art { width: 100%; height: 100%; }
+.mr-muted { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
+
+@media (max-width: 1050px) {
+  .review-metrics { grid-template-columns: repeat(2, 1fr); }
+}

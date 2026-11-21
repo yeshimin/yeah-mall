@@ -1616,7 +1616,7 @@ function AdminSidebar({ surface, route, navigate, collapsed = false }) {
     { title:'系统管理', icon:'Setting', framework:true, items:[['User','platform/system?view=user','用户管理'],['Avatar','platform/system?view=role','角色管理'],['Menu','platform/system?view=resource','资源管理'],['OfficeBuilding','platform/system?view=org','组织管理'],['Briefcase','platform/system?view=position','岗位管理'],['Collection','platform/system?view=dict','字典管理'],['EditPen','platform/system?view=config','系统参数'],['Document','platform/system?view=log','系统日志'],['Location','platform/system?view=area','地区管理'],['Folder','platform/system?view=file','文件管理'],['UploadFilled','platform/system?view=storage','存储管理']] }
   ];
   const merchantSections = [
-    { title:'商品管理', icon:'ShoppingBag', items:[['Goods','merchant/products','SPU 管理'],['Grid','merchant/categories','商品分类'],['Operation','merchant/specs','规格管理']] },
+    { title:'商品管理', icon:'ShoppingBag', items:[['Grid','merchant/categories','分类管理'],['Operation','merchant/specs','规格管理'],['Goods','merchant/products','商品管理'],['Files','merchant/sku','SKU 管理']] },
     { title:'交易服务', icon:'Tickets', items:[['Tickets','merchant/orders','订单管理'],['ChatDotRound','merchant/reviews','评价管理'],['ChatDotRound','merchant/service','客服消息']] },
     { title:'优惠券管理', icon:'Ticket', items:[['Ticket','merchant/coupons?tab=优惠券','优惠券'],['Collection','merchant/coupons?tab=领取记录','领取记录'],['Document','merchant/coupons?tab=使用记录','使用记录']] },
     { title:'秒杀管理', icon:'Lightning', items:[['Calendar','merchant/seckill?tab=活动列表','活动列表'],['DocumentChecked','merchant/seckill?tab=报名记录','报名记录'],['Goods','merchant/seckill?tab=秒杀商品','秒杀商品']] },
@@ -1651,15 +1651,18 @@ function AdminAvatar({ size = 32 }) {
 
 function AdminTopbar({ surface, page, route, navigate, notify, collapsed, onToggleSidebar, currentShopName }) {
   const [panel,setPanel] = useState('');
-  const names = { overview:'经营概览', merchants:'商家管理', shops:'店铺管理', members:'会员管理', order:'订单管理', reviews:'评价管理', points:'积分管理', 'points-mall':'积分商城', seckill:'秒杀管理', groupbuy:'拼团管理', content:'首页运营', feedback:'意见反馈', products:'SPU 管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'商品分类', specs:'规格管理', banner:'轮播图', orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理' };
+  const names = { overview:'经营概览', merchants:'商家管理', shops:'店铺管理', members:'会员管理', order:'订单管理', reviews:'评价管理', points:'积分管理', 'points-mall':'积分商城', seckill:'秒杀管理', groupbuy:'拼团管理', content:'首页运营', feedback:'意见反馈', products:'商品管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'分类管理', specs:'规格管理', banner:'轮播图', orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理' };
   const systemNames = {user:'用户管理',org:'组织管理',position:'岗位管理',role:'角色管理',resource:'资源管理',dict:'字典管理',config:'系统参数',file:'文件管理',storage:'存储管理',log:'系统日志',area:'地区管理'};
   const subName = routeParam(route,'tab') || systemNames[routeParam(route,'view')];
   const sectionNames = surface === 'platform'
     ? { merchants:'商城管理', shops:'商城管理', categories:'商城管理', members:'商城管理', reviews:'商城管理', points:'商城管理', 'points-mall':'商城管理', content:'商城管理', feedback:'商城管理', seckill:'秒杀管理', groupbuy:'拼团管理', settlement:'资金结算', system:'系统管理' }
-    : { products:'商品管理', categories:'商品管理', specs:'商品管理', orders:'交易服务', reviews:'交易服务', service:'交易服务', coupons:'优惠券管理', seckill:'秒杀管理', groupbuy:'拼团管理', banner:'店铺管理', shipping:'店铺管理', settings:'店铺管理', settlement:'资金结算' };
+    : { products:'商城管理', sku:'商城管理', categories:'商城管理', specs:'商城管理', orders:'商城管理', reviews:'商城管理', service:'商城管理', coupons:'优惠券管理', seckill:'秒杀管理', groupbuy:'拼团管理', banner:'店铺管理', shipping:'店铺管理', settings:'店铺管理', settlement:'资金结算' };
   const sectionName = sectionNames[page] || '';
+  const groupNames = surface === 'merchant' ? { products:'商品管理', sku:'商品管理', categories:'商品管理', specs:'商品管理', orders:'交易服务', reviews:'交易服务', service:'交易服务' } : {};
+  const groupName = groupNames[page] || '';
   const pageTitle = names[page] || '商城管理';
   const showSection = Boolean(sectionName && sectionName !== pageTitle);
+  const showGroup = Boolean(groupName && groupName !== sectionName);
   const notifications = surface==='platform'
     ? [['3 个商家账号待复核','platform/merchants','Avatar'],['2 条秒杀报名待审核','platform/seckill?tab=报名审核','DocumentChecked'],['5 条意见反馈待处理','platform/feedback','ChatDotRound']]
     : [['12 笔订单等待发货','merchant/orders','Tickets'],['6 条评价等待回复','merchant/reviews','ChatDotRound'],['4 个商品库存偏低','merchant/sku','Goods']];
@@ -1668,7 +1671,7 @@ function AdminTopbar({ surface, page, route, navigate, notify, collapsed, onTogg
   return (
     <>
       {panel&&<button className="admin-popover-backdrop" aria-label="关闭浮层" onClick={()=>setPanel('')}></button>}
-      <header className="admin-topbar"><div><button className="sidebar-collapse-button" title={collapsed?'展开菜单':'折叠菜单'} onClick={onToggleSidebar}><AdminIcon name={collapsed?'Expand':'Fold'} size={18}/></button>{showSection&&<><span>{sectionName}</span><AdminIcon name="ArrowRight" size={14}/></>}<b>{pageTitle}</b>{subName&&<><AdminIcon name="ArrowRight" size={14}/><b>{subName}</b></>}</div><div>{surface==='merchant'&&<span className="current-shop-chip"><AdminIcon name="Shop" size={15}/>{currentShopName}</span>}
+      <header className="admin-topbar"><div><button className="sidebar-collapse-button" title={collapsed?'展开菜单':'折叠菜单'} onClick={onToggleSidebar}><AdminIcon name={collapsed?'Expand':'Fold'} size={18}/></button>{showSection&&<><span>{sectionName}</span><AdminIcon name="ArrowRight" size={14}/></>}{showGroup&&<><span>{groupName}</span><AdminIcon name="ArrowRight" size={14}/></>}<b>{pageTitle}</b>{subName&&<><AdminIcon name="ArrowRight" size={14}/><b>{subName}</b></>}</div><div>{surface==='merchant'&&<span className="current-shop-chip"><AdminIcon name="Shop" size={15}/>{currentShopName}</span>}
         <span className="topbar-action-wrap"><button className="notification-button" title="通知中心" onClick={()=>setPanel(panel==='notice'?'':'notice')}><AdminIcon name="Bell"/><i></i></button>{panel==='notice'&&<div className="topbar-popover notice-popover"><div className="popover-heading"><div><b>通知中心</b><span>待处理业务提醒</span></div><StatusTicket tone="warning">3 条</StatusTicket></div><div className="popover-list">{notifications.map(([label,target,icon],index)=><button key={target} onClick={()=>openRoute(target)}><span><i className="notice-icon"><AdminIcon name={icon} size={16}/></i><span><b>{label}</b><small>{index===0?'刚刚':index===1?'12 分钟前':'1 小时前'}</small></span></span><AdminIcon name="ArrowRight" size={14}/></button>)}</div><button className="popover-footer" onClick={()=>{setPanel('');notify('全部通知已标记为已读');}}>全部标记为已读</button></div>}</span>
         <span className="topbar-action-wrap"><button className="topbar-account-trigger" title="账号菜单" onClick={()=>setPanel(panel==='account'?'':'account')}><AdminAvatar size={32}/><span>{surface==='platform'?'管理员':currentShopName}</span><AdminIcon name="ArrowDown" size={14}/></button>{panel==='account'&&<div className="topbar-popover account-popover"><div className="account-summary"><AdminAvatar size={42}/><span><b>{surface==='platform'?'平台管理员':currentShopName}</b><small>{surface==='platform'?'admin · 超级管理员':'mch001 · 商家账号'}</small></span></div><div className="account-menu"><button onClick={()=>setPanel('profile')}><AdminIcon name="User" size={16}/>个人中心</button><button onClick={()=>{setPanel('');notify('已安全退出原型账号');}}><AdminIcon name="SwitchButton" size={16}/>退出登录</button></div></div>}{panel==='profile'&&<div className="topbar-popover profile-popover"><div className="popover-heading"><div><b>个人资料</b><span>当前登录账号信息</span></div><button className="popover-back" onClick={()=>setPanel('account')}><AdminIcon name="Back" size={15}/></button></div><div className="profile-popover-body"><div className="account-summary"><AdminAvatar size={46}/><span><b>{surface==='platform'?'平台管理员':currentShopName}</b><small>{surface==='platform'?'超级管理员':'商家账号'}</small></span></div><label><span>登录账号</span><input value={surface==='platform'?'admin':'mch001'} readOnly/></label><label><span>显示名称</span><input defaultValue={surface==='platform'?'平台管理员':currentShopName}/></label></div><div className="profile-popover-actions"><button onClick={()=>setPanel('account')}>取消</button><button className="primary" onClick={()=>{setPanel('');notify('个人资料已保存');}}>保存</button></div></div>}</span>
       </div></header>
@@ -3985,57 +3988,874 @@ function statusTone(status) {
   return ({ '待发货':'warning','待收货':'info','待成团':'neutral','待评价':'success','已评价':'success','退款中':'danger','已完成':'success' })[status] || 'neutral';
 }
 
-function AdminOrders({ orders, setOrders, notify }) {
-  const [keyword, setKeyword] = useState('');
-  const [status, setStatus] = useState('全部状态');
-  const [detail, setDetail] = useState(null);
-  const [ship, setShip] = useState(null);
-  const [provider, setProvider] = useState(MOCKS.providers[0].code);
-  const [tracking, setTracking] = useState('');
+// ===== 商家交易服务·订单管理（镜像真实 OrderEntity 口径；售后=退款，强化退货退款闭环）=====
+const MERCHANT_ORDERS = [
+  { id:'2117483241846430001', orderNo:'YM202611180001', orderType:1, status:'1', refundStatus:'0', refundType:'', totalAmount:488, discountAmount:20, finalAmount:468, payAmount:0, createTime:'2026-11-18 09:12:30', paySuccessTime:'', memberNickname:'林可', receiverName:'林可', receiverContact:'138****7621', receiverProvinceName:'浙江省', receiverCityName:'杭州市', receiverDistrictName:'西湖区', receiverDetailAddress:'文三路 88 号 3 幢 502', receiverFullAddress:'浙江省杭州市西湖区文三路 88 号 3 幢 502', receiverPostalCode:'310012', buyerRemark:'请工作日配送', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', items:[{name:'云感降噪头戴耳机', spec:'雾银 / 标准版', art:'headphone', price:399, quantity:1},{name:'氨基酸净澈洁面乳', spec:'120g / 单支', art:'serum', price:89, quantity:1}] },
+  { id:'2117483241846430002', orderNo:'YM202611180002', orderType:1, status:'2', refundStatus:'0', refundType:'', totalAmount:399, discountAmount:0, finalAmount:399, payAmount:399, createTime:'2026-11-18 10:20:11', paySuccessTime:'2026-11-18 10:21:02', memberNickname:'林可', receiverName:'林可', receiverContact:'138****7621', receiverProvinceName:'浙江省', receiverCityName:'杭州市', receiverDistrictName:'西湖区', receiverDetailAddress:'文三路 88 号 3 幢 502', receiverFullAddress:'浙江省杭州市西湖区文三路 88 号 3 幢 502', receiverPostalCode:'310012', buyerRemark:'尽快发货', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', items:[{name:'云感降噪头戴耳机', spec:'曜石黑 / 长续航版', art:'headphone', price:399, quantity:1}] },
+  { id:'2117483241846430003', orderNo:'YM202611180003', orderType:2, status:'2', refundStatus:'0', refundType:'', totalAmount:168, discountAmount:0, finalAmount:168, payAmount:168, createTime:'2026-11-18 11:05:40', paySuccessTime:'2026-11-18 11:06:18', memberNickname:'陈一禾', receiverName:'陈一禾', receiverContact:'177****4403', receiverProvinceName:'上海市', receiverCityName:'上海市', receiverDistrictName:'徐汇区', receiverDetailAddress:'衡山路 16 号', receiverFullAddress:'上海市徐汇区衡山路 16 号', receiverPostalCode:'200030', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', items:[{name:'白茶屏障修护精华', spec:'30ml / 单瓶', art:'serum', price:168, quantity:1}] },
+  { id:'2117483241846430004', orderNo:'YM202611170004', orderType:1, status:'3', refundStatus:'0', refundType:'', totalAmount:629, discountAmount:30, finalAmount:599, payAmount:599, createTime:'2026-11-17 14:30:09', paySuccessTime:'2026-11-17 14:31:00', memberNickname:'海盐气泡', receiverName:'海盐气泡', receiverContact:'152****9156', receiverProvinceName:'北京市', receiverCityName:'北京市', receiverDistrictName:'朝阳区', receiverDetailAddress:'酒仙桥路 6 号', receiverFullAddress:'北京市朝阳区酒仙桥路 6 号', receiverPostalCode:'100016', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', deliveryProviderCode:'SF', deliveryProviderName:'顺丰速运', trackingNo:'SF1462903821', shipTime:'2026-11-17 16:00:00', receiveExpireTime:'2026-11-27 16:00:00', shipperName:'演示生活店A', shipperContact:'0571-8888****', shipperFullAddress:'浙江省杭州市余杭区仓前街道创景路 18 号', items:[{name:'弧光人体工学休闲椅', spec:'晨曦白 / 标准版', art:'chair', price:629, quantity:1}] },
+  { id:'2117483241846430005', orderNo:'YM202611150005', orderType:1, status:'4', refundStatus:'0', refundType:'', totalAmount:168, discountAmount:0, finalAmount:168, payAmount:168, createTime:'2026-11-15 09:00:00', paySuccessTime:'2026-11-15 09:01:12', memberNickname:'林可', receiverName:'林可', receiverContact:'138****7621', receiverProvinceName:'浙江省', receiverCityName:'杭州市', receiverDistrictName:'西湖区', receiverDetailAddress:'文三路 88 号 3 幢 502', receiverFullAddress:'浙江省杭州市西湖区文三路 88 号 3 幢 502', receiverPostalCode:'310012', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', deliveryProviderCode:'ZTO', deliveryProviderName:'中通快递', trackingNo:'ZTO7788112233', shipTime:'2026-11-15 15:00:00', receiveTime:'2026-11-17 10:00:00', items:[{name:'白茶屏障修护精华', spec:'50ml / 单瓶', art:'serum', price:168, quantity:1}] },
+  { id:'2117483241846430006', orderNo:'YM202611120006', orderType:1, status:'4', refundStatus:'0', refundType:'', totalAmount:69, discountAmount:10, finalAmount:59, payAmount:59, createTime:'2026-11-12 10:00:00', paySuccessTime:'2026-11-12 10:00:40', memberNickname:'周予安', receiverName:'周予安', receiverContact:'186****3048', receiverProvinceName:'江苏省', receiverCityName:'南京市', receiverDistrictName:'鼓楼区', receiverDetailAddress:'中山北路 102 号', receiverFullAddress:'江苏省南京市鼓楼区中山北路 102 号', receiverPostalCode:'210009', buyerRemark:'', isReviewed:true, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', deliveryProviderCode:'YTO', deliveryProviderName:'圆通速递', trackingNo:'YT5566778899', shipTime:'2026-11-12 16:00:00', receiveTime:'2026-11-14 09:30:00', items:[{name:'演示拼配挂耳咖啡', spec:'坚果调 / 12包', art:'coffee', price:69, quantity:1}] },
+  { id:'2117483241846430007', orderNo:'YM202611150007', orderType:3, status:'5', refundStatus:'0', refundType:'', totalAmount:69, discountAmount:10, finalAmount:59, payAmount:0, createTime:'2026-11-15 20:00:00', paySuccessTime:'', memberNickname:'周予安', receiverName:'周予安', receiverContact:'186****3048', receiverProvinceName:'江苏省', receiverCityName:'南京市', receiverDistrictName:'鼓楼区', receiverDetailAddress:'中山北路 102 号', receiverFullAddress:'江苏省南京市鼓楼区中山北路 102 号', receiverPostalCode:'210009', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', closeTime:'2026-11-16 22:00:00', closeReason:'拼团失败，系统自动关闭', groupBuyInfo:{groupNo:'GB20261115001', groupStatus:'4', memberCount:1, minPeople:3, leader:true}, items:[{name:'演示拼配挂耳咖啡', spec:'坚果调 / 12包', art:'coffee', price:69, quantity:1}] },
+  { id:'2117483241846430008', orderNo:'YM202611180008', orderType:3, status:'8', refundStatus:'0', refundType:'', totalAmount:69, discountAmount:10, finalAmount:59, payAmount:0, createTime:'2026-11-18 12:00:00', paySuccessTime:'', memberNickname:'周予安', receiverName:'周予安', receiverContact:'186****3048', receiverProvinceName:'江苏省', receiverCityName:'南京市', receiverDistrictName:'鼓楼区', receiverDetailAddress:'中山北路 102 号', receiverFullAddress:'江苏省南京市鼓楼区中山北路 102 号', receiverPostalCode:'210009', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', groupBuyInfo:{groupNo:'GB20261118002', groupStatus:'2', memberCount:1, minPeople:2, leader:true}, items:[{name:'演示拼配挂耳咖啡', spec:'坚果调 / 12包', art:'coffee', price:69, quantity:1}] },
+  { id:'2117483241846430009', orderNo:'YM202611160009', orderType:1, status:'6', refundStatus:'1', refundType:'1', totalAmount:399, discountAmount:0, finalAmount:399, payAmount:399, createTime:'2026-11-16 09:00:00', paySuccessTime:'2026-11-16 09:01:00', memberNickname:'林可', receiverName:'林可', receiverContact:'138****7621', receiverProvinceName:'浙江省', receiverCityName:'杭州市', receiverDistrictName:'西湖区', receiverDetailAddress:'文三路 88 号 3 幢 502', receiverFullAddress:'浙江省杭州市西湖区文三路 88 号 3 幢 502', receiverPostalCode:'310012', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', refundApplyTime:'2026-11-18 08:30:00', refundApplyReason:'不想要了', refundApplyDescription:'下单后重复购买，申请退款', refundImages:['headphone'], items:[{name:'云感降噪头戴耳机', spec:'雾银 / 标准版', art:'headphone', price:399, quantity:1}] },
+  { id:'2117483241846430010', orderNo:'YM202611140010', orderType:1, status:'6', refundStatus:'1', refundType:'2', totalAmount:629, discountAmount:30, finalAmount:599, payAmount:599, createTime:'2026-11-14 10:00:00', paySuccessTime:'2026-11-14 10:01:00', memberNickname:'海盐气泡', receiverName:'海盐气泡', receiverContact:'152****9156', receiverProvinceName:'北京市', receiverCityName:'北京市', receiverDistrictName:'朝阳区', receiverDetailAddress:'酒仙桥路 6 号', receiverFullAddress:'北京市朝阳区酒仙桥路 6 号', receiverPostalCode:'100016', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', deliveryProviderCode:'SF', deliveryProviderName:'顺丰速运', trackingNo:'SF1462903822', shipTime:'2026-11-14 16:00:00', refundApplyTime:'2026-11-18 09:00:00', refundApplyReason:'质量问题', refundApplyDescription:'椅背调节卡顿，申请退货退款', refundImages:['chair','chair'], items:[{name:'弧光人体工学休闲椅', spec:'晨曦白 / 标准版', art:'chair', price:629, quantity:1}] },
+  { id:'2117483241846430011', orderNo:'YM202611130011', orderType:1, status:'6', refundStatus:'2', refundType:'2', totalAmount:168, discountAmount:0, finalAmount:168, payAmount:168, createTime:'2026-11-13 09:00:00', paySuccessTime:'2026-11-13 09:01:00', memberNickname:'陈一禾', receiverName:'陈一禾', receiverContact:'177****4403', receiverProvinceName:'上海市', receiverCityName:'上海市', receiverDistrictName:'徐汇区', receiverDetailAddress:'衡山路 16 号', receiverFullAddress:'上海市徐汇区衡山路 16 号', receiverPostalCode:'200030', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', deliveryProviderCode:'ZTO', deliveryProviderName:'中通快递', trackingNo:'ZTO7788112234', shipTime:'2026-11-13 15:00:00', refundApplyTime:'2026-11-17 14:00:00', refundApplyReason:'与描述不符', refundApplyDescription:'容量与页面描述不一致', refundImages:['serum'], refundConfirmTime:'2026-11-18 10:00:00', refundConfirmRemark:'同意退货退款，请买家寄回商品', items:[{name:'白茶屏障修护精华', spec:'30ml / 单瓶', art:'serum', price:168, quantity:1}] },
+  { id:'2117483241846430012', orderNo:'YM202611120012', orderType:1, status:'6', refundStatus:'2', refundType:'2', totalAmount:399, discountAmount:0, finalAmount:399, payAmount:399, createTime:'2026-11-12 09:00:00', paySuccessTime:'2026-11-12 09:01:00', memberNickname:'林可', receiverName:'林可', receiverContact:'138****7621', receiverProvinceName:'浙江省', receiverCityName:'杭州市', receiverDistrictName:'西湖区', receiverDetailAddress:'文三路 88 号 3 幢 502', receiverFullAddress:'浙江省杭州市西湖区文三路 88 号 3 幢 502', receiverPostalCode:'310012', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', deliveryProviderCode:'SF', deliveryProviderName:'顺丰速运', trackingNo:'SF1462903823', shipTime:'2026-11-12 16:00:00', refundApplyTime:'2026-11-16 10:00:00', refundApplyReason:'质量问题', refundApplyDescription:'耳机左声道无声，申请退货退款', refundImages:['headphone'], refundConfirmTime:'2026-11-17 16:00:00', refundConfirmRemark:'同意退货退款', returnDeliveryProviderCode:'YTO', returnDeliveryProviderName:'圆通速递', returnTrackingNo:'YT7788990011', returnShipTime:'2026-11-18 15:00:00', items:[{name:'云感降噪头戴耳机', spec:'曜石黑 / 标准版', art:'headphone', price:399, quantity:1}] },
+  { id:'2117483241846430013', orderNo:'YM202611150013', orderType:1, status:'6', refundStatus:'3', refundType:'1', totalAmount:69, discountAmount:10, finalAmount:59, payAmount:59, createTime:'2026-11-15 09:00:00', paySuccessTime:'2026-11-15 09:01:00', memberNickname:'周予安', receiverName:'周予安', receiverContact:'186****3048', receiverProvinceName:'江苏省', receiverCityName:'南京市', receiverDistrictName:'鼓楼区', receiverDetailAddress:'中山北路 102 号', receiverFullAddress:'江苏省南京市鼓楼区中山北路 102 号', receiverPostalCode:'210009', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', refundApplyTime:'2026-11-16 09:00:00', refundApplyReason:'不想要了', refundApplyDescription:'', refundImages:[], refundConfirmTime:'2026-11-17 10:00:00', refundConfirmRemark:'同意退款', refundSuccessTime:'2026-11-17 12:00:00', refundSummary:'微信退款成功，已原路退回', refundRecords:[{refundNo:'RF202611170001', totalAmount:59, refundAmount:59, refundStatus:'SUCCESS', refundReason:'不想要了', createTime:'2026-11-17 10:00:00', successTime:'2026-11-17 12:00:00', userReceivedAccount:'零钱', realTotalAmount:59, realRefundAmount:59, summary:'微信退款成功', createBy:'系统', updateBy:'系统'}], items:[{name:'演示拼配挂耳咖啡', spec:'坚果调 / 12包', art:'coffee', price:69, quantity:1}] },
+  { id:'2117483241846430014', orderNo:'YM202611140014', orderType:1, status:'6', refundStatus:'4', refundType:'1', totalAmount:629, discountAmount:30, finalAmount:599, payAmount:599, createTime:'2026-11-14 09:00:00', paySuccessTime:'2026-11-14 09:01:00', memberNickname:'海盐气泡', receiverName:'海盐气泡', receiverContact:'152****9156', receiverProvinceName:'北京市', receiverCityName:'北京市', receiverDistrictName:'朝阳区', receiverDetailAddress:'酒仙桥路 6 号', receiverFullAddress:'北京市朝阳区酒仙桥路 6 号', receiverPostalCode:'100016', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', deliveryProviderCode:'SF', deliveryProviderName:'顺丰速运', trackingNo:'SF1462903824', shipTime:'2026-11-14 16:00:00', refundApplyTime:'2026-11-17 16:00:00', refundApplyReason:'不想要了', refundApplyDescription:'已发货仍申请退款', refundImages:[], refundRejectTime:'2026-11-18 11:00:00', refundRejectReason:'商品已发货且无质量问题，不符合退款条件', items:[{name:'弧光人体工学休闲椅', spec:'曜石黑 / 标准版', art:'chair', price:629, quantity:1}] },
+  { id:'2117483241846430015', orderNo:'YM202611130015', orderType:1, status:'6', refundStatus:'5', refundType:'1', totalAmount:168, discountAmount:0, finalAmount:168, payAmount:168, createTime:'2026-11-13 09:00:00', paySuccessTime:'2026-11-13 09:01:00', memberNickname:'陈一禾', receiverName:'陈一禾', receiverContact:'177****4403', receiverProvinceName:'上海市', receiverCityName:'上海市', receiverDistrictName:'徐汇区', receiverDetailAddress:'衡山路 16 号', receiverFullAddress:'上海市徐汇区衡山路 16 号', receiverPostalCode:'200030', buyerRemark:'', isReviewed:false, collectionMode:'1', settlementMode:'3', paymentChannelCode:'WX_NATIVE', refundApplyTime:'2026-11-17 10:00:00', refundApplyReason:'不想要了', refundApplyDescription:'', refundImages:[], refundConfirmTime:'2026-11-18 09:30:00', refundConfirmRemark:'同意退款', refundSummary:'微信退款异常：商户余额不足', refundRecords:[{refundNo:'RF202611180002', totalAmount:168, refundAmount:168, refundStatus:'ABNORMAL', refundReason:'不想要了', createTime:'2026-11-18 09:30:00', successTime:'', userReceivedAccount:'', realTotalAmount:168, realRefundAmount:0, summary:'商户余额不足', createBy:'系统', updateBy:'系统'}], items:[{name:'白茶屏障修护精华', spec:'30ml / 单瓶', art:'serum', price:168, quantity:1}] }
+];
+const MO_STATUS = {'1':'待付款','2':'待发货','3':'待收货','4':'交易成功','5':'交易关闭','6':'退款','7':'售后','8':'待成团'};
+const MO_STATUS_TONE = {'1':'warning','2':'warning','3':'info','4':'success','5':'neutral','6':'danger','7':'danger','8':'neutral'};
+const MO_REFUND_STATUS = {'0':'无','1':'申请中','2':'处理中','3':'退款成功','4':'已拒绝','5':'退款失败'};
+const MO_REFUND_TONE = {'0':'neutral','1':'warning','2':'info','3':'success','4':'danger','5':'danger'};
+const MO_TYPE = {1:'普通订单',2:'秒杀订单',3:'拼团订单'};
+const MO_TYPE_TONE = {1:'neutral',2:'danger',3:'success'};
+const MO_GROUP_STATUS = {'1':'待团长支付','2':'拼团中','3':'已成团','4':'拼团失败','5':'已关闭'};
+const MO_COLLECTION = {'1':'平台普通商户直收','2':'服务商代子商户收款','3':'独立店铺普通商户直收'};
+const MO_SETTLEMENT = {'1':'平台线下结算','2':'微信分账','3':'无需二次结算'};
+const MO_REFUND_RECORD_STATUS = {'SUCCESS':'退款成功','CLOSED':'退款关闭','PROCESSING':'退款处理中','ABNORMAL':'退款异常'};
+const MO_REFUND_RECORD_TONE = {'SUCCESS':'success','CLOSED':'info','PROCESSING':'warning','ABNORMAL':'danger'};
+const moRefundType = (t)=> t==='2'?'退货退款':t==='1'?'仅退款':'—';
+const moMoney = (n)=> `¥${Number(n||0).toFixed(2)}`;
+const moProgress = (o)=>{
+  const rs=o.refundStatus;
+  if(rs==='1') return {label:'待商家审核',tone:'warning'};
+  if(rs==='4') return {label:'已驳回',tone:'danger'};
+  if(rs==='5') return {label:'退款失败',tone:'danger'};
+  if(rs==='3') return {label:'退款成功',tone:'success'};
+  if(rs==='2'){
+    if(o.refundType==='2'){
+      if(!o.returnTrackingNo) return {label:'待买家退货',tone:'info'};
+      if(!o.returnReceiveTime) return {label:'待商家确认收货',tone:'warning'};
+      return {label:'退款中',tone:'info'};
+    }
+    return {label:'退款中',tone:'info'};
+  }
+  return {label:'—',tone:'neutral'};
+};
+const moCanProcess = (o)=> o.status==='6' && (o.refundStatus==='1'||o.refundStatus==='5');
+const moCanReceive = (o)=> o.status==='6' && o.refundType==='2' && o.refundStatus==='2' && o.returnTrackingNo && !o.returnReceiveTime;
+const moTimeline = (o)=>{
+  const steps=[];
+  if(o.refundApplyTime) steps.push({label:'买家申请售后',time:o.refundApplyTime,text:`${moRefundType(o.refundType)} · ${o.refundApplyReason||''}`,tone:'info'});
+  if(o.refundConfirmTime) steps.push({label:'商家同意',time:o.refundConfirmTime,text:o.refundConfirmRemark||'同意退款',tone:'success'});
+  if(o.refundRejectTime) steps.push({label:'商家驳回',time:o.refundRejectTime,text:o.refundRejectReason||'',tone:'danger'});
+  if(o.returnShipTime) steps.push({label:'买家退货',time:o.returnShipTime,text:`${o.returnDeliveryProviderName||''} ${o.returnTrackingNo||''}`.trim(),tone:'info'});
+  if(o.returnReceiveTime) steps.push({label:'商家确认收货',time:o.returnReceiveTime,text:'已收到退回商品，触发退款',tone:'success'});
+  if(o.refundSuccessTime) steps.push({label:'退款成功',time:o.refundSuccessTime,text:o.refundSummary||'已原路退回',tone:'success'});
+  return steps;
+};
+const moCsvCell = (value)=>{ const text=String(value??''); return /[",\n]/.test(text)?`"${text.replace(/"/g,'""')}"`:text; };
+const moNow = ()=>{ const d=new Date(); const p=(n)=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+
+function MerchantOrders({ notify, navigate, route }) {
+  const [orders,setOrders] = useState(MERCHANT_ORDERS);
+  const emptyQuery = {orderNo:'',status:'',refundStatus:'',refundType:'',orderType:''};
+  const [draft,setDraft] = useState(emptyQuery);
+  const [query,setQuery] = useState(emptyQuery);
+  const [createStart,setCreateStart] = useState('');
+  const [createEnd,setCreateEnd] = useState('');
+  const [payStart,setPayStart] = useState('');
+  const [payEnd,setPayEnd] = useState('');
   const [menu,setMenu] = useState(null);
-  const [refundOrder,setRefundOrder] = useState(null);
-  const filtered = orders.filter((item) => (status === '全部状态' || item.status === status) && `${item.orderNo}${item.buyer}`.includes(keyword));
-  const submitShip = () => {
-    if (!tracking.trim()) return notify('请输入物流单号');
-    const providerName = MOCKS.providers.find((item) => item.code === provider)?.name;
-    setOrders(orders.map((item) => item.id === ship.id ? { ...item, status:'待收货', provider:providerName, trackingNo:tracking } : item));
-    setShip(null); setTracking(''); notify('订单已发货');
+  const [detail,setDetail] = useState(null);
+  const [ship,setShip] = useState(null);
+  const [process,setProcess] = useState(null);
+  const [receive,setReceive] = useState(null);
+  const [records,setRecords] = useState(null);
+  const [recordDetail,setRecordDetail] = useState(null);
+  const [tracking,setTracking] = useState([]);
+  const [returnTracking,setReturnTracking] = useState([]);
+
+  useEffect(()=>{
+    const status = routeParam(route,'status')||'';
+    const refundStatus = routeParam(route,'refundStatus')||'';
+    const next = {...emptyQuery,status,refundStatus};
+    setDraft(next); setQuery(next);
+    setCreateStart(routeParam(route,'createStartTime')||''); setCreateEnd(routeParam(route,'createEndTime')||'');
+    setPayStart(routeParam(route,'paySuccessStartTime')||''); setPayEnd(routeParam(route,'paySuccessEndTime')||'');
+  },[route]);
+
+  const filtered = orders.filter((o)=>{
+    if(query.orderNo && !`${o.orderNo}${o.receiverName}`.includes(query.orderNo.trim())) return false;
+    if(query.status && o.status!==query.status) return false;
+    if(query.refundStatus==='pending'){ if(!(o.refundStatus==='1'||o.refundStatus==='2')) return false; }
+    else if(query.refundStatus && o.refundStatus!==query.refundStatus) return false;
+    if(query.refundType && o.refundType!==query.refundType) return false;
+    if(query.orderType && String(o.orderType)!==query.orderType) return false;
+    const cd=o.createTime.slice(0,10);
+    if(createStart && cd<createStart) return false;
+    if(createEnd && cd>createEnd) return false;
+    if(payStart||payEnd){ const pd=(o.paySuccessTime||'').slice(0,10); if(!pd) return false; if(payStart&&pd<payStart) return false; if(payEnd&&pd>payEnd) return false; }
+    return true;
+  });
+
+  const patchOrder = (id,patch)=>setOrders((list)=>list.map((o)=>o.id===id?{...o,...patch}:o));
+  const openDetail = (o)=>{ setDetail(o); setTracking(o.trackingNo?[{time:o.shipTime||'',content:'商家已发货，等待揽收'},{time:o.createTime,content:'订单已支付'}]:[]); setReturnTracking(o.returnTrackingNo?[{time:o.returnShipTime||'',content:'买家已寄回，等待商家签收'}]:[]); };
+  const openShip = (o)=>setShip({order:o,action:o.trackingNo||o.status==='3'?'update':'deliver',providerCode:o.deliveryProviderCode||MOCKS.providers[0].code,trackingNo:o.trackingNo||''});
+  const submitShip = ()=>{
+    if(!ship.trackingNo.trim()) return notify('请输入物流单号');
+    const provider=MOCKS.providers.find((p)=>p.code===ship.providerCode);
+    const o=ship.order;
+    if(ship.action==='deliver'){ patchOrder(o.id,{status:'3',deliveryProviderCode:ship.providerCode,deliveryProviderName:provider?.name||'',trackingNo:ship.trackingNo.trim(),shipTime:moNow()}); notify('订单已发货'); }
+    else { patchOrder(o.id,{deliveryProviderCode:ship.providerCode,deliveryProviderName:provider?.name||'',trackingNo:ship.trackingNo.trim()}); notify('更新发货信息成功'); }
+    setShip(null);
   };
+  const openProcess = (o)=>setProcess({order:o,action:'confirm',remark:''});
+  const submitProcess = ()=>{
+    const o=process.order;
+    if(process.action==='reject'){ if(!process.remark.trim()) return notify('请填写驳回原因'); patchOrder(o.id,{refundStatus:'4',refundRejectTime:moNow(),refundRejectReason:process.remark.trim()}); notify('已驳回售后申请'); }
+    else { patchOrder(o.id,{refundStatus:'2',refundConfirmTime:moNow(),refundConfirmRemark:process.remark.trim(),refundSuccessTime:'',refundSummary:''}); notify(o.refundType==='2'?'已同意，等待买家退货并回填物流':'已同意退款，退款处理中'); }
+    setProcess(null);
+  };
+  const openReceive = (o)=>setReceive({order:o,remark:''});
+  const submitReceive = ()=>{
+    const o=receive.order;
+    const remark=(receive.remark||'').trim();
+    patchOrder(o.id,{returnReceiveTime:moNow(),refundConfirmRemark:(o.refundConfirmRemark||'')+(remark?`；收货备注：${remark}`:''),refundSuccessTime:moNow(),refundSummary:'微信退款成功，已原路退回',refundStatus:'3',refundRecords:[{refundNo:`RF${Date.now()}`,totalAmount:o.finalAmount,refundAmount:o.finalAmount,refundStatus:'SUCCESS',refundReason:o.refundApplyReason,createTime:moNow(),successTime:moNow(),userReceivedAccount:'零钱',realTotalAmount:o.finalAmount,realRefundAmount:o.finalAmount,summary:'微信退款成功',createBy:'系统',updateBy:'系统'},...(o.refundRecords||[])]});
+    notify('已确认收货，退款成功'); setReceive(null);
+  };
+  const exportCsv = ()=>{
+    if(!filtered.length) return notify('当前筛选暂无订单可导出');
+    const header=['订单编号','订单类型','下单时间','支付时间','商品总额','优惠金额','实付金额','订单状态','售后类型','售后进度','收货人','联系方式','收货地址'];
+    const lines=[header.join(',')].concat(filtered.map((o)=>[o.orderNo,MO_TYPE[o.orderType],o.createTime,o.paySuccessTime||'',o.totalAmount.toFixed(2),o.discountAmount.toFixed(2),o.finalAmount.toFixed(2),MO_STATUS[o.status],moRefundType(o.refundType),moProgress(o).label,o.receiverName,o.receiverContact,o.receiverFullAddress].map(moCsvCell).join(',')));
+    lines.push('');
+    lines.push(['订单数',filtered.length,'实付合计',filtered.reduce((s,o)=>s+o.finalAmount,0).toFixed(2)].map(moCsvCell).join(','));
+    const blob=new Blob([`\uFEFF${lines.join('\r\n')}`],{type:'text/csv;charset=utf-8'});
+    const url=URL.createObjectURL(blob); const link=document.createElement('a');
+    link.href=url; link.download=`商家订单_${moNow().slice(0,10)}.csv`;
+    document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    notify(`已导出 ${filtered.length} 笔订单`);
+  };
+  const resetFilters = ()=>{ setDraft(emptyQuery); setQuery(emptyQuery); setCreateStart(''); setCreateEnd(''); setPayStart(''); setPayEnd(''); if(route.includes('?')) navigate('merchant/orders'); };
+  const rowPrimary = (o)=>{
+    if(o.status==='2') return <button className="table-link" onClick={()=>openShip(o)}>发货</button>;
+    if(o.status==='3') return <button className="table-link" onClick={()=>openShip(o)}>更新物流</button>;
+    if(moCanProcess(o)) return <button className="table-link" onClick={()=>openProcess(o)}>售后处理</button>;
+    if(moCanReceive(o)) return <button className="table-link" onClick={()=>openReceive(o)}>确认收货</button>;
+    return null;
+  };
+
   return (
-    <section className="admin-page" data-screen-label="后台订单管理">
-      <FilterBar onReset={() => {setKeyword('');setStatus('全部状态');}} onSearch={() => notify(`已筛选 ${filtered.length} 笔订单`)} actions={<button onClick={()=>notify('订单导出任务已创建')}><AdminIcon name="filter" size={17}/>导出订单</button>}>
-        <label><span>订单编号</span><input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="订单编号或买家"/></label>
-        <label><span>订单状态</span><select value={status} onChange={(e) => setStatus(e.target.value)}>{['全部状态','待发货','待收货','待成团','退款中'].map((item) => <option key={item}>{item}</option>)}</select></label>
-        <label><span>订单类型</span><select defaultValue="全部类型"><option>全部类型</option><option>普通订单</option><option>秒杀订单</option><option>拼团订单</option></select></label>
-        <label><span>下单时间</span><input type="date" defaultValue="2026-10-27"/></label>
+    <section className="admin-page merchant-order-page" data-screen-label="商家后台-订单管理">
+      <FilterBar onReset={resetFilters} onSearch={()=>{setQuery({...draft});}} actions={<button onClick={exportCsv}><AdminIcon name="Document" size={16}/>导出 CSV</button>}>
+        <label><span>订单编号</span><input value={draft.orderNo} onChange={(e)=>setDraft({...draft,orderNo:e.target.value})} placeholder="订单编号或收货人"/></label>
+        <label><span>订单状态</span><select value={draft.status} onChange={(e)=>setDraft({...draft,status:e.target.value})}><option value="">全部状态</option>{Object.keys(MO_STATUS).map((k)=><option key={k} value={k}>{MO_STATUS[k]}</option>)}</select></label>
+        <label><span>退款状态</span><select value={draft.refundStatus} onChange={(e)=>setDraft({...draft,refundStatus:e.target.value})}><option value="">全部</option><option value="pending">退款待处理</option>{['1','2','3','4','5'].map((k)=><option key={k} value={k}>{MO_REFUND_STATUS[k]}</option>)}</select></label>
+        <label><span>售后类型</span><select value={draft.refundType} onChange={(e)=>setDraft({...draft,refundType:e.target.value})}><option value="">全部</option><option value="1">仅退款</option><option value="2">退货退款</option></select></label>
+        <label><span>订单类型</span><select value={draft.orderType} onChange={(e)=>setDraft({...draft,orderType:e.target.value})}><option value="">全部类型</option>{Object.keys(MO_TYPE).map((k)=><option key={k} value={k}>{MO_TYPE[k]}</option>)}</select></label>
+        <label><span>下单时间</span><span className="mo-date-range"><input type="date" value={createStart} onChange={(e)=>setCreateStart(e.target.value)}/><i>至</i><input type="date" value={createEnd} onChange={(e)=>setCreateEnd(e.target.value)}/></span></label>
+        <label><span>支付时间</span><span className="mo-date-range"><input type="date" value={payStart} onChange={(e)=>setPayStart(e.target.value)}/><i>至</i><input type="date" value={payEnd} onChange={(e)=>setPayEnd(e.target.value)}/></span></label>
       </FilterBar>
       <div className="admin-table-frame">
-        <table data-align-table="t16" className="admin-table orders-table"><thead><tr><th>订单编号 / 时间</th><th>买家</th><th>订单类型</th><th className="numeric">商品总额</th><th className="numeric">优惠</th><th className="numeric">应付</th><th>状态</th><th className="actions">操作</th></tr></thead><tbody>{filtered.map((order) => <tr key={order.id}><td><div className="cb"><b className="mono order-number"><CopyableText value={order.orderNo} label="订单编号" notify={notify}/></b><small className="cell-sub">{order.createdAt}</small></div></td><td><div className="cb"><b><CopyableText value={order.buyer} label="买家名称" notify={notify}/></b><small className="cell-sub mono"><CopyableText value={order.mobile} label="买家手机号" notify={notify}/></small></div></td><td><div className="cb"><StatusTicket tone={order.type === '秒杀订单' ? 'danger' : order.type === '拼团订单' ? 'success' : 'neutral'} small>{order.type}</StatusTicket></div></td><td className="numeric"><div className="cb">¥{order.amount.toFixed(2)}</div></td><td className="numeric saving"><div className="cb">-¥{order.discount.toFixed(2)}</div></td><td className="numeric amount-strong"><div className="cb">¥{order.finalAmount.toFixed(2)}</div></td><td><div className="cb"><StatusTicket tone={statusTone(order.status)}>{order.status}</StatusTicket></div></td><td className="actions"><div className="cb"><button className="table-link" onClick={() => setDetail(order)}>详情</button>{order.status === '待发货' && <button className="table-primary" onClick={() => setShip(order)}>发货</button>}<RowActionMenu open={menu===order.id} onToggle={()=>setMenu(menu===order.id?null:order.id)}><button onClick={()=>{setDetail(order);setMenu(null);}}>查看完整详情</button>{order.status==='待发货'&&<button onClick={()=>{setShip(order);setMenu(null);}}>订单发货</button>}<button onClick={()=>{setRefundOrder(order);setMenu(null);}}>退款/售后记录</button></RowActionMenu></div></td></tr>)}</tbody></table>
+        <table data-align-table="t36" className="admin-table mo-table"><thead><tr><th>订单编号</th><th>下单时间</th><th className="numeric">实付金额</th><th>订单状态</th><th>售后类型</th><th>买家信息</th><th>收货地址</th><th className="actions">操作</th></tr></thead><tbody>{filtered.map((o)=>{
+          const prog=moProgress(o);
+          return <tr key={o.id}>
+            <td><div className="cb"><b className="mono"><CopyableText value={o.orderNo} label="订单编号" notify={notify}/></b><small className="cell-sub"><StatusTicket tone={MO_TYPE_TONE[o.orderType]} small>{MO_TYPE[o.orderType]}</StatusTicket></small></div></td>
+            <td><div className="cb">{o.createTime}</div></td>
+            <td className="numeric"><div className="cb amount-strong">{moMoney(o.finalAmount)}</div></td>
+            <td><div className="cb"><StatusTicket tone={MO_STATUS_TONE[o.status]}>{MO_STATUS[o.status]}</StatusTicket>{(o.status==='6'||o.status==='7')&&o.refundStatus!=='0'&&<small className="cell-sub"><StatusTicket tone={prog.tone} small>{prog.label}</StatusTicket></small>}</div></td>
+            <td><div className="cb">{o.refundType?<StatusTicket tone={o.refundType==='2'?'warning':'info'} small>{moRefundType(o.refundType)}</StatusTicket>:'—'}</div></td>
+            <td><div className="cb"><b>{o.receiverName}</b><small className="cell-sub mono">{o.receiverContact}</small></div></td>
+            <td><div className="cb">{o.receiverFullAddress}</div></td>
+            <td className="actions"><div className="cb"><div className="mo-row-actions"><button className="table-link" onClick={()=>openDetail(o)}>详情</button>{rowPrimary(o)}<RowActionMenu open={menu===o.id} onToggle={()=>setMenu(menu===o.id?null:o.id)}><button onClick={()=>{openDetail(o);setMenu(null);}}>查看完整详情</button>{o.status==='2'&&<button onClick={()=>{openShip(o);setMenu(null);}}>订单发货</button>}{o.status==='3'&&<button onClick={()=>{openShip(o);setMenu(null);}}>更新物流</button>}{moCanProcess(o)&&<button onClick={()=>{openProcess(o);setMenu(null);}}>售后处理</button>}{moCanReceive(o)&&<button onClick={()=>{openReceive(o);setMenu(null);}}>确认收货</button>}{o.refundStatus!=='0'&&<button onClick={()=>{setRecords(o);setMenu(null);}}>退款记录</button>}</RowActionMenu></div></div></td>
+          </tr>;
+        })}</tbody></table>
+        {!filtered.length&&<div className="admin-empty"><AdminIcon name="Tickets" size={28}/><b>没有匹配的订单</b><span>修改筛选条件后重新查询</span></div>}
         <AdminPagination count={filtered.length}/>
       </div>
-      {detail && <div className="drawer-mask" onClick={() => setDetail(null)}><aside className="admin-drawer order-drawer" onClick={(e) => e.stopPropagation()}><div className="drawer-head"><div><span className="drawer-kicker">ORDER DETAIL</span><h2>订单详情</h2></div><button onClick={() => setDetail(null)}>×</button></div><div className="order-detail-heading"><div><span>订单编号</span><b className="mono">{detail.orderNo}</b></div><StatusTicket tone={statusTone(detail.status)}>{detail.status}</StatusTicket></div><div className="drawer-section"><h3>商品信息</h3><div className="drawer-product"><ProductArt type={detail.product.includes('耳机') ? 'headphone' : detail.product.includes('精华') ? 'serum' : detail.product.includes('咖啡') ? 'coffee' : 'chair'}/><div><b>{detail.product}</b><span>数量 × {detail.quantity}</span><strong>¥{detail.finalAmount.toFixed(2)}</strong></div></div></div><div className="drawer-section"><h3>收货信息</h3><div className="description-grid"><div><span>收货人</span><b>{detail.buyer} {detail.mobile}</b></div><div className="wide"><span>收货地址</span><b>{detail.address}</b></div></div></div><div className="drawer-section"><h3>金额信息</h3><div className="order-money"><span>商品总额<b>¥{detail.amount.toFixed(2)}</b></span><span>优惠金额<b>-¥{detail.discount.toFixed(2)}</b></span><span className="total">优惠后应付<b>¥{detail.finalAmount.toFixed(2)}</b></span></div></div></aside></div>}
-      {ship && <div className="dialog-mask" onClick={() => setShip(null)}><section className="admin-dialog" onClick={(e) => e.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">FULFILLMENT</span><h2>订单发货</h2></div><button onClick={() => setShip(null)}>×</button></div><div className="shipping-order"><span>订单编号</span><b className="mono">{ship.orderNo}</b></div><label className="dialog-field"><span>物流公司</span><select value={provider} onChange={(e) => setProvider(e.target.value)}>{MOCKS.providers.map((item) => <option key={item.code} value={item.code}>{item.name} · {item.code}</option>)}</select></label><label className="dialog-field"><span>物流单号</span><input value={tracking} onChange={(e) => setTracking(e.target.value)} placeholder="请输入物流单号"/></label><div className="dialog-hint"><AdminIcon name="truck" size={17}/><span>发货后买家将看到物流公司与单号。</span></div><div className="dialog-actions"><button onClick={() => setShip(null)}>取消</button><button className="primary" onClick={submitShip}>确认发货</button></div></section></div>}
-      {refundOrder&&<div className="dialog-mask" onClick={()=>setRefundOrder(null)}><section className="admin-dialog refund-record-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">AFTER SALES</span><h2>退款/售后记录</h2></div><button onClick={()=>setRefundOrder(null)}>×</button></div><div className="shipping-order"><span>订单编号</span><b className="mono"><CopyableText value={refundOrder.orderNo} label="订单编号" notify={notify}/></b></div><div className="refund-record-card"><div><span>当前状态</span><StatusTicket tone={refundOrder.status==='退款中'?'danger':'neutral'}>{refundOrder.status==='退款中'?'退款处理中':'暂无进行中的售后'}</StatusTicket></div><p>{refundOrder.status==='退款中'?'买家已提交退款申请，等待商家处理。':'该订单目前没有退款或售后申请。'}</p><small>最近更新：2026-11-02 09:36</small></div><div className="dialog-actions"><button onClick={()=>setRefundOrder(null)}>关闭</button>{refundOrder.status==='退款中'&&<button className="primary" onClick={()=>{setRefundOrder(null);notify('已进入退款处理流程');}}>处理退款</button>}</div></section></div>}
+
+      {detail&&<div className="drawer-mask" onClick={()=>setDetail(null)}><aside className="admin-drawer mo-detail-drawer" onClick={(e)=>e.stopPropagation()}>
+        <div className="drawer-head"><div><span className="drawer-kicker">ORDER DETAIL</span><h2>订单详情</h2></div><button onClick={()=>setDetail(null)}>×</button></div>
+        <div className="order-detail-heading"><div><span>订单编号</span><b className="mono"><CopyableText value={detail.orderNo} label="订单编号" notify={notify}/></b></div><StatusTicket tone={MO_STATUS_TONE[detail.status]}>{MO_STATUS[detail.status]}</StatusTicket></div>
+        <div className="drawer-section"><h3>订单信息</h3><div className="description-grid">
+          <div><span>订单类型</span><b>{MO_TYPE[detail.orderType]}</b></div>
+          <div><span>下单时间</span><b>{detail.createTime}</b></div>
+          <div><span>支付时间</span><b>{detail.paySuccessTime||'—'}</b></div>
+          <div><span>是否已评价</span><b>{detail.isReviewed?'已评价':'未评价'}</b></div>
+          <div><span>收款模式</span><b>{MO_COLLECTION[detail.collectionMode]||'—'}</b></div>
+          <div><span>结算模式</span><b>{MO_SETTLEMENT[detail.settlementMode]||'—'}</b></div>
+          <div><span>支付通道</span><b>{detail.paymentChannelCode||'—'}</b></div>
+          {detail.buyerRemark&&<div className="wide"><span>买家备注</span><b>{detail.buyerRemark}</b></div>}
+          {detail.closeTime&&<div className="wide"><span>关闭信息</span><b>{detail.closeTime} · {detail.closeReason}</b></div>}
+          {detail.groupBuyInfo&&<div className="wide"><span>拼团信息</span><b>团号 {detail.groupBuyInfo.groupNo} · {MO_GROUP_STATUS[detail.groupBuyInfo.groupStatus]} · {detail.groupBuyInfo.memberCount}/{detail.groupBuyInfo.minPeople} 人{detail.groupBuyInfo.leader?' · 团长':''}</b></div>}
+        </div></div>
+        <div className="drawer-section"><h3>金额信息</h3><div className="order-money"><span>商品总额<b>{moMoney(detail.totalAmount)}</b></span><span>优惠金额<b>-{moMoney(detail.discountAmount)}</b></span><span>网关扣款<b>{moMoney(detail.payAmount)}</b></span><span className="total">实付金额<b>{moMoney(detail.finalAmount)}</b></span></div></div>
+        {detail.refundStatus!=='0'&&<div className="drawer-section"><h3>售后信息</h3><div className="description-grid">
+          <div><span>售后类型</span><b>{moRefundType(detail.refundType)}</b></div>
+          <div><span>退款状态</span><b><StatusTicket tone={MO_REFUND_TONE[detail.refundStatus]} small>{MO_REFUND_STATUS[detail.refundStatus]}</StatusTicket></b></div>
+          <div><span>售后进度</span><b><StatusTicket tone={moProgress(detail).tone} small>{moProgress(detail).label}</StatusTicket></b></div>
+          <div><span>申请时间</span><b>{detail.refundApplyTime||'—'}</b></div>
+          <div className="wide"><span>退款原因</span><b>{detail.refundApplyReason||'—'}</b></div>
+          {detail.refundApplyDescription&&<div className="wide"><span>补充说明</span><b>{detail.refundApplyDescription}</b></div>}
+          {detail.refundConfirmTime&&<div className="wide"><span>商家同意</span><b>{detail.refundConfirmTime} · {detail.refundConfirmRemark||'同意退款'}</b></div>}
+          {detail.refundRejectTime&&<div className="wide"><span>商家驳回</span><b>{detail.refundRejectTime} · {detail.refundRejectReason}</b></div>}
+          {detail.refundSuccessTime&&<div className="wide"><span>退款成功</span><b>{detail.refundSuccessTime} · {detail.refundSummary}</b></div>}
+          {detail.refundImages&&detail.refundImages.length>0&&<div className="wide"><span>退款凭证</span><b className="mo-evidence">{detail.refundImages.map((img,i)=><span key={i} className="mo-evidence-item"><ProductArt type={img} bare/></span>)}</b></div>}
+        </div>
+        {detail.refundType==='2'&&<div className="mo-return-block"><h4>退货物流</h4><div className="description-grid">
+          <div><span>快递公司</span><b>{detail.returnDeliveryProviderName||'待买家回填'}</b></div>
+          <div><span>退货单号</span><b className="mono">{detail.returnTrackingNo||'待买家回填'}</b></div>
+          <div><span>退货发货时间</span><b>{detail.returnShipTime||'—'}</b></div>
+          <div><span>商家收货时间</span><b>{detail.returnReceiveTime||'—'}</b></div>
+        </div>{returnTracking.length>0&&<div className="operation-timeline mo-track">{returnTracking.map((t,i)=><div key={i}><i></i><span><b>{t.content}</b><small>{t.time}</small></span></div>)}</div>}</div>}
+        <div className="mo-timeline-wrap"><h4>协商处理记录</h4>{moTimeline(detail).length?<div className="operation-timeline">{moTimeline(detail).map((s,i)=><div key={i}><i></i><span><b>{s.label}</b><small>{s.time}{s.text?` · ${s.text}`:''}</small></span></div>)}</div>:<p className="mo-muted">暂无售后协商记录</p>}</div>
+        </div>}
+        <div className="drawer-section"><h3>收货地址</h3><div className="description-grid">
+          <div><span>收货人</span><b>{detail.receiverName}</b></div>
+          <div><span>联系方式</span><b className="mono">{detail.receiverContact}</b></div>
+          <div><span>省市区</span><b>{detail.receiverProvinceName} {detail.receiverCityName} {detail.receiverDistrictName}</b></div>
+          <div><span>邮政编码</span><b>{detail.receiverPostalCode||'—'}</b></div>
+          <div className="wide"><span>详细地址</span><b>{detail.receiverDetailAddress}</b></div>
+        </div></div>
+        {detail.shipperFullAddress&&<div className="drawer-section"><h3>发货地址</h3><div className="description-grid"><div><span>发货方</span><b>{detail.shipperName}</b></div><div><span>联系方式</span><b>{detail.shipperContact}</b></div><div className="wide"><span>发货地址</span><b>{detail.shipperFullAddress}</b></div></div></div>}
+        <div className="drawer-section"><h3>商品信息</h3><table data-align-table="t37" className="admin-table mo-items-table"><thead><tr><th>商品图片</th><th>商品信息</th><th className="numeric">数量</th><th className="numeric">单价</th><th className="numeric">小计</th></tr></thead><tbody>{detail.items.map((it,i)=><tr key={i}><td><div className="cb"><span className="mo-item-art"><ProductArt type={it.art} bare/></span></div></td><td><div className="cb"><b>{it.name}</b><small className="cell-sub">{it.spec}</small></div></td><td className="numeric"><div className="cb">{it.quantity}</div></td><td className="numeric"><div className="cb">{moMoney(it.price)}</div></td><td className="numeric"><div className="cb">{moMoney(it.price*it.quantity)}</div></td></tr>)}</tbody></table></div>
+        {detail.trackingNo&&<div className="drawer-section"><h3>快递信息</h3><div className="description-grid"><div><span>快递公司</span><b>{detail.deliveryProviderName}</b></div><div><span>快递单号</span><b className="mono">{detail.trackingNo}</b></div><div><span>发货时间</span><b>{detail.shipTime||'—'}</b></div><div><span>签收时间</span><b>{detail.receiveTime||'—'}</b></div></div>{tracking.length>0&&<div className="operation-timeline mo-track">{tracking.map((t,i)=><div key={i}><i></i><span><b>{t.content}</b><small>{t.time}</small></span></div>)}</div>}<button className="mo-track-query" onClick={()=>{setTracking((c)=>[{time:moNow(),content:'物流已更新：运输中'},...c]);notify('快递查询成功');}}>手动查询快递</button></div>}
+        <div className="drawer-actions"><button onClick={()=>setDetail(null)}>关闭</button>{detail.status==='2'&&<button className="primary" onClick={()=>{openShip(detail);setDetail(null);}}>发货</button>}{moCanProcess(detail)&&<button className="primary" onClick={()=>{openProcess(detail);setDetail(null);}}>售后处理</button>}{moCanReceive(detail)&&<button className="primary" onClick={()=>{openReceive(detail);setDetail(null);}}>确认收货</button>}{detail.refundStatus!=='0'&&<button onClick={()=>{setRecords(detail);setDetail(null);}}>退款记录</button>}</div>
+      </aside></div>}
+
+      {ship&&<div className="dialog-mask" onClick={()=>setShip(null)}><section className="admin-dialog mo-ship-dialog" onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">FULFILLMENT</span><h2>{ship.action==='deliver'?'订单发货':'更新物流'}</h2></div><button onClick={()=>setShip(null)}>×</button></div>
+        <div className="shipping-order"><span>订单编号</span><b className="mono">{ship.order.orderNo}</b></div>
+        <label className="dialog-field"><span>快递公司</span><select value={ship.providerCode} onChange={(e)=>setShip({...ship,providerCode:e.target.value})}>{MOCKS.providers.map((p)=><option key={p.code} value={p.code}>{p.name} · {p.code}</option>)}</select></label>
+        <label className="dialog-field"><span>快递单号</span><input value={ship.trackingNo} onChange={(e)=>setShip({...ship,trackingNo:e.target.value})} placeholder="请输入快递单号"/></label>
+        <div className="dialog-hint"><AdminIcon name="Van" size={17}/><span>{ship.action==='deliver'?'发货后买家将看到物流公司与单号。':'更新后买家将看到最新物流信息。'}</span></div>
+        <div className="dialog-actions"><button onClick={()=>setShip(null)}>取消</button><button className="primary" onClick={submitShip}>{ship.action==='deliver'?'确认发货':'保存更新'}</button></div>
+      </section></div>}
+
+      {process&&<div className="dialog-mask" onClick={()=>setProcess(null)}><section className="admin-dialog mo-process-dialog" onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">AFTER SALES</span><h2>售后处理</h2></div><button onClick={()=>setProcess(null)}>×</button></div>
+        <div className="shipping-order"><span>订单编号</span><b className="mono">{process.order.orderNo}</b></div>
+        <div className="description-grid mo-process-context">
+          <div><span>售后类型</span><b>{moRefundType(process.order.refundType)}</b></div>
+          <div><span>实付金额</span><b>{moMoney(process.order.finalAmount)}</b></div>
+          <div className="wide"><span>退款原因</span><b>{process.order.refundApplyReason||'—'}</b></div>
+          {process.order.refundApplyDescription&&<div className="wide"><span>补充说明</span><b>{process.order.refundApplyDescription}</b></div>}
+          {process.order.refundImages&&process.order.refundImages.length>0&&<div className="wide"><span>退款凭证</span><b className="mo-evidence">{process.order.refundImages.map((img,i)=><span key={i} className="mo-evidence-item"><ProductArt type={img} bare/></span>)}</b></div>}
+        </div>
+        {process.order.refundType==='2'&&<div className="dialog-hint"><AdminIcon name="Van" size={17}/><span>退货退款：同意后将等待买家寄回并回填退货物流，您确认收货后触发退款。</span></div>}
+        <div className="mo-process-form">
+          <label className="dialog-field"><span>处理方式</span><span className="mo-radio-group"><label><input type="radio" name="mo-process-action" checked={process.action==='confirm'} onChange={()=>setProcess({...process,action:'confirm',remark:''})}/>同意退款</label><label><input type="radio" name="mo-process-action" checked={process.action==='reject'} onChange={()=>setProcess({...process,action:'reject',remark:''})}/>驳回申请</label></span></label>
+          <label className="dialog-field"><span>{process.action==='confirm'?'处理备注':'驳回原因'}</span><textarea rows="3" value={process.remark} onChange={(e)=>setProcess({...process,remark:e.target.value})} placeholder={process.action==='confirm'?'选填，记录处理说明':'请填写驳回原因'}/></label>
+        </div>
+        <div className="dialog-actions"><button onClick={()=>setProcess(null)}>取消</button><button className={process.action==='reject'?'danger':'primary'} onClick={submitProcess}>{process.action==='confirm'?'同意退款':'驳回申请'}</button></div>
+      </section></div>}
+
+      {receive&&<div className="dialog-mask" onClick={()=>setReceive(null)}><section className="admin-dialog mo-receive-dialog" onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">RETURN RECEIVE</span><h2>确认收货</h2></div><button onClick={()=>setReceive(null)}>×</button></div>
+        <div className="shipping-order"><span>订单编号</span><b className="mono">{receive.order.orderNo}</b></div>
+        <div className="description-grid mo-process-context"><div><span>退货快递公司</span><b>{receive.order.returnDeliveryProviderName}</b></div><div><span>退货单号</span><b className="mono">{receive.order.returnTrackingNo}</b></div><div><span>退货发货时间</span><b>{receive.order.returnShipTime}</b></div></div>
+        <div className="dialog-hint"><AdminIcon name="Goods" size={17}/><span>确认收到退回商品后将触发退款，退款原路退回买家。</span></div>
+        <label className="dialog-field"><span>收货备注</span><textarea rows="3" value={receive.remark} onChange={(e)=>setReceive({...receive,remark:e.target.value})} placeholder="选填，记录收货说明"/></label>
+        <div className="dialog-actions"><button onClick={()=>setReceive(null)}>取消</button><button className="primary" onClick={submitReceive}>确认收货并退款</button></div>
+      </section></div>}
+
+      {records&&<div className="dialog-mask" onClick={()=>setRecords(null)}><section className="admin-dialog mo-records-dialog" onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">REFUND RECORDS</span><h2>退款记录</h2></div><button onClick={()=>setRecords(null)}>×</button></div>
+        <div className="shipping-order"><span>订单编号</span><b className="mono"><CopyableText value={records.orderNo} label="订单编号" notify={notify}/></b></div>
+        {(records.refundRecords||[]).length?<table data-align-table="t38" className="admin-table mo-records-table"><thead><tr><th>退款编号</th><th className="numeric">总金额</th><th className="numeric">退款金额</th><th>退款状态</th><th>退款原因</th><th>创建时间</th><th>成功时间</th><th className="actions">操作</th></tr></thead><tbody>{records.refundRecords.map((r,i)=><tr key={i}><td><div className="cb mono">{r.refundNo}</div></td><td className="numeric"><div className="cb">{moMoney(r.totalAmount)}</div></td><td className="numeric"><div className="cb">{moMoney(r.refundAmount)}</div></td><td><div className="cb"><StatusTicket tone={MO_REFUND_RECORD_TONE[r.refundStatus]||'info'} small>{MO_REFUND_RECORD_STATUS[r.refundStatus]||r.refundStatus}</StatusTicket></div></td><td><div className="cb">{r.refundReason}</div></td><td><div className="cb">{r.createTime}</div></td><td><div className="cb">{r.successTime||'—'}</div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>setRecordDetail(r)}>详情</button></div></td></tr>)}</tbody></table>:<div className="admin-empty"><AdminIcon name="Tickets" size={26}/><b>暂无退款执行记录</b><span>退款同意后由支付网关异步处理</span></div>}
+        <div className="dialog-actions"><button onClick={()=>setRecords(null)}>关闭</button></div>
+      </section></div>}
+
+      {recordDetail&&<div className="dialog-mask" onClick={()=>setRecordDetail(null)}><section className="admin-dialog mo-record-detail-dialog" onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">REFUND DETAIL</span><h2>退款记录详情</h2></div><button onClick={()=>setRecordDetail(null)}>×</button></div>
+        <div className="description-grid">
+          <div><span>退款编号</span><b className="mono">{recordDetail.refundNo}</b></div>
+          <div><span>退款状态</span><b><StatusTicket tone={MO_REFUND_RECORD_TONE[recordDetail.refundStatus]||'info'} small>{MO_REFUND_RECORD_STATUS[recordDetail.refundStatus]||recordDetail.refundStatus}</StatusTicket></b></div>
+          <div><span>总金额</span><b>{moMoney(recordDetail.totalAmount)}</b></div>
+          <div><span>退款金额</span><b>{moMoney(recordDetail.refundAmount)}</b></div>
+          <div><span>实际总金额</span><b>{moMoney(recordDetail.realTotalAmount)}</b></div>
+          <div><span>实际退款金额</span><b>{moMoney(recordDetail.realRefundAmount)}</b></div>
+          <div><span>入账账户</span><b>{recordDetail.userReceivedAccount||'—'}</b></div>
+          <div><span>创建时间</span><b>{recordDetail.createTime}</b></div>
+          <div><span>成功时间</span><b>{recordDetail.successTime||'—'}</b></div>
+          <div className="wide"><span>退款原因</span><b>{recordDetail.refundReason}</b></div>
+          <div className="wide"><span>网关摘要</span><b>{recordDetail.summary||'—'}</b></div>
+        </div>
+        <div className="dialog-actions"><button onClick={()=>setRecordDetail(null)}>关闭</button></div>
+      </section></div>}
     </section>
   );
 }
 
-function MerchantProducts({ notify }) {
-  const [keyword, setKeyword] = useState('');
-  const [products, setProducts] = useState(MOCKS.merchantProducts);
-  const [edit, setEdit] = useState(null);
-  const [menu,setMenu] = useState(null);
-  const filtered = products.filter((item) => item.name.includes(keyword));
-  const toggle = (product) => {
-    const next = product.status === '销售中' ? '已下架' : product.stock === 0 ? '已售罄' : '销售中';
-    setProducts(products.map((item) => item.id === product.id ? { ...item, status:next } : item));
-    notify(`商品已${next === '销售中' ? '上架' : '下架'}`);
+const MERCHANT_REVIEWS = [
+  { id:'2117483241846440001', shopId:1, spuName:'云感降噪头戴耳机', skuName:'雾银 / 标准版', spuMainImage:'headphone', orderNo:'YM202611170001', nickname:'林可', overallRating:5, content:'佩戴两小时没有压耳，降噪效果很干净，通勤路上很实用。', images:['headphone','headphone'], isVisible:true, createTime:'2026-11-19 10:22:00', replies:[{ id:'mr-r-1', senderType:2, content:'感谢您的认可，云感系列主打轻量佩戴，后续有任何问题随时联系我们。', createTime:'2026-11-19 11:05:00', updateTime:'2026-11-19 11:05:00' }] },
+  { id:'2117483241846440002', shopId:1, spuName:'演示拼配挂耳咖啡', skuName:'坚果调 / 12包', spuMainImage:'coffee', orderNo:'YM202611170002', nickname:'木棉', overallRating:4, content:'烘焙度刚好，办公室每天一杯，就是外包装有一点压痕。', images:[], isVisible:true, createTime:'2026-11-18 16:40:00', replies:[] },
+  { id:'2117483241846440003', shopId:1, spuName:'白茶屏障修护精华', skuName:'30ml / 单瓶', spuMainImage:'serum', orderNo:'YM202611160003', nickname:'陈一禾', overallRating:3, content:'质地清爽，但换季使用还是有一点刺痒，敏感肌建议先做局部测试。', images:['serum'], isVisible:true, createTime:'2026-11-17 09:12:00', replies:[
+    { id:'mr-r-3a', senderType:2, content:'感谢反馈，建议先在耳后做局部测试，若有不适可随时联系我们处理。', createTime:'2026-11-17 10:30:00', updateTime:'2026-11-17 10:30:00' },
+    { id:'mr-r-3b', senderType:1, content:'好的，我按建议再试用几天看看。', createTime:'2026-11-17 12:05:00', updateTime:'2026-11-17 12:05:00' }
+  ] },
+  { id:'2117483241846440004', shopId:1, spuName:'弧光人体工学休闲椅', skuName:'晨曦白 / 标准版', spuMainImage:'chair', orderNo:'YM202611150004', nickname:'海盐气泡', overallRating:2, content:'坐垫回弹一般，扶手调节位置有异响，和页面描述有差距。', images:['chair','chair'], isVisible:true, createTime:'2026-11-16 14:08:00', replies:[] },
+  { id:'2117483241846440005', shopId:1, spuName:'白茶屏障修护精华', skuName:'50ml / 双瓶装', spuMainImage:'serum', orderNo:'YM202611140005', nickname:'周予安', overallRating:5, content:'第二次回购了，吸收快不黏腻，秋冬必备。', images:[], isVisible:true, createTime:'2026-11-15 11:36:00', replies:[{ id:'mr-r-5', senderType:2, content:'感谢复购支持，双瓶装更划算，祝您使用愉快。', createTime:'2026-11-15 13:20:00', updateTime:'2026-11-15 13:20:00' }] },
+  { id:'2117483241846440006', shopId:1, spuName:'云感降噪头戴耳机', skuName:'曜石黑 / 长续航版', spuMainImage:'headphone', orderNo:'YM202611130006', nickname:'周予安', overallRating:4, content:'续航确实顶，戴眼镜也不夹头，希望后续能出更多配色。', images:['headphone'], isVisible:true, createTime:'2026-11-14 20:15:00', replies:[] },
+  { id:'2117483241846440007', shopId:1, spuName:'演示拼配挂耳咖啡', skuName:'坚果调 / 12包', spuMainImage:'coffee', orderNo:'YM202611120007', nickname:'海盐气泡', overallRating:1, content:'收到的日期不太新鲜，冲泡后有明显酸味，体验不好。', images:['coffee'], isVisible:true, createTime:'2026-11-13 08:50:00', replies:[
+    { id:'mr-r-7a', senderType:2, content:'很抱歉给您带来不好的体验，我们已反馈仓储核查批次，可联系客服申请售后。', createTime:'2026-11-13 09:40:00', updateTime:'2026-11-13 09:40:00' },
+    { id:'mr-r-7b', senderType:1, content:'已经联系客服处理了，希望下次注意。', createTime:'2026-11-13 14:12:00', updateTime:'2026-11-13 14:12:00' }
+  ] },
+  { id:'2117483241846440008', shopId:1, spuName:'弧光人体工学休闲椅', skuName:'曜石黑 / 标准版', spuMainImage:'chair', orderNo:'YM202611110008', nickname:'林可', overallRating:5, content:'安装简单，腰托支撑到位，客服响应也很快。', images:[], isVisible:true, createTime:'2026-11-12 17:25:00', replies:[{ id:'mr-r-8', senderType:2, content:'感谢支持，腰托高度可根据坐姿微调，使用中有问题随时联系。', createTime:'2026-11-12 18:10:00', updateTime:'2026-11-12 18:10:00' }] },
+  { id:'2117483241846440009', shopId:1, spuName:'演示拼配挂耳咖啡', skuName:'坚果调 / 12包', spuMainImage:'coffee', orderNo:'YM202611100009', nickname:'木棉', overallRating:3, content:'口味中规中矩，冷萃比热泡更好喝。', images:['coffee'], isVisible:true, createTime:'2026-11-11 15:30:00', replies:[] }
+];
+const mrLastReply = (review)=> review.replies.length?review.replies[review.replies.length-1]:null;
+const mrPending = (review)=>{ const last=mrLastReply(review); return !last || last.senderType===1; };
+const mrRatingTone = (rating)=> rating>=4?'good':rating===3?'middle':'bad';
+const mrNow = ()=>{ const d=new Date(); const p=(n)=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+
+function MerchantReviews({ notify, route }) {
+  const [reviews,setReviews] = useState(MERCHANT_REVIEWS);
+  const emptyQuery = { keyword:'', rating:'', hasImage:'' };
+  const [draft,setDraft] = useState(emptyQuery);
+  const [query,setQuery] = useState(emptyQuery);
+  const [beginDate,setBeginDate] = useState('');
+  const [endDate,setEndDate] = useState('');
+  const [beginDraft,setBeginDraft] = useState('');
+  const [endDraft,setEndDraft] = useState('');
+  const [reply,setReply] = useState(null);
+  const [detail,setDetail] = useState(null);
+  const tabs = ['全部评价','待回复','已回复'];
+  // Tab 本地切换，避免同一页面因 ?tab= 反复 navigate 生成重复页签；深链仅做初始定位。
+  const [tab,setTab] = useState(()=>{
+    const requested = routeParam(route,'tab');
+    if(tabs.includes(requested)) return requested;
+    return routeParam(route,'isReplied')==='false'?'待回复':'全部评价';
+  });
+  useEffect(()=>{
+    const requested = routeParam(route,'tab');
+    if(tabs.includes(requested)){ setTab(requested); return; }
+    setTab(routeParam(route,'isReplied')==='false'?'待回复':'全部评价');
+  },[route]);
+  const stats = {
+    total: reviews.length,
+    good: reviews.filter((item)=>item.overallRating>=4).length,
+    middle: reviews.filter((item)=>item.overallRating===3).length,
+    bad: reviews.filter((item)=>item.overallRating<=2).length,
+    pending: reviews.filter(mrPending).length
+  };
+  const pct = (n)=> stats.total?Math.round(n*1000/stats.total)/10:0;
+  const tabCount = (item)=> item==='待回复'?stats.pending:item==='已回复'?stats.total-stats.pending:stats.total;
+  const keyword = query.keyword.trim();
+  const rows = reviews.filter((item)=>{
+    if(tab==='待回复'&&!mrPending(item)) return false;
+    if(tab==='已回复'&&mrPending(item)) return false;
+    if(keyword&&!`${item.spuName}${item.orderNo}${item.nickname}`.includes(keyword)) return false;
+    if(query.rating==='好评'&&item.overallRating<4) return false;
+    if(query.rating==='中评'&&item.overallRating!==3) return false;
+    if(query.rating==='差评'&&item.overallRating>2) return false;
+    if(query.hasImage==='有图'&&!item.images.length) return false;
+    if(query.hasImage==='无图'&&item.images.length) return false;
+    const day = item.createTime.slice(0,10);
+    if(beginDate&&day<beginDate) return false;
+    if(endDate&&day>endDate) return false;
+    return true;
+  });
+  const resetFilters = ()=>{ setDraft(emptyQuery); setQuery(emptyQuery); setBeginDraft(''); setEndDraft(''); setBeginDate(''); setEndDate(''); };
+  const switchTab = (item)=>setTab(item);
+  const replyStatusText = (item)=> mrPending(item)?'待商家回复':'待买家回复';
+  const replyActionText = (item)=>{ const last=mrLastReply(item); if(!last) return '回复'; return last.senderType===1?'继续回复':'修改回复'; };
+  const openReply = (item)=>{
+    const last=mrLastReply(item);
+    const mode = !last?'initial':last.senderType===2?'edit':'continue';
+    setReply({ id:item.id, mode, content:mode==='edit'?last.content:'', replies:item.replies });
+  };
+  const replyTitle = reply? (reply.mode==='edit'?'修改最新回复':reply.mode==='initial'?'回复评价':'继续回复评价') : '';
+  const replyTip = reply? (reply.mode==='edit'?'买家尚未回复，可修改你的最新回复。':reply.mode==='initial'?'这是商家对买家首评的第一条公开回复。':'本次将作为下一轮商家回复发送；同一方不能连续新增回复。') : '';
+  const saveReply = ()=>{
+    const content = reply.content.trim();
+    if(!content){notify('请输入回复内容');return;}
+    setReviews((list)=>list.map((item)=>{
+      if(item.id!==reply.id) return item;
+      const replies = [...item.replies];
+      if(reply.mode==='edit'){
+        const last = replies[replies.length-1];
+        replies[replies.length-1] = { ...last, content, updateTime:mrNow() };
+      } else {
+        replies.push({ id:`mr-r-${Date.now()}`, senderType:2, content, createTime:mrNow(), updateTime:mrNow() });
+      }
+      return { ...item, replies };
+    }));
+    setReply(null);
+    notify('回复已保存');
   };
   return (
-    <section className="admin-page" data-screen-label="商家后台商品管理">
-      <FilterBar onReset={() => setKeyword('')} onSearch={() => notify(`找到 ${filtered.length} 个商品`)} actions={<><button onClick={()=>notify('请选择商品后执行批量操作')}><AdminIcon name="filter" size={17}/>批量操作</button><button className="business-primary" onClick={() => setEdit({id:null,name:'',category:'数码影音',skuCount:1,price:'',stock:0,art:'headphone'})}><AdminIcon name="plus" size={17}/>新增商品</button></>}><label><span>商品名称</span><input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="输入商品名称"/></label><label><span>商品分类</span><select defaultValue="全部分类"><option>全部分类</option><option>数码影音</option><option>家具家居</option><option>美容护肤</option></select></label><label><span>销售状态</span><select defaultValue="全部状态"><option>全部状态</option><option>销售中</option><option>已下架</option><option>已售罄</option></select></label></FilterBar>
-      <div className="admin-table-frame"><table data-align-table="t17" className="admin-table product-admin-table"><thead><tr><th>商品</th><th>分类</th><th className="numeric">售价</th><th className="numeric">库存</th><th className="numeric">销量</th><th>状态</th><th className="actions">操作</th></tr></thead><tbody>{filtered.map((product) => <tr key={product.id}><td><div className="cb"><div className="admin-product-cell"><ProductArt type={product.art}/><div><b><CopyableText value={product.name} label="商品名称" notify={notify}/></b><small>{product.skuCount} 个 SKU · ID {product.id}</small></div></div></div></td><td><div className="cb"><CopyableText value={product.category} label="分类名称" notify={notify}/></div></td><td className="numeric amount-strong"><div className="cb">¥{product.price}</div></td><td className={`numeric ${product.stock <= 12 ? 'low-stock' : ''}`}><div className="cb">{product.stock}</div></td><td className="numeric"><div className="cb">{product.sales.toLocaleString()}</div></td><td><div className="cb"><StatusTicket tone={product.status === '销售中' ? 'success' : product.status === '已售罄' ? 'danger' : 'neutral'}>{product.status}</StatusTicket></div></td><td className="actions"><div className="cb"><button className="table-link" onClick={() => setEdit(product)}>编辑</button><button className="table-link" onClick={() => toggle(product)}>{product.status === '销售中' ? '下架' : '上架'}</button><RowActionMenu open={menu===product.id} onToggle={()=>setMenu(menu===product.id?null:product.id)}><button onClick={()=>{setEdit(product);setMenu(null);}}>编辑商品</button><button onClick={()=>{setMenu(null);notify(`已打开 ${product.name} 的 SKU 管理`);}}>SKU 管理</button><button onClick={()=>{setMenu(null);notify('图片管理抽屉已打开');}}>图片管理</button><button onClick={()=>{setMenu(null);notify('已复制为新的商品草稿');}}>复制商品</button></RowActionMenu></div></td></tr>)}</tbody></table><AdminPagination count={filtered.length}/></div>
-      {edit && <div className="drawer-mask" onClick={() => setEdit(null)}><aside className="admin-drawer product-edit-drawer" onClick={(e) => e.stopPropagation()}><div className="drawer-head"><div><span className="drawer-kicker">PRODUCT EDITOR</span><h2>{edit.id?'编辑商品':'新增商品'}</h2></div><button onClick={() => setEdit(null)}>×</button></div><div className="edit-product-preview"><ProductArt type={edit.art}/><div><b>{edit.name||'待填写商品名称'}</b><span>{edit.category} · {edit.skuCount} 个 SKU</span></div><StatusTicket tone={edit.id?'success':'neutral'}>{edit.id?'已保存':'新建中'}</StatusTicket></div><section className="product-editor-section"><h3>基础资料</h3><div className="edit-form-grid"><label><span>商品名称</span><input defaultValue={edit.name} placeholder="请输入商品名称"/></label><label><span>店铺分类</span><select defaultValue={edit.category}><option>数码影音</option><option>家具家居</option><option>美容护肤</option></select></label><label className="wide"><span>商品卖点</span><textarea defaultValue={edit.id?'轻量设计，稳定连接，适合通勤与居家使用。':''} placeholder="概括商品核心卖点"></textarea></label></div></section><section className="product-editor-section"><h3>商品图片</h3><div className="product-media-row"><button className="product-main-image"><ProductArt type={edit.art}/><span>更换主图</span></button><button className="product-media-add" onClick={()=>notify('请选择轮播图片')}><AdminIcon name="plus" size={20}/><span>添加轮播图</span></button><small>已配置 3 张轮播图，支持拖动排序</small></div></section><section className="product-editor-section"><h3>规格与 SKU</h3><div className="spec-chip-row"><button className="active">颜色</button><button className="active">版本</button><button onClick={()=>notify('规格选择器已打开')}><AdminIcon name="plus" size={14}/>选择规格</button></div><table data-align-table="t18" className="sku-editor-table"><thead><tr><th>规格组合</th><th>销售价</th><th>库存</th><th>SKU 编码</th></tr></thead><tbody><tr><td><div className="cb">雾银 / 标准版</div></td><td><div className="cb"><input defaultValue="299.00"/></div></td><td><div className="cb"><input defaultValue="18"/></div></td><td><div className="cb"><input defaultValue="HEAD-S-01"/></div></td></tr><tr><td><div className="cb">曜石黑 / 长续航</div></td><td><div className="cb"><input defaultValue="369.00"/></div></td><td><div className="cb"><input defaultValue="12"/></div></td><td><div className="cb"><input defaultValue="HEAD-B-02"/></div></td></tr></tbody></table></section><section className="product-editor-section"><h3>商品详情</h3><div className="richtext-placeholder"><div><b>B</b><span>标题</span><span>图片</span><span>链接</span></div><p>输入商品详情说明，可插入图片并进行基础排版。</p></div></section><div className="drawer-actions sticky-actions"><button onClick={() => setEdit(null)}>取消</button><button className="primary" onClick={() => {setEdit(null);notify(edit.id?'商品信息已保存':'商品已创建');}}>{edit.id?'保存修改':'创建商品'}</button></div></aside></div>}
+    <section className="admin-page merchant-review-page" data-screen-label="商家后台-评价管理">
+      <div className="review-metrics">
+        <article><span>好评（4-5 星）</span><b>{stats.good}</b><small>占比 {pct(stats.good)}%</small></article>
+        <article><span>中评（3 星）</span><b>{stats.middle}</b><small>占比 {pct(stats.middle)}%</small></article>
+        <article><span>差评（1-2 星）</span><b>{stats.bad}</b><small>占比 {pct(stats.bad)}%</small></article>
+        <article className={stats.pending?'attention':''}><span>待回复</span><b>{stats.pending}</b><small className={stats.pending?'attention':''}>及时回复可提升买家体验</small></article>
+      </div>
+      <div className="mr-tabs">{tabs.map((item)=><button key={item} className={tab===item?'active':''} onClick={()=>switchTab(item)}>{item}<i>{tabCount(item)}</i></button>)}</div>
+      <FilterBar onReset={resetFilters} onSearch={()=>{setQuery({...draft});setBeginDate(beginDraft);setEndDate(endDraft);}}>
+        <label><span>关键词</span><input value={draft.keyword} onChange={(e)=>setDraft({...draft,keyword:e.target.value})} placeholder="商品名称、订单编号或用户昵称"/></label>
+        <label><span>评价等级</span><select value={draft.rating} onChange={(e)=>setDraft({...draft,rating:e.target.value})}><option value="">全部等级</option><option>好评</option><option>中评</option><option>差评</option></select></label>
+        <label><span>评价图片</span><select value={draft.hasImage} onChange={(e)=>setDraft({...draft,hasImage:e.target.value})}><option value="">全部</option><option>有图</option><option>无图</option></select></label>
+        <label><span>评价时间</span><span className="mo-date-range"><input type="date" value={beginDraft} onChange={(e)=>setBeginDraft(e.target.value)}/><i>至</i><input type="date" value={endDraft} onChange={(e)=>setEndDraft(e.target.value)}/></span></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <table data-align-table="t40" className="admin-table mr-table">
+          <thead><tr><th>商品</th><th>订单编号</th><th>评价用户</th><th>评分</th><th>评价内容</th><th>回复状态</th><th>评价时间</th><th className="actions">操作</th></tr></thead>
+          <tbody>{rows.map((item)=><tr key={item.id}>
+            <td><div className="cb"><div className="mr-product"><span className="mr-art"><ProductArt type={item.spuMainImage} bare/></span><span className="mr-product-info"><b>{item.spuName}</b><small>{item.skuName}</small></span></div></div></td>
+            <td><div className="cb mono"><CopyableText value={item.orderNo} label="订单编号" notify={notify}/></div></td>
+            <td><div className="cb">{item.nickname}</div></td>
+            <td><div className="cb"><b className={`rv-rating ${mrRatingTone(item.overallRating)}`}>{`${item.overallRating} 星`}</b></div></td>
+            <td><div className="cb"><span className="mr-content" title={item.content}>{item.content}</span></div></td>
+            <td><div className="cb"><StatusTicket tone={mrPending(item)?'warning':'info'}>{replyStatusText(item)}</StatusTicket></div></td>
+            <td><div className="cb">{item.createTime}</div></td>
+            <td className="actions"><div className="cb mr-row-actions"><button className="table-link" onClick={()=>openReply(item)}>{replyActionText(item)}</button><button className="table-link" onClick={()=>setDetail(item)}>详情</button></div></td>
+          </tr>)}</tbody>
+        </table>
+        {!rows.length&&<div className="admin-empty"><AdminIcon name="ChatDotRound" size={28}/><b>没有匹配的评价</b><span>调整筛选条件后重试</span></div>}
+        <AdminPagination count={rows.length}/>
+      </div>
+
+      {reply&&<div className="dialog-mask" onClick={()=>setReply(null)}><section className="admin-dialog mr-reply-dialog" onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">REPLY</span><h2>{replyTitle}</h2></div><button onClick={()=>setReply(null)}>×</button></div>
+        {(()=>{ const target=reviews.find((item)=>item.id===reply.id); if(!target) return null; return <div className="mr-review-quote"><b>{target.spuName}</b><small>{target.nickname} · {target.overallRating} 星 · {target.createTime}</small><p>{target.content||'未填写评价内容'}</p></div>; })()}
+        {reply.replies.length>0&&<div className="mr-thread">{reply.replies.map((item)=><div key={item.id} className="review-reply-item"><b>{item.senderType===1?'买家回复':'商家回复'}</b><p>{item.content}</p><span>{item.updateTime||item.createTime}</span></div>)}</div>}
+        <div className="dialog-hint"><AdminIcon name="ChatDotRound" size={17}/><span>{replyTip}</span></div>
+        <label className="dialog-field"><span>回复内容 <small>500 字以内</small></span><textarea rows="4" maxLength="500" value={reply.content} onChange={(e)=>setReply({...reply,content:e.target.value})} placeholder="输入对买家评价的公开回复"/><em className="mr-counter">{reply.content.length}/500</em></label>
+        <div className="dialog-actions"><button onClick={()=>setReply(null)}>取消</button><button className="primary" onClick={saveReply}>保存回复</button></div>
+      </section></div>}
+
+      {detail&&<div className="dialog-mask" onClick={()=>setDetail(null)}><section className="admin-dialog mr-detail-dialog" onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">REVIEW DETAIL</span><h2>评价详情</h2></div><button onClick={()=>setDetail(null)}>×</button></div>
+        <div className="description-grid">
+          <div className="wide"><span>商品</span><b>{detail.spuName} · {detail.skuName}</b></div>
+          <div><span>订单编号</span><b className="mono">{detail.orderNo}</b></div>
+          <div><span>评分</span><b className={`rv-rating ${mrRatingTone(detail.overallRating)}`}>{`${detail.overallRating} 星`}</b></div>
+          <div><span>评价用户</span><b>{detail.nickname}</b></div>
+          <div><span>评价时间</span><b>{detail.createTime}</b></div>
+          <div className="wide"><span>评价内容</span><b>{detail.content||'未填写评价内容'}</b></div>
+        </div>
+        {detail.images.length>0&&<div className="mr-evidence">{detail.images.map((image,index)=><span key={index} className="mr-evidence-item"><ProductArt type={image} bare/></span>)}</div>}
+        {detail.replies.length>0&&<div className="mr-thread mr-thread-detail">{detail.replies.map((item)=><div key={item.id} className="review-reply-item"><b>{item.senderType===1?'买家回复':'商家回复'}</b><p>{item.content}</p><span>{item.updateTime||item.createTime}</span></div>)}</div>}
+        {!detail.replies.length&&<p className="mr-muted">暂无回复记录</p>}
+        <div className="dialog-actions"><button onClick={()=>setDetail(null)}>关闭</button><button className="primary" onClick={()=>{const target=detail;setDetail(null);openReply(target);}}>{replyActionText(detail)}</button></div>
+      </section></div>}
+    </section>
+  );
+}
+
+const MERCHANT_CATEGORY_TREE = [
+  { id:'mc-digital', name:'数码影音', code:'digital', level:1, sort:1, remark:'店铺一级分类', time:'2026-11-12 09:12', art:'headphone', productCount:0, children:[
+    { id:'mc-audio', name:'耳机音响', code:'audio', level:2, sort:1, remark:'耳机与音箱', time:'2026-11-12 09:16', art:'headphone', productCount:2 },
+    { id:'mc-wearable', name:'智能穿戴', code:'wearable', level:2, sort:2, remark:'', time:'2026-11-12 09:18', art:null, productCount:0 }
+  ] },
+  { id:'mc-home', name:'家具家居', code:'home', level:1, sort:2, remark:'', time:'2026-11-12 10:02', art:'chair', productCount:0, children:[
+    { id:'mc-seating', name:'休闲座椅', code:'seating', level:2, sort:1, remark:'人体工学椅', time:'2026-11-12 10:05', art:'chair', productCount:1 },
+    { id:'mc-table', name:'桌几收纳', code:'table', level:2, sort:2, remark:'', time:'2026-11-12 10:07', art:null, productCount:0 }
+  ] },
+  { id:'mc-beauty', name:'美容护肤', code:'beauty', level:1, sort:3, remark:'', time:'2026-11-12 10:20', art:'serum', productCount:0, children:[
+    { id:'mc-serum', name:'面部精华', code:'serum-cat', level:2, sort:1, remark:'屏障修护', time:'2026-11-12 10:22', art:'serum', productCount:1 }
+  ] },
+  { id:'mc-coffee', name:'咖啡冲饮', code:'coffee', level:1, sort:4, remark:'需阴凉配送', time:'2026-11-12 10:40', art:'coffee', productCount:0, children:[
+    { id:'mc-drip', name:'挂耳咖啡', code:'drip', level:2, sort:1, remark:'48 小时内发货', time:'2026-11-12 10:42', art:'coffee', productCount:1 }
+  ] }
+];
+const MERCHANT_SPECS = [
+  { id:'sp-color', specName:'颜色', createTime:'2026-11-10 09:00', updateTime:'2026-11-18 14:20', referenced:true, options:[
+    { id:'opt-silver', optName:'雾银', createTime:'2026-11-10 09:02', updateTime:'2026-11-10 09:02', referenced:true },
+    { id:'opt-black', optName:'曜石黑', createTime:'2026-11-10 09:03', updateTime:'2026-11-10 09:03', referenced:true },
+    { id:'opt-white', optName:'晨曦白', createTime:'2026-11-10 09:04', updateTime:'2026-11-10 09:04', referenced:false }
+  ] },
+  { id:'sp-version', specName:'版本', createTime:'2026-11-10 09:10', updateTime:'2026-11-16 11:05', referenced:true, options:[
+    { id:'opt-standard', optName:'标准版', createTime:'2026-11-10 09:12', updateTime:'2026-11-10 09:12', referenced:true },
+    { id:'opt-long', optName:'长续航版', createTime:'2026-11-10 09:13', updateTime:'2026-11-10 09:13', referenced:true }
+  ] },
+  { id:'sp-capacity', specName:'容量', createTime:'2026-11-11 15:30', updateTime:'2026-11-11 15:30', referenced:false, options:[
+    { id:'opt-30', optName:'30ml', createTime:'2026-11-11 15:32', updateTime:'2026-11-11 15:32', referenced:true },
+    { id:'opt-50', optName:'50ml', createTime:'2026-11-11 15:33', updateTime:'2026-11-11 15:33', referenced:true }
+  ] }
+];
+const MERCHANT_PRODUCTS = [
+  { id:'2117483241846419458', name:'云感降噪头戴耳机', subtitle:'轻量设计 · 稳定连接 · 通勤居家两用', categoryId:'mc-audio', categoryName:'耳机音响', art:'headphone', mainImage:true, skuCount:4, isEnabled:true, createBy:'叶一', createTime:'2026-11-12 09:30', updateBy:'叶一', updateTime:'2026-11-18 14:20', specs:[{specId:'sp-color',optIds:['opt-silver','opt-black']},{specId:'sp-version',optIds:['opt-standard','opt-long']}], detailDesc:'<p>云感降噪头戴耳机，轻量佩戴，主动降噪，适合通勤与居家使用。</p>' },
+  { id:'2117483241846419459', name:'弧光人体工学休闲椅', subtitle:'贴合腰背 · 久坐不累 · 多档调节', categoryId:'mc-seating', categoryName:'休闲座椅', art:'chair', mainImage:true, skuCount:4, isEnabled:true, createBy:'叶一', createTime:'2026-11-12 10:10', updateBy:'叶一', updateTime:'2026-11-17 16:40', specs:[{specId:'sp-color',optIds:['opt-white','opt-black']},{specId:'sp-version',optIds:['opt-standard','opt-long']}], detailDesc:'<p>弧光人体工学休闲椅，多档调节，贴合腰背曲线。</p>' },
+  { id:'2117483241846419461', name:'白茶屏障修护精华', subtitle:'温和修护 · 敏感肌适用 · 清爽不黏', categoryId:'mc-serum', categoryName:'面部精华', art:'serum', mainImage:true, skuCount:2, isEnabled:true, createBy:'叶一', createTime:'2026-11-12 10:30', updateBy:'叶一', updateTime:'2026-11-16 11:05', specs:[{specId:'sp-capacity',optIds:['opt-30','opt-50']}], detailDesc:'<p>白茶屏障修护精华，温和修护敏感肌屏障。</p>' },
+  { id:'2117483241846419464', name:'演示拼配挂耳咖啡', subtitle:'新鲜烘焙 · 独立包装 · 办公室必备', categoryId:'mc-drip', categoryName:'挂耳咖啡', art:'coffee', mainImage:true, skuCount:4, isEnabled:true, createBy:'叶一', createTime:'2026-11-12 10:50', updateBy:'叶一', updateTime:'2026-11-19 09:12', specs:[{specId:'sp-color',optIds:['opt-silver','opt-black']},{specId:'sp-version',optIds:['opt-standard','opt-long']}], detailDesc:'<p>演示拼配挂耳咖啡，新鲜烘焙，独立包装。</p>' },
+  { id:'2117483241846419460', name:'演示便携蓝牙音箱', subtitle:'小巧机身 · 澎湃低音 · 户外防水', categoryId:'mc-audio', categoryName:'耳机音响', art:'headphone', mainImage:false, skuCount:0, isEnabled:false, createBy:'叶一', createTime:'2026-11-19 15:00', updateBy:'叶一', updateTime:'2026-11-19 15:00', specs:[], detailDesc:'' }
+];
+const MERCHANT_SKUS = [
+  { id:'2117483241846420001', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', name:'雾银 / 标准版', specCode:'HEAD-S-01', price:'399.00', stock:18, optIds:['opt-silver','opt-standard'] },
+  { id:'2117483241846420002', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', name:'雾银 / 长续航版', specCode:'HEAD-S-02', price:'469.00', stock:12, optIds:['opt-silver','opt-long'] },
+  { id:'2117483241846420003', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', name:'曜石黑 / 标准版', specCode:'HEAD-B-01', price:'399.00', stock:6, optIds:['opt-black','opt-standard'] },
+  { id:'2117483241846420004', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', name:'曜石黑 / 长续航版', specCode:'HEAD-B-02', price:'469.00', stock:0, optIds:['opt-black','opt-long'] },
+  { id:'2117483241846420005', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', name:'晨曦白 / 标准版', specCode:'CHAIR-W-01', price:'629.00', stock:20, optIds:['opt-white','opt-standard'] },
+  { id:'2117483241846420006', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', name:'晨曦白 / 长续航版', specCode:'CHAIR-W-02', price:'729.00', stock:15, optIds:['opt-white','opt-long'] },
+  { id:'2117483241846420007', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', name:'曜石黑 / 标准版', specCode:'CHAIR-B-01', price:'629.00', stock:9, optIds:['opt-black','opt-standard'] },
+  { id:'2117483241846420008', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', name:'曜石黑 / 长续航版', specCode:'CHAIR-B-02', price:'729.00', stock:3, optIds:['opt-black','opt-long'] },
+  { id:'2117483241846420009', spuId:'2117483241846419461', spuName:'白茶屏障修护精华', name:'30ml', specCode:'SERUM-30', price:'168.00', stock:85, optIds:['opt-30'] },
+  { id:'2117483241846420010', spuId:'2117483241846419461', spuName:'白茶屏障修护精华', name:'50ml', specCode:'SERUM-50', price:'238.00', stock:40, optIds:['opt-50'] },
+  { id:'2117483241846420011', spuId:'2117483241846419464', spuName:'演示拼配挂耳咖啡', name:'雾银 / 标准版', specCode:'COFFEE-S-01', price:'69.00', stock:0, optIds:['opt-silver','opt-standard'] },
+  { id:'2117483241846420012', spuId:'2117483241846419464', spuName:'演示拼配挂耳咖啡', name:'雾银 / 长续航版', specCode:'COFFEE-S-02', price:'128.00', stock:0, optIds:['opt-silver','opt-long'] },
+  { id:'2117483241846420013', spuId:'2117483241846419464', spuName:'演示拼配挂耳咖啡', name:'曜石黑 / 标准版', specCode:'COFFEE-B-01', price:'69.00', stock:0, optIds:['opt-black','opt-standard'] },
+  { id:'2117483241846420014', spuId:'2117483241846419464', spuName:'演示拼配挂耳咖啡', name:'曜石黑 / 长续航版', specCode:'COFFEE-B-02', price:'128.00', stock:0, optIds:['opt-black','opt-long'] }
+];
+const merchantLeafCategories = (nodes=MERCHANT_CATEGORY_TREE, out=[]) => { nodes.forEach((n)=>{ if(n.level===2) out.push(n); if(n.children) merchantLeafCategories(n.children,out); }); return out; };
+const merchantSpecById = (id) => MERCHANT_SPECS.find((s)=>s.id===id);
+const merchantOptName = (optId) => { for(const s of MERCHANT_SPECS){ const o=s.options.find((x)=>x.id===optId); if(o) return o.optName; } return ''; };
+const merchantNow = () => { const d=new Date(); const p=(n)=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+function MerchantProducts({ notify, navigate }) {
+  const [products,setProducts] = useState(MERCHANT_PRODUCTS);
+  const [draft,setDraft] = useState({name:'',categoryId:'',status:''});
+  const [query,setQuery] = useState({name:'',categoryId:'',status:''});
+  const [selected,setSelected] = useState([]);
+  const [menu,setMenu] = useState(null);
+  const [editor,setEditor] = useState(null);
+  const [imageMgr,setImageMgr] = useState(null);
+  const [confirm,setConfirm] = useState(null);
+  const leaves = merchantLeafCategories();
+  const filtered = products.filter((p)=>(!query.name||p.name.includes(query.name))&&(!query.categoryId||p.categoryId===query.categoryId)&&(!query.status||(query.status==='on')===p.isEnabled));
+  const visibleIds = filtered.map((p)=>p.id);
+  const allSelected = visibleIds.length>0&&visibleIds.every((id)=>selected.includes(id));
+  const toggleRow = (id)=>setSelected((c)=>c.includes(id)?c.filter((x)=>x!==id):[...c,id]);
+  const openCreate = ()=>setEditor({mode:'create',step:0,activeSpec:MERCHANT_SPECS[0]?.id||null,form:{id:'',name:'',subtitle:'',categoryId:'',specs:[],detailDesc:''}});
+  const openEdit = (p)=>setEditor({mode:'edit',step:0,activeSpec:p.specs[0]?.specId||MERCHANT_SPECS[0]?.id||null,form:{id:p.id,name:p.name,subtitle:p.subtitle,categoryId:p.categoryId,specs:p.specs.map((s)=>({...s,optIds:[...s.optIds]})),detailDesc:p.detailDesc}});
+  const setForm = (patch)=>setEditor((e)=>({...e,form:{...e.form,...patch}}));
+  const toggleOpt = (specId,optId)=>setEditor((e)=>{ const specs=e.form.specs.map((s)=>({...s,optIds:[...s.optIds]})); let s=specs.find((x)=>x.specId===specId); if(!s){s={specId,optIds:[]};specs.push(s);} const i=s.optIds.indexOf(optId); if(i>-1)s.optIds.splice(i,1);else s.optIds.push(optId); return {...e,form:{...e.form,specs}}; });
+  const optChecked = (specId,optId)=>{ const s=editor?.form.specs.find((x)=>x.specId===specId); return Boolean(s&&s.optIds.includes(optId)); };
+  const saveEditor = ()=>{ const f=editor.form; if(!f.name.trim()){notify('请输入商品名称');return;} if(!f.categoryId){notify('请选择商品分类（仅二级分类可挂载商品）');return;} const specs=f.specs.filter((s)=>s.optIds.length); const count=specs.reduce((n,s)=>n*s.optIds.length,specs.length?1:0); const cat=leaves.find((c)=>c.id===f.categoryId); const now=merchantNow();
+    if(editor.mode==='create'){ const id=String(Math.max(1000,...products.map((p)=>Number(p.id)))+1); setProducts((c)=>[...c,{id,name:f.name.trim(),subtitle:f.subtitle.trim(),categoryId:f.categoryId,categoryName:cat?.name||'',art:'headphone',mainImage:false,skuCount:count,isEnabled:false,createBy:'叶一',createTime:now,updateBy:'叶一',updateTime:now,specs,detailDesc:f.detailDesc}]); notify('商品已创建，请设置主图并配置 SKU 后上架'); }
+    else { setProducts((c)=>c.map((p)=>p.id===f.id?{...p,name:f.name.trim(),subtitle:f.subtitle.trim(),categoryId:f.categoryId,categoryName:cat?.name||p.categoryName,specs,detailDesc:f.detailDesc,updateBy:'叶一',updateTime:now}:p)); notify('商品信息已保存'); }
+    setEditor(null); };
+  const requestStatus = (p)=>setConfirm({type:'status',product:p});
+  const requestDelete = (ids)=>setConfirm({type:'delete',ids});
+  const doConfirm = ()=>{ const c=confirm; setConfirm(null);
+    if(c.type==='status'){ const p=c.product; const next=!p.isEnabled; if(next&&!p.mainImage){notify('请先设置商品主图');return;} if(next&&p.skuCount===0){notify('请先配置商品SKU');return;} setProducts((list)=>list.map((x)=>x.id===p.id?{...x,isEnabled:next,updateBy:'叶一',updateTime:merchantNow()}:x)); notify(next?'商品已上架':'商品已下架'); }
+    else { setProducts((list)=>list.filter((x)=>!c.ids.includes(x.id))); setSelected((s)=>s.filter((id)=>!c.ids.includes(id))); notify(`已删除 ${c.ids.length} 个商品（关联 SKU 一并删除）`); } };
+  const openImages = (p)=>setImageMgr({product:p,tab:'main',main:p.mainImage,carousel:[...(p.carousel||(p.mainImage?[{id:'i1',art:p.art},{id:'i2',art:p.art},{id:'i3',art:p.art}]:[]))],dirty:false});
+  // 上传仅暂存预览（取得临时key），点击「完成」才写入商品并标记使用；直接关闭则放弃，未使用的key由清理任务释放。
+  const stageMainImage = ()=>setImageMgr((m)=>({...m,main:true,dirty:true}));
+  const stageCarouselAdd = ()=>setImageMgr((m)=>({...m,carousel:[...m.carousel,{id:`i${Date.now()}`,art:m.product.art}],dirty:true}));
+  const stageCarouselDel = (id)=>setImageMgr((m)=>({...m,carousel:m.carousel.filter((x)=>x.id!==id),dirty:true}));
+  const saveImages = ()=>{ const m=imageMgr; setProducts((list)=>list.map((x)=>x.id===m.product.id?{...x,mainImage:m.main,carousel:m.carousel.map(({id,art})=>({id,art})),updateTime:merchantNow()}:x)); notify('图片已保存'); setImageMgr(null); };
+  const closeImages = ()=>{ if(imageMgr.dirty) notify('已放弃未保存的图片更改'); setImageMgr(null); };
+  return (
+    <section className="admin-page merchant-product-page" data-screen-label="商家后台-商品管理">
+      <FilterBar onReset={()=>{setDraft({name:'',categoryId:'',status:''});setQuery({name:'',categoryId:'',status:''});setSelected([]);}} onSearch={()=>{setQuery({...draft});setSelected([]);}} actions={<>
+        <button className="business-plain" disabled={selected.length!==1} onClick={()=>{const p=products.find((x)=>x.id===selected[0]);if(p)openEdit(p);}}>修改</button>
+        <button className="business-danger" disabled={!selected.length} onClick={()=>requestDelete(selected)}>{selected.length?`删除 (${selected.length})`:'删除'}</button>
+        <button className="business-primary" onClick={openCreate}><AdminIcon name="plus" size={17}/>新增商品</button>
+      </>}>
+        <label><span>商品名称</span><input value={draft.name} onChange={(e)=>setDraft({...draft,name:e.target.value})} placeholder="请输入商品名称"/></label>
+        <label><span>所属分类</span><select value={draft.categoryId} onChange={(e)=>setDraft({...draft,categoryId:e.target.value})}><option value="">全部分类</option>{leaves.map((c)=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+        <label><span>商品状态</span><select value={draft.status} onChange={(e)=>setDraft({...draft,status:e.target.value})}><option value="">全部状态</option><option value="on">已上架</option><option value="off">已下架</option></select></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <table data-align-table="t17" className="admin-table mp-spu-table"><thead><tr>
+          <th className="mp-check"><input type="checkbox" checked={allSelected} onChange={()=>setSelected(allSelected?[]:visibleIds)}/></th>
+          <th>ID</th><th>主图</th><th>商品名称</th><th>商品副标题</th><th>分类名称</th><th>状态</th><th>创建人</th><th>创建时间</th><th>更新人</th><th>更新时间</th><th className="actions">操作</th>
+        </tr></thead><tbody>{filtered.map((p)=><tr key={p.id}>
+          <td className="mp-check"><div className="cb"><input type="checkbox" checked={selected.includes(p.id)} onChange={()=>toggleRow(p.id)}/></div></td>
+          <td><div className="cb">{p.id}</div></td>
+          <td><div className="cb"><span className="mp-thumb">{p.mainImage?<ProductArt type={p.art}/>:<AdminIcon name="image" size={18}/>}</span></div></td>
+          <td><div className="cb"><CopyableText value={p.name} label="商品名称" notify={notify}/></div></td>
+          <td className="mp-subtitle"><div className="cb">{p.subtitle||'—'}</div></td>
+          <td><div className="cb">{p.categoryName}</div></td>
+          <td><div className="cb"><StatusTicket tone={p.isEnabled?'success':'neutral'}>{p.isEnabled?'已上架':'已下架'}</StatusTicket></div></td>
+          <td><div className="cb">{p.createBy}</div></td>
+          <td className="mp-time"><div className="cb">{p.createTime}</div></td>
+          <td><div className="cb">{p.updateBy}</div></td>
+          <td className="mp-time"><div className="cb">{p.updateTime}</div></td>
+          <td className="actions"><div className="cb">
+            <button className="table-link" onClick={()=>openEdit(p)}>编辑</button>
+            <RowActionMenu open={menu===p.id} onToggle={()=>setMenu(menu===p.id?null:p.id)}>
+              <button onClick={()=>{setMenu(null);navigate(`merchant/sku?spuId=${p.id}`);}}>SKU 管理</button>
+              <button onClick={()=>{setMenu(null);openImages(p);}}>图片管理</button>
+              <button onClick={()=>{setMenu(null);requestStatus(p);}}>{p.isEnabled?'下架':'上架'}</button>
+              <button className="danger" onClick={()=>{setMenu(null);requestDelete([p.id]);}}>删除</button>
+            </RowActionMenu>
+          </div></td>
+        </tr>)}</tbody></table>
+        {!filtered.length&&<div className="admin-empty"><AdminIcon name="filter" size={28}/><b>没有匹配的商品</b><span>调整筛选条件后重试</span></div>}
+        <AdminPagination count={filtered.length}/>
+      </div>
+      {editor&&<div className="dialog-mask" onClick={()=>setEditor(null)}><section className="admin-dialog mp-editor-dialog" style={{width:'960px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">PRODUCT EDITOR</span><h2>{editor.mode==='create'?'创建商品':'编辑商品'}</h2></div><button onClick={()=>setEditor(null)}>×</button></div>
+        <div className="mp-steps">{['基本信息','详细描述','规格设置'].map((label,i)=><div key={label} className={`mp-step${editor.step===i?' active':''}${editor.step>i?' done':''}`}><i>{editor.step>i?'✓':i+1}</i><span>{label}</span></div>)}</div>
+        <div className="mp-editor-body">
+          {editor.step===0&&<div className="module-form-grid">
+            <label className="dialog-field wide"><span>商品分类 <small>商品只能挂载到二级分类</small></span><select value={editor.form.categoryId} onChange={(e)=>setForm({categoryId:e.target.value})}><option value="">请选择商品分类</option>{leaves.map((c)=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="dialog-field wide"><span>商品名称</span><input value={editor.form.name} onChange={(e)=>setForm({name:e.target.value})} placeholder="请输入商品名称"/></label>
+            <label className="dialog-field wide"><span>商品副标题 <small>{editor.form.subtitle.length}/128</small></span><input maxLength={128} value={editor.form.subtitle} onChange={(e)=>setForm({subtitle:e.target.value})} placeholder="选填，用于商品列表补充卖点"/></label>
+          </div>}
+          {editor.step===1&&<div className="mp-detail-editor">
+            <div className="mp-detail-heading"><b>商品详情</b><span>支持图文、链接和视频内容，图片会自动上传至当前商家存储空间。</span></div>
+            <div className="mp-richtext"><div className="mp-richtext-toolbar"><b>B</b><span>标题</span><span>图片</span><span>链接</span></div><textarea value={editor.form.detailDesc.replace(/<[^>]+>/g,'')} onChange={(e)=>setForm({detailDesc:`<p>${e.target.value}</p>`})} placeholder="输入商品详情说明，可插入图片并进行基础排版。"/></div>
+          </div>}
+          {editor.step===2&&<div className="mp-spec-editor">
+            <div className="mp-spec-tags">{MERCHANT_SPECS.map((s)=><button key={s.id} className={`mp-spec-tag${editor.activeSpec===s.id?' active':''}`} onClick={()=>setEditor({...editor,activeSpec:s.id})}>{s.specName}</button>)}</div>
+            <div className="mp-opt-tags">{(merchantSpecById(editor.activeSpec)?.options||[]).map((o)=><button key={o.id} className={`mp-opt-tag${optChecked(editor.activeSpec,o.id)?' checked':''}`} onClick={()=>toggleOpt(editor.activeSpec,o.id)}>{o.optName}</button>)}</div>
+            <div className="mp-spec-summary">{editor.form.specs.filter((s)=>s.optIds.length).map((s)=><span key={s.specId} className="mp-spec-chip">{merchantSpecById(s.specId)?.specName}：{s.optIds.map(merchantOptName).join('、')}</span>)}{!editor.form.specs.some((s)=>s.optIds.length)&&<small>尚未选择规格选项，创建后可在 SKU 管理中配置具体规格组合。</small>}</div>
+          </div>}
+        </div>
+        <div className="dialog-actions"><button onClick={()=>editor.step>0?setEditor({...editor,step:editor.step-1}):setEditor(null)}>{editor.step>0?'上一步':'取消'}</button>{editor.step<2?<button className="primary" onClick={()=>setEditor({...editor,step:editor.step+1})}>下一步</button>:<button className="primary" onClick={saveEditor}>确 定</button>}</div>
+      </section></div>}
+      {imageMgr&&<div className="dialog-mask" onClick={closeImages}><section className="admin-dialog mp-image-dialog" style={{width:'600px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">IMAGES</span><h2>图片管理 - {imageMgr.product.name}</h2></div><button onClick={closeImages}>×</button></div>
+        <div className="mp-image-tabs"><button className={imageMgr.tab==='main'?'active':''} onClick={()=>setImageMgr({...imageMgr,tab:'main'})}>主图</button><button className={imageMgr.tab==='carousel'?'active':''} onClick={()=>setImageMgr({...imageMgr,tab:'carousel'})}>滚动图</button></div>
+        <div className="dialog-hint mp-image-hint"><AdminIcon name="image" size={13}/><span>上传仅生成临时预览，点击「完成」才会保存生效；直接关闭将放弃更改，未保存的图片会被自动释放。</span></div>
+        {imageMgr.tab==='main'?<div className="mp-main-image">
+          <div className="mp-main-preview">{imageMgr.main?<ProductArt type={imageMgr.product.art}/>:<span className="mp-main-empty"><AdminIcon name="plus" size={28}/></span>}</div>
+          <button className="primary" onClick={stageMainImage}>上传主图</button>
+          <small>JPG/PNG 格式，大小不超过 2MB。上架商品前必须先设置主图。</small>
+        </div>:<div className="mp-carousel">
+          <div className="mp-carousel-list">{imageMgr.carousel.map((img)=><div key={img.id} className="mp-carousel-item"><ProductArt type={img.art}/><button className="mp-carousel-del" onClick={()=>stageCarouselDel(img.id)}><AdminIcon name="close" size={12}/></button></div>)}<button className="mp-carousel-add" onClick={stageCarouselAdd}><AdminIcon name="plus" size={20}/><span>上传滚动图</span></button></div>
+          <small>已配置 {imageMgr.carousel.length} 张滚动图，按上传顺序展示。</small>
+        </div>}
+        <div className="dialog-actions">{imageMgr.dirty&&<span className="mp-image-dirty">有未保存的更改</span>}<button onClick={closeImages}>取消</button><button className="primary" onClick={saveImages}>完成</button></div>
+      </section></div>}
+      {confirm&&<div className="dialog-mask" onClick={()=>setConfirm(null)}><section className="admin-dialog mp-confirm-dialog" style={{width:'420px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">CONFIRM</span><h2>{confirm.type==='status'?(confirm.product.isEnabled?'下架确认':'上架确认'):'删除确认'}</h2></div><button onClick={()=>setConfirm(null)}>×</button></div>
+        <p className="mp-confirm-text">{confirm.type==='status'?`确认${confirm.product.isEnabled?'下架':'上架'}商品“${confirm.product.name}”吗？`:`确认要删除选中的 ${confirm.ids.length} 个商品吗？删除后关联 SKU 与规格配置将一并移除。`}</p>
+        <div className="dialog-actions"><button onClick={()=>setConfirm(null)}>取消</button><button className={confirm.type==='delete'?'danger':'primary'} onClick={doConfirm}>确定</button></div>
+      </section></div>}
+    </section>
+  );
+}
+
+function MerchantSku({ notify, navigate, route }) {
+  const initialSpu = routeParam(route,'spuId')||'';
+  const stockParam = routeParam(route,'stockMax');
+  const initialStock = stockParam!==null && stockParam!=='' && !Number.isNaN(Number(stockParam)) ? Number(stockParam) : null;
+  const [skus,setSkus] = useState(MERCHANT_SKUS);
+  const [draft,setDraft] = useState({name:'',specCode:'',stockMax:initialStock===null?'':String(initialStock)});
+  const [query,setQuery] = useState({name:'',specCode:'',stockMax:initialStock,spuId:initialSpu});
+  const [selected,setSelected] = useState([]);
+  const [dialog,setDialog] = useState(null);
+  const [confirm,setConfirm] = useState(null);
+  useEffect(()=>{
+    const sp=routeParam(route,'spuId')||'';
+    const st=routeParam(route,'stockMax');
+    const stock=st!==null&&st!==''&&!Number.isNaN(Number(st))?Number(st):null;
+    setQuery({name:'',specCode:'',stockMax:stock,spuId:sp});
+    setDraft({name:'',specCode:'',stockMax:stock===null?'':String(stock)});
+    setSelected([]);
+  },[route]);
+  const spu = MERCHANT_PRODUCTS.find((p)=>p.id===query.spuId);
+  const filtered = skus.filter((s)=>(!query.spuId||s.spuId===query.spuId)&&(!query.name||s.name.includes(query.name)||s.spuName.includes(query.name))&&(!query.specCode||s.specCode.toLowerCase().includes(query.specCode.toLowerCase()))&&(query.stockMax===null||s.stock<=query.stockMax));
+  const visibleIds = filtered.map((s)=>s.id);
+  const allSelected = visibleIds.length>0&&visibleIds.every((id)=>selected.includes(id));
+  const toggleRow = (id)=>setSelected((c)=>c.includes(id)?c.filter((x)=>x!==id):[...c,id]);
+  const specOptionsFor = (spuId)=>{ const p=MERCHANT_PRODUCTS.find((x)=>x.id===spuId); if(!p||!p.specs.length) return []; return p.specs.map((s)=>({specId:s.specId,specName:merchantSpecById(s.specId)?.specName||'',opts:(merchantSpecById(s.specId)?.options||[]).filter((o)=>s.optIds.includes(o.id))})); };
+  const openAdd = ()=>{ const specs=specOptionsFor(query.spuId); setDialog({mode:'create',spuId:query.spuId,form:{id:'',name:'',price:'',stock:'',optIds:specs.map((s)=>s.opts[0]?.id||'')},specs}); };
+  const openEdit = (row)=>{ const specs=specOptionsFor(row.spuId); setDialog({mode:'edit',spuId:row.spuId,form:{id:row.id,name:row.name,price:row.price,stock:String(row.stock),optIds:specs.map((s)=>row.optIds.find((id)=>s.opts.some((o)=>o.id===id))||s.opts[0]?.id||'')},specs}); };
+  const saveDialog = ()=>{ const f=dialog.form; if(f.price===''||Number.isNaN(Number(f.price))){notify('请输入销售价格');return;} if(f.stock===''||Number.isNaN(Number(f.stock))){notify('请输入库存数量');return;} if(dialog.specs.length&&f.optIds.some((id)=>!id)){notify('请选择所有规格选项');return;}
+    const dup=skus.find((s)=>s.spuId===dialog.spuId&&s.id!==f.id&&s.optIds.join(',')===f.optIds.join(',')); if(dup){notify('已存在相同规格配置的SKU');return;}
+    const nameDup=skus.find((s)=>s.spuId===dialog.spuId&&s.id!==f.id&&s.name===f.name.trim()); if(nameDup){notify('同一个商品SPU下，已存在相同名称的SKU');return;}
+    const spuName=MERCHANT_PRODUCTS.find((p)=>p.id===dialog.spuId)?.name||''; const specText=f.optIds.map(merchantOptName).join(' / ');
+    if(dialog.mode==='create'){ const id='21174832418464'+String(Math.max(20000,...skus.map((s)=>Number(String(s.id).slice(-5))))+1).padStart(5,'0'); setSkus((c)=>[...c,{id,spuId:dialog.spuId,spuName,name:f.name.trim()||specText,specCode:`SKU-${id}`,price:Number(f.price).toFixed(2),stock:Number(f.stock),optIds:[...f.optIds]}]); notify('SKU 已新增'); }
+    else { setSkus((c)=>c.map((s)=>s.id===f.id?{...s,name:f.name.trim()||specText,price:Number(f.price).toFixed(2),stock:Number(f.stock),optIds:[...f.optIds]}:s)); notify('SKU 已保存'); }
+    setDialog(null); };
+  const resetQuery = ()=>{ setDraft({name:'',specCode:'',stockMax:''}); setQuery({name:'',specCode:'',stockMax:null,spuId:query.spuId}); setSelected([]); const sp=routeParam(route,'stockMax'); if(sp!==null&&sp!=='') navigate('merchant/sku'+(query.spuId?`?spuId=${query.spuId}`:'')); };
+  return (
+    <section className="admin-page merchant-sku-page" data-screen-label="商家后台-SKU 管理">
+      {spu&&<div className="mp-context-bar"><span className="shelf-mark"></span><b>{spu.name}</b><small>正在管理该商品的 SKU · 共 {skus.filter((s)=>s.spuId===spu.id).length} 个</small><button onClick={()=>navigate('merchant/sku')}>查看全部 SKU</button></div>}
+      <FilterBar onReset={resetQuery} onSearch={()=>{setQuery({...query,name:draft.name,specCode:draft.specCode,stockMax:draft.stockMax===''?null:Number(draft.stockMax)});setSelected([]);}} actions={query.spuId?<button className="business-primary" onClick={openAdd}><AdminIcon name="plus" size={17}/>新增 SKU</button>:null}>
+        <label><span>名称</span><input value={draft.name} onChange={(e)=>setDraft({...draft,name:e.target.value})} placeholder="SKU 名称或商品名称"/></label>
+        <label><span>规格编码</span><input value={draft.specCode} onChange={(e)=>setDraft({...draft,specCode:e.target.value})} placeholder="请输入规格编码"/></label>
+        <label><span>库存上限</span><input type="number" min="0" value={draft.stockMax} onChange={(e)=>setDraft({...draft,stockMax:e.target.value})} placeholder="不限制"/></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <table data-align-table="t18" className="admin-table mp-sku-table"><thead><tr>
+          <th className="mp-check"><input type="checkbox" checked={allSelected} onChange={()=>setSelected(allSelected?[]:visibleIds)}/></th>
+          <th>ID</th><th>所属商品</th><th>名称</th><th>规格编码</th><th className="numeric">销售价格</th><th className="numeric">库存数量</th><th className="actions">操作</th>
+        </tr></thead><tbody>{filtered.map((s)=><tr key={s.id}>
+          <td className="mp-check"><div className="cb"><input type="checkbox" checked={selected.includes(s.id)} onChange={()=>toggleRow(s.id)}/></div></td>
+          <td><div className="cb">{s.id}</div></td>
+          <td><div className="cb"><CopyableText value={s.spuName} label="所属商品" notify={notify}/></div></td>
+          <td><div className="cb">{s.name}</div></td>
+          <td><div className="cb"><CopyableText value={s.specCode} label="规格编码" notify={notify}/></div></td>
+          <td className="numeric amount-strong"><div className="cb">¥{s.price}</div></td>
+          <td className={`numeric ${s.stock===0?'mp-stock-out':s.stock<=10?'mp-stock-low':''}`}><div className="cb">{s.stock}{s.stock===0?<em className="mp-stock-flag">售罄</em>:s.stock<=10?<em className="mp-stock-flag low">偏低</em>:null}</div></td>
+          <td className="actions"><div className="cb"><button className="table-link" onClick={()=>openEdit(s)}>修改</button><button className="table-link danger" onClick={()=>setConfirm({id:s.id,name:s.name})}>删除</button></div></td>
+        </tr>)}</tbody></table>
+        {!filtered.length&&<div className="admin-empty"><AdminIcon name="filter" size={28}/><b>没有匹配的 SKU</b><span>{query.spuId?'该商品暂无 SKU，点击「新增 SKU」配置规格组合':'调整筛选条件后重试'}</span></div>}
+        <AdminPagination count={filtered.length}/>
+      </div>
+      {dialog&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog mp-sku-dialog" style={{width:'600px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">SKU</span><h2>{dialog.mode==='create'?'新增SKU':'编辑SKU'}</h2></div><button onClick={()=>setDialog(null)}>×</button></div>
+        <div className="module-form-grid">
+          <label className="dialog-field wide"><span>名称</span><input value={dialog.form.name} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,name:e.target.value}})} placeholder="请输入名称"/></label>
+          <div className="dialog-field wide"><span>规格</span>{dialog.specs.length?<div className="mp-sku-specs">{dialog.specs.map((spec,i)=><label key={spec.specId} className="mp-sku-spec"><span>{spec.specName}</span><select value={dialog.form.optIds[i]||''} onChange={(e)=>{const optIds=[...dialog.form.optIds];optIds[i]=e.target.value;setDialog({...dialog,form:{...dialog.form,optIds}});}}><option value="">请选择{spec.specName}</option>{spec.opts.map((o)=><option key={o.id} value={o.id}>{o.optName}</option>)}</select></label>)}</div>:<div className="mp-sku-spec-empty">该商品暂无规格，请先在 SPU 编辑中设置规格。</div>}</div>
+          <label className="dialog-field"><span>销售价格</span><input type="number" min="0" step="0.01" value={dialog.form.price} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,price:e.target.value}})} placeholder="请输入销售价格"/></label>
+          <label className="dialog-field"><span>库存数量</span><input type="number" min="0" step="1" value={dialog.form.stock} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,stock:e.target.value}})} placeholder="请输入库存数量"/></label>
+        </div>
+        <div className="dialog-actions"><button onClick={()=>setDialog(null)}>取 消</button><button className="primary" onClick={saveDialog}>确 定</button></div>
+      </section></div>}
+      {confirm&&<div className="dialog-mask" onClick={()=>setConfirm(null)}><section className="admin-dialog mp-confirm-dialog" style={{width:'420px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">CONFIRM</span><h2>删除确认</h2></div><button onClick={()=>setConfirm(null)}>×</button></div>
+        <p className="mp-confirm-text">确定要删除 SKU“{confirm.name}”吗？</p>
+        <div className="dialog-actions"><button onClick={()=>setConfirm(null)}>取消</button><button className="danger" onClick={()=>{setSkus((c)=>c.filter((s)=>s.id!==confirm.id));setSelected((s)=>s.filter((id)=>id!==confirm.id));setConfirm(null);notify('SKU 已删除');}}>确定</button></div>
+      </section></div>}
+    </section>
+  );
+}
+
+function MerchantCategories({ notify }) {
+  const [tree,setTree] = useState(MERCHANT_CATEGORY_TREE);
+  const [expanded,setExpanded] = useState(()=>new Set(MERCHANT_CATEGORY_TREE.map((n)=>n.id)));
+  const [draftKeyword,setDraftKeyword] = useState('');
+  const [keyword,setKeyword] = useState('');
+  const [selected,setSelected] = useState([]);
+  const [dialog,setDialog] = useState(null);
+  const [confirm,setConfirm] = useState(null);
+  const total = useMemo(()=>platformCategoryTotal(tree),[tree]);
+  const filterTree = (nodes)=>{ if(!keyword) return nodes; const out=[]; nodes.forEach((n)=>{ const hit=`${n.name}${n.code}`.toLowerCase().includes(keyword); const children=n.children?filterTree(n.children):[]; if(hit)out.push({...n}); else if(children.length)out.push({...n,children}); }); return out; };
+  const visibleTree = useMemo(()=>filterTree(tree),[tree,keyword]);
+  const searching = Boolean(keyword);
+  const rows=[]; const collect=(nodes,depth)=>nodes.forEach((n)=>{ const hasChildren=Boolean(n.children&&n.children.length); const open=searching||expanded.has(n.id); rows.push({node:n,depth,hasChildren,open}); if(hasChildren&&open)collect(n.children,depth+1); }); collect(visibleTree,0);
+  const visibleIds=rows.map((r)=>r.node.id);
+  const allSelected=visibleIds.length>0&&visibleIds.every((id)=>selected.includes(id));
+  const toggle=(id)=>setExpanded((c)=>{const n=new Set(c);if(n.has(id))n.delete(id);else n.add(id);return n;});
+  const toggleRow=(id)=>setSelected((c)=>c.includes(id)?c.filter((x)=>x!==id):[...c,id]);
+  const allIds=platformCategoryIds(tree);
+  const findNode=(nodes,id)=>{for(const n of nodes){if(n.id===id)return n;if(n.children){const f=findNode(n.children,id);if(f)return f;}}return null;};
+  const parentName=(id)=>{const find=(nodes,pid)=>{for(const n of nodes){if(n.id===id)return pid?findNode(tree,pid)?.name:'一级分类';if(n.children){const r=find(n.children,n.id);if(r)return r;}}return '';};return find(tree,null)||'一级分类';};
+  const removeNodes=(nodes,ids)=>nodes.filter((n)=>!ids.includes(n.id)).map((n)=>({...n,children:n.children?removeNodes(n.children,ids):undefined}));
+  const requestDelete=(ids)=>{ for(const id of ids){ const n=findNode(tree,id); if(!n)continue; if(n.children&&n.children.length){notify(`「${n.name}」存在子分类，不可删除`);return;} if(n.productCount>0){notify(`「${n.name}」该分类下已存在商品，不可删除`);return;} } setConfirm({ids}); };
+  const openCreate=()=>setDialog({mode:'create',form:{id:'',parentId:'',name:'',code:'',image:'',sort:1,remark:''}});
+  const openEdit=(n)=>setDialog({mode:'edit',form:{id:n.id,parentId:n.level===2?(findParentId(tree,n.id)||''):'',name:n.name,code:n.code,image:n.art||'',sort:n.sort,remark:n.remark}});
+  const findParentId=(nodes,id,parent=null)=>{for(const n of nodes){if(n.id===id)return parent;if(n.children){const r=findParentId(n.children,id,n.id);if(r!==undefined&&r!==null)return r;}}return null;};
+  const saveDialog=()=>{ const f=dialog.form; if(!f.name.trim()){notify('请输入店铺分类名称');return;} if(!f.code.trim()){notify('请输入分类编码');return;} const now=merchantNow();
+    if(dialog.mode==='create'){ const node={id:`mc-${Date.now()}`,name:f.name.trim(),code:f.code.trim(),level:f.parentId?2:1,sort:Number(f.sort)||1,remark:f.remark.trim(),time:now,art:f.image||null,productCount:0}; if(f.parentId){ setTree((t)=>t.map((n)=>n.id===f.parentId?{...n,children:[...(n.children||[]),node]}:n)); } else { setTree((t)=>[...t,{...node,children:[]}]); } notify('店铺分类已新增'); }
+    else { const node=findNode(tree,f.id); const oldParentId=findParentId(tree,f.id)||''; const newParentId=f.parentId||'';
+      if(newParentId!==oldParentId){
+        if(newParentId&&node.children&&node.children.length){notify('存在子分类的一级分类不能调整为二级分类');return;}
+        if(!newParentId&&node.productCount>0){notify('已挂载商品的二级分类不能调整为一级分类');return;}
+        const target=newParentId?findNode(tree,newParentId):null;
+        if(target&&target.productCount>0){notify('目标分类已挂载商品，不能作为上级分类');return;}
+      }
+      const patch=(n)=>({...n,name:f.name.trim(),code:f.code.trim(),sort:Number(f.sort)||1,remark:f.remark.trim(),art:f.image||n.art,time:now,level:newParentId?2:1});
+      if(newParentId===oldParentId){ setTree((t)=>{ const update=(nodes)=>nodes.map((n)=>{ if(n.id===f.id)return patch(n); if(n.children)return {...n,children:update(n.children)}; return n; }); return update(t); }); }
+      else { setTree((t)=>{ const strip=(nodes)=>nodes.filter((n)=>n.id!==f.id).map((n)=>({...n,children:n.children?strip(n.children):undefined})); const insert=(nodes)=>nodes.map((n)=>{ if(n.id===newParentId)return {...n,children:[...(n.children||[]),patch(node)]}; if(n.children)return {...n,children:insert(n.children)}; return n; }); const moved=strip(t); return newParentId?insert(moved):[...moved,patch(node)]; }); }
+      notify('店铺分类已保存'); }
+    setDialog(null); };
+  const level1=tree;
+  return (
+    <section className="admin-page merchant-category-page" data-screen-label="商家后台-分类管理">
+      <FilterBar onReset={()=>{setDraftKeyword('');setKeyword('');setSelected([]);}} onSearch={()=>{setKeyword(draftKeyword.trim().toLowerCase());setSelected([]);}} actions={<>
+        <button className="business-danger" disabled={!selected.length} onClick={()=>requestDelete(selected)}>{selected.length?`批量删除 (${selected.length})`:'批量删除'}</button>
+        <button className="business-primary" onClick={openCreate}><AdminIcon name="plus" size={17}/>新增店铺分类</button>
+      </>}>
+        <label><span>店铺分类名称</span><input value={draftKeyword} onChange={(e)=>setDraftKeyword(e.target.value)} placeholder="请输入店铺分类名称或编码"/></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <div className="table-toolbar"><div><span className="shelf-mark"></span><b>店铺分类树</b><small className="ptc-count">共 {total} 个分类 · 一级 {level1.length} 个 · 最多两级，商品挂载二级分类</small></div><div className="ptc-tools"><button onClick={()=>setExpanded(new Set(allIds))}>展开全部</button><button onClick={()=>setExpanded(new Set())}>折叠全部</button></div></div>
+        <table data-align-table="t19" className="admin-table ptc-table"><thead><tr>
+          <th className="ptc-check"><input type="checkbox" checked={allSelected} onChange={()=>setSelected(allSelected?[]:visibleIds)}/></th>
+          <th className="ptc-name-head">店铺分类名称</th><th>分类图片</th><th>分类编码</th><th>层级</th><th>排序</th><th>备注</th><th>更新时间</th><th className="actions">操作</th>
+        </tr></thead><tbody>{rows.map(({node,depth,hasChildren,open})=><tr key={node.id}>
+          <td className="ptc-check"><div className="cb"><input type="checkbox" checked={selected.includes(node.id)} onChange={()=>toggleRow(node.id)}/></div></td>
+          <td className="ptc-name-cell"><div className="cb"><div className="ptc-cell" style={{paddingLeft:depth*18}}><button className={`ptc-caret${open?' open':''}${hasChildren?'':' leaf'}`} aria-label="展开或折叠" onClick={()=>hasChildren&&toggle(node.id)}></button><span className={`ptc-name${node.level===1?' is-root':''}`}>{node.name}</span>{hasChildren&&<em className="ptc-chip">{node.children.length}</em>}</div></div></td>
+          <td><div className="cb"><span className="ptc-thumb t{node.level}">{node.art?<ProductArt type={node.art}/>:node.name.slice(0,1)}</span></div></td>
+          <td><div className="cb"><CopyableText value={node.code} label="分类编码" notify={notify}/></div></td>
+          <td><div className="cb">{node.level===1?'一级':'二级'}</div></td>
+          <td><div className="cb">{node.sort}</div></td>
+          <td className="ptc-muted"><div className="cb">{node.remark||'—'}</div></td>
+          <td className="ptc-muted"><div className="cb">{node.time}</div></td>
+          <td className="actions ptc-actions"><div className="cb"><button className="table-link" onClick={()=>openEdit(node)}>编辑</button><button className="table-link danger" onClick={()=>requestDelete([node.id])}>删除</button></div></td>
+        </tr>)}</tbody></table>
+        {!rows.length&&<div className="admin-empty"><AdminIcon name="filter" size={28}/><b>没有匹配的店铺分类</b><span>调整分类名称或编码后重试</span></div>}
+      </div>
+      {dialog&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog" style={{width:'560px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">{dialog.mode==='edit'?'EDIT':'CREATE'}</span><h2>{dialog.mode==='edit'?'编辑店铺分类':'新增店铺分类'}</h2></div><button onClick={()=>setDialog(null)}>×</button></div>
+        <div className="module-form-grid">
+          <label className="dialog-field wide"><span>上级分类</span><select value={dialog.form.parentId} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,parentId:e.target.value}})}><option value="">不选择表示一级分类</option>{level1.filter((n)=>n.id!==dialog.form.id).map((n)=><option key={n.id} value={n.id}>{n.name}</option>)}</select><small className="mp-form-tip">店铺分类最多两级；商品只能挂载到二级分类。</small></label>
+          <label className="dialog-field"><span>分类名称</span><input maxLength={64} value={dialog.form.name} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,name:e.target.value}})} placeholder="请输入店铺分类名称"/></label>
+          <label className="dialog-field"><span>分类编码</span><input maxLength={64} value={dialog.form.code} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,code:e.target.value}})} placeholder="请输入分类编码"/></label>
+          <label className="dialog-field wide"><span>分类图片</span><button className="upload-placeholder" onClick={()=>{setDialog({...dialog,form:{...dialog.form,image:'headphone'}});notify('分类图片已上传');}}><AdminIcon name="image" size={17}/>{dialog.form.image?'更换图片':'上传文件'}</button></label>
+          <label className="dialog-field"><span>排序</span><input type="number" min="1" max="999" value={dialog.form.sort} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,sort:e.target.value}})}/></label>
+          <label className="dialog-field wide"><span>备注 <small>{dialog.form.remark.length}/255</small></span><textarea maxLength={255} rows={3} value={dialog.form.remark} onChange={(e)=>setDialog({...dialog,form:{...dialog.form,remark:e.target.value}})} placeholder="选填分类说明"/></label>
+        </div>
+        <div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={saveDialog}>保存</button></div>
+      </section></div>}
+      {confirm&&<div className="dialog-mask" onClick={()=>setConfirm(null)}><section className="admin-dialog mp-confirm-dialog" style={{width:'420px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">CONFIRM</span><h2>删除确认</h2></div><button onClick={()=>setConfirm(null)}>×</button></div>
+        <p className="mp-confirm-text">确定删除选中的 {confirm.ids.length} 个店铺商品分类吗？</p>
+        <div className="dialog-actions"><button onClick={()=>setConfirm(null)}>取消</button><button className="danger" onClick={()=>{setTree((t)=>removeNodes(t,confirm.ids));setSelected((s)=>s.filter((id)=>!confirm.ids.includes(id)));setConfirm(null);notify('分类已删除');}}>确定</button></div>
+      </section></div>}
+    </section>
+  );
+}
+
+function MerchantSpecs({ notify }) {
+  const [specs,setSpecs] = useState(MERCHANT_SPECS);
+  const [draft,setDraft] = useState('');
+  const [keyword,setKeyword] = useState('');
+  const [selected,setSelected] = useState([]);
+  const [specDialog,setSpecDialog] = useState(null);
+  const [optionsDialog,setOptionsDialog] = useState(null);
+  const [optionDialog,setOptionDialog] = useState(null);
+  const [confirm,setConfirm] = useState(null);
+  const filtered = specs.filter((s)=>!keyword||s.specName.toLowerCase().includes(keyword));
+  const visibleIds=filtered.map((s)=>s.id);
+  const allSelected=visibleIds.length>0&&visibleIds.every((id)=>selected.includes(id));
+  const toggleRow=(id)=>setSelected((c)=>c.includes(id)?c.filter((x)=>x!==id):[...c,id]);
+  const requestDeleteSpecs=(ids)=>{ for(const id of ids){ const s=specs.find((x)=>x.id===id); if(s&&s.referenced){notify(`规格「${s.specName}」已被商品引用，无法删除`);return;} } setConfirm({type:'spec',ids}); };
+  const saveSpec=()=>{ const name=specDialog.form.specName.trim(); if(!name){notify('请输入规格名称');return;} if(specs.some((s)=>s.specName===name&&s.id!==specDialog.form.id)){notify('同一个店铺下，规格定义名称不能重复');return;} const now=merchantNow();
+    if(specDialog.mode==='create'){ setSpecs((c)=>[...c,{id:`sp-${Date.now()}`,specName:name,createTime:now,updateTime:now,referenced:false,options:[]}]); notify('规格已新增'); }
+    else { setSpecs((c)=>c.map((s)=>s.id===specDialog.form.id?{...s,specName:name,updateTime:now}:s)); notify('规格已保存'); }
+    setSpecDialog(null); };
+  const openOptions=(spec)=>setOptionsDialog({specId:spec.id});
+  const currentSpec = optionsDialog?specs.find((s)=>s.id===optionsDialog.specId):null;
+  const saveOption=()=>{ const name=optionDialog.form.optName.trim(); if(!name){notify('请输入选项名称');return;} const spec=specs.find((s)=>s.id===optionDialog.specId); if(spec.options.some((o)=>o.optName===name&&o.id!==optionDialog.form.id)){notify('同一个规格下，选项名称不能重复');return;} const now=merchantNow();
+    setSpecs((c)=>c.map((s)=>{ if(s.id!==optionDialog.specId)return s; const options=optionDialog.mode==='create'?[...s.options,{id:`opt-${Date.now()}`,optName:name,createTime:now,updateTime:now,referenced:false}]:s.options.map((o)=>o.id===optionDialog.form.id?{...o,optName:name,updateTime:now}:o); return {...s,options,updateTime:now}; }));
+    notify(optionDialog.mode==='create'?'选项已新增':'选项已保存'); setOptionDialog(null); };
+  const requestDeleteOption=(opt)=>{ if(opt.referenced){notify(`选项「${opt.optName}」已被商品引用，请先解除关联`);return;} setConfirm({type:'option',specId:optionDialog.specId,id:opt.id,name:opt.optName}); };
+  const doConfirm=()=>{ const c=confirm; setConfirm(null);
+    if(c.type==='spec'){ setSpecs((list)=>list.filter((s)=>!c.ids.includes(s.id))); setSelected((s)=>s.filter((id)=>!c.ids.includes(id))); notify(`已删除 ${c.ids.length} 个规格`); }
+    else { setSpecs((list)=>list.map((s)=>s.id===c.specId?{...s,options:s.options.filter((o)=>o.id!==c.id)}:s)); notify('选项已删除'); } };
+  return (
+    <section className="admin-page merchant-spec-page" data-screen-label="商家后台-规格管理">
+      <FilterBar onReset={()=>{setDraft('');setKeyword('');setSelected([]);}} onSearch={()=>{setKeyword(draft.trim().toLowerCase());setSelected([]);}} actions={<>
+        <button className="business-primary" onClick={()=>setSpecDialog({mode:'create',form:{id:'',specName:''}})}><AdminIcon name="plus" size={17}/>新增规格</button>
+        <button className="business-danger" disabled={!selected.length} onClick={()=>requestDeleteSpecs(selected)}>{selected.length?`批量删除 (${selected.length})`:'批量删除'}</button>
+      </>}>
+        <label><span>规格名称</span><input value={draft} onChange={(e)=>setDraft(e.target.value)} placeholder="请输入规格名称"/></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <table data-align-table="t21" className="admin-table mp-spec-table"><thead><tr>
+          <th className="mp-check"><input type="checkbox" checked={allSelected} onChange={()=>setSelected(allSelected?[]:visibleIds)}/></th>
+          <th>规格名称</th><th>选项数</th><th>创建时间</th><th>更新时间</th><th className="actions">操作</th>
+        </tr></thead><tbody>{filtered.map((s)=><tr key={s.id}>
+          <td className="mp-check"><div className="cb"><input type="checkbox" checked={selected.includes(s.id)} onChange={()=>toggleRow(s.id)}/></div></td>
+          <td><div className="cb"><CopyableText value={s.specName} label="规格名称" notify={notify}/></div></td>
+          <td><div className="cb">{s.options.length}</div></td>
+          <td className="mp-time"><div className="cb">{s.createTime}</div></td>
+          <td className="mp-time"><div className="cb">{s.updateTime}</div></td>
+          <td className="actions"><div className="cb"><button className="table-link" onClick={()=>openOptions(s)}>规格选项</button><button className="table-link" onClick={()=>setSpecDialog({mode:'edit',form:{id:s.id,specName:s.specName}})}>编辑</button><button className="table-link danger" onClick={()=>requestDeleteSpecs([s.id])}>删除</button></div></td>
+        </tr>)}</tbody></table>
+        {!filtered.length&&<div className="admin-empty"><AdminIcon name="filter" size={28}/><b>没有匹配的规格</b><span>调整规格名称后重试</span></div>}
+        <AdminPagination count={filtered.length}/>
+      </div>
+      {specDialog&&<div className="dialog-mask" onClick={()=>setSpecDialog(null)}><section className="admin-dialog" style={{width:'500px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">{specDialog.mode==='edit'?'EDIT':'CREATE'}</span><h2>{specDialog.mode==='edit'?'编辑规格':'新增规格'}</h2></div><button onClick={()=>setSpecDialog(null)}>×</button></div>
+        <div className="module-form-grid"><label className="dialog-field wide"><span>规格名称</span><input maxLength={64} value={specDialog.form.specName} onChange={(e)=>setSpecDialog({...specDialog,form:{...specDialog.form,specName:e.target.value}})} placeholder="例如颜色、尺寸"/></label></div>
+        <div className="dialog-actions"><button onClick={()=>setSpecDialog(null)}>取消</button><button className="primary" onClick={saveSpec}>保存</button></div>
+      </section></div>}
+      {optionsDialog&&currentSpec&&<div className="dialog-mask" onClick={()=>setOptionsDialog(null)}><section className="admin-dialog mp-options-dialog" style={{width:'720px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">OPTIONS</span><h2>{currentSpec.specName} · 规格选项</h2></div><button onClick={()=>setOptionsDialog(null)}>×</button></div>
+        <div className="mp-options-action"><button className="business-primary" onClick={()=>setOptionDialog({mode:'create',specId:currentSpec.id,form:{id:'',optName:''}})}><AdminIcon name="plus" size={17}/>新增选项</button></div>
+        <table data-align-table="t22" className="admin-table mp-opt-table"><thead><tr><th>选项名称</th><th>创建时间</th><th>更新时间</th><th className="actions">操作</th></tr></thead><tbody>{currentSpec.options.map((o)=><tr key={o.id}>
+          <td><div className="cb">{o.optName}</div></td><td className="mp-time"><div className="cb">{o.createTime}</div></td><td className="mp-time"><div className="cb">{o.updateTime}</div></td>
+          <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setOptionDialog({mode:'edit',specId:currentSpec.id,form:{id:o.id,optName:o.optName}})}>编辑</button><button className="table-link danger" onClick={()=>requestDeleteOption(o)}>删除</button></div></td>
+        </tr>)}</tbody></table>
+        {!currentSpec.options.length&&<div className="admin-empty"><AdminIcon name="filter" size={28}/><b>暂无规格选项</b><span>点击「新增选项」添加可选值</span></div>}
+        <div className="dialog-actions"><button className="primary" onClick={()=>setOptionsDialog(null)}>完成</button></div>
+      </section></div>}
+      {optionDialog&&<div className="dialog-mask mp-nested-mask" onClick={()=>setOptionDialog(null)}><section className="admin-dialog" style={{width:'500px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">{optionDialog.mode==='edit'?'EDIT':'CREATE'}</span><h2>{optionDialog.mode==='edit'?'编辑规格选项':'新增规格选项'}</h2></div><button onClick={()=>setOptionDialog(null)}>×</button></div>
+        <div className="module-form-grid"><label className="dialog-field wide"><span>选项名称</span><input maxLength={64} value={optionDialog.form.optName} onChange={(e)=>setOptionDialog({...optionDialog,form:{...optionDialog.form,optName:e.target.value}})} placeholder="请输入选项名称"/></label></div>
+        <div className="dialog-actions"><button onClick={()=>setOptionDialog(null)}>取消</button><button className="primary" onClick={saveOption}>保存</button></div>
+      </section></div>}
+      {confirm&&<div className="dialog-mask mp-nested-mask" onClick={()=>setConfirm(null)}><section className="admin-dialog mp-confirm-dialog" style={{width:'420px'}} onClick={(e)=>e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">CONFIRM</span><h2>删除确认</h2></div><button onClick={()=>setConfirm(null)}>×</button></div>
+        <p className="mp-confirm-text">{confirm.type==='spec'?`确定删除选中的 ${confirm.ids.length} 个规格吗？`:`确定删除规格选项“${confirm.name}”吗？`}</p>
+        <div className="dialog-actions"><button onClick={()=>setConfirm(null)}>取消</button><button className="danger" onClick={doConfirm}>确定</button></div>
+      </section></div>}
     </section>
   );
 }
@@ -6466,32 +7286,280 @@ function AdminSettlementPage({ surface, route, navigate, notify }) {
   return <section className="admin-page settlement-admin-page" data-screen-label={`${platform?'平台':'商家'}结算管理-${active}`}><div className="module-tabs">{tabs.map((tab)=><button className={active===tab?'active':''} key={tab} onClick={()=>changeTab(tab)}>{tab}</button>)}</div>{platform?(active==='结算台账'?renderLedger():active==='账户审核'?renderAccounts():renderChannels()):(active==='结算记录'?renderLedger():renderMerchantForm(active==='独立App支付'))}{dialog?.type==='settle'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">OFFLINE SETTLEMENT</span><h2>确认线下打款</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-summary"><span>本次结算 {selected.length} 条记录</span><b>净额 ¥284.06</b></div><div className="settlement-auto-include"><AdminIcon name="warning" size={14}/><span>已自动纳入 1 条到期退款 / 冲减记录，最终净额以系统预览为准。</span></div><div className="description-grid"><div><span>收款方式</span><b>银行卡</b></div><div><span>收款名称</span><b>演示生活（杭州）有限公司</b></div><div className="wide"><span>收款账号</span><b>6222 **** **** 8862</b></div><div className="wide"><span>开户银行</span><b>招商银行杭州分行</b></div></div><label className="dialog-field"><span>转账流水号</span><input placeholder="请输入银行或第三方转账流水号"/></label><label className="dialog-field"><span>打款凭证</span><button className="upload-placeholder"><AdminIcon name="image" size={18}/>上传图片</button></label><label className="dialog-field"><span>备注 <small>选填</small></span><textarea placeholder="补充本次结算说明"></textarea></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('结算已确认');}}>确认已打款</button></div></section></div>}{dialog?.type==='audit'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">ACCOUNT AUDIT</span><h2>结算账户审核</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="description-grid">{[['店铺ID',dialog.row.shopId],['账户类型',dialog.row.type],['收款名称',dialog.row.name],['收款账号',dialog.row.no],['开户银行',dialog.row.bank]].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div><label className="dialog-field"><span>审核备注 <small>拒绝时必填</small></span><textarea placeholder="填写审核说明或拒绝原因"/></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>关闭</button><button className="danger" onClick={()=>{setDialog(null);notify('账户已拒绝');}}>拒绝</button><button className="primary" onClick={()=>{setDialog(null);notify('账户审核通过');}}>通过</button></div></section></div>}{dialog?.type==='channel'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog channel-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">PAYMENT CHANNEL</span><h2>{dialog.editing?'编辑支付通道':'新增支付通道'}</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-form-grid"><label><span>通道名称</span><input placeholder="请输入通道名称"/></label><label><span>收款模式</span><select defaultValue={dialog.mode}><option>平台普通商户直收</option><option>服务商代子商户收款</option><option>独立店铺普通商户直收</option></select></label><label><span>适用店铺</span><select defaultValue={dialog.mode==='子商户路由'?'演示数码生活馆':'平台主通道'}><option>平台主通道</option><option>演示生活店A</option><option>演示数码生活馆</option></select></label><label><span>App 目标</span><input defaultValue={dialog.mode==='独立店铺普通商户直收'?'shan-ye-app':'platform'}/></label>{dialog.mode==='子商户路由'&&<label><span>服务商主通道</span><select><option>服务商代收主通道</option></select></label>}<label><span>启用通道</span><select><option>启用</option><option>停用</option></select></label></div>{dialog.mode==='子商户路由'&&<><div className="settlement-form-section-title">子商户配置</div><div className="settlement-form-grid"><label><span>子商户号</span><input placeholder="请输入子商户号"/></label><label><span>子商户应用 AppID <small>选填</small></span><input placeholder="留空使用服务商 AppID"/></label></div></>}<div className="settlement-form-section-title">微信支付凭据</div><div className="settlement-form-grid"><label><span>应用 AppID</span><input placeholder="请输入应用 AppID"/></label><label><span>应用 AppSecret</span><input type="password" placeholder="敏感信息不回显"/></label><label><span>商户号</span><input placeholder="请输入商户号"/></label><label><span>商户 API 证书序列号</span><input placeholder="请输入证书序列号"/></label><label><span>微信支付公钥 ID</span><input placeholder="请输入公钥 ID"/></label><label><span>APIv3 密钥</span><input type="password" placeholder="敏感信息不回显"/></label></div><label className="dialog-field wide"><span>商户 API 私钥</span><textarea placeholder="请输入商户 API 私钥"/></label><label className="dialog-field wide"><span>微信支付公钥</span><textarea placeholder="请输入微信支付公钥"/></label><div className="settlement-form-grid"><label><span>支付回调地址</span><input placeholder="https://"/></label><label><span>退款回调地址</span><input placeholder="https://"/></label></div><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('支付通道已保存');}}>保存</button></div></section></div>}</section>;
 }
 
-function AdminServicePage({ notify }) {
-  const conversations=[
-    {id:'cs-1',name:'周予安',preview:'请问订单今天可以发货吗？',time:'10:24'},
-    {id:'cs-2',name:'林可',preview:'收到商品了，谢谢。',time:'昨天'},
-    {id:'cs-3',name:'陈一禾',preview:'想咨询一下长续航版本。',time:'10/30'}
+const SERVICE_SHOP_NAME = '演示生活店A';
+const SERVICE_PAGE_SIZE = 10;
+const SERVICE_ATTACHMENTS = [
+  { kind:'image', label:'图片', name:'商品细节.png', meta:'860 KB', icon:'image', art:'serum' },
+  { kind:'video', label:'视频', name:'开箱视频.mp4', meta:'18.6 MB', icon:'video' },
+  { kind:'file', label:'文件', name:'商品说明.pdf', meta:'1.2 MB', icon:'file' }
+];
+const SERVICE_CONVERSATIONS = [
+  { id:'8801', memberId:'211094', name:'周予安', preview:'可以，订单完成后在售后入口申请电子发票。', time:'10:29', createTime:'2026-11-18 09:12' },
+  { id:'8802', memberId:'211095', name:'林可', preview:'收到商品了，谢谢。', time:'昨天', createTime:'2026-11-17 15:02' },
+  { id:'8803', memberId:'211096', name:'陈一禾', preview:'想咨询一下长续航版本。', time:'10/30', createTime:'2026-10-30 09:36' },
+  { id:'8804', memberId:'211097', name:'苏念', preview:'外包装压到了，可以补发吗？', time:'10/29', createTime:'2026-10-29 14:11' },
+  { id:'8805', memberId:'211098', name:'顾青', preview:'可以开具电子发票吗？', time:'10/28', createTime:'2026-10-28 11:25' },
+  { id:'8806', memberId:'211099', name:'沈知夏', preview:'麻烦帮忙催一下物流。', time:'10/27', createTime:'2026-10-27 16:48' },
+  { id:'8807', memberId:'211100', name:'陆川', preview:'可以修改收货地址吗？', time:'10/26', createTime:'2026-10-26 10:05' },
+  { id:'8808', memberId:'211101', name:'许澄', preview:'精华液适合敏感肌吗？', time:'10/25', createTime:'2026-10-25 19:30' },
+  { id:'8809', memberId:'211102', name:'唐果', preview:'店铺还有满减活动吗？', time:'10/24', createTime:'2026-10-24 13:14' },
+  { id:'8810', memberId:'211103', name:'韩以宁', preview:'下单后多久发货？', time:'10/23', createTime:'2026-10-23 08:52' },
+  { id:'8811', memberId:'211104', name:'江屿', preview:'想申请退款，怎么操作？', time:'10/22', createTime:'2026-10-22 17:06' },
+  { id:'8812', memberId:'211105', name:'温言', preview:'咖啡还有库存吗？', time:'10/21', createTime:'2026-10-21 12:40' }
+];
+const SERVICE_THREADS = {
+  '8801': [
+    { id:'8801-1', side:'them', type:'text', content:'您好，请问订单今天可以发货吗？', time:'10:16' },
+    { id:'8801-2', side:'me', type:'text', content:'可以，预计下午四点前交给快递。', time:'10:18' },
+    { id:'8801-3', side:'them', type:'image', content:'商品图片', art:'headphone', time:'10:19' },
+    { id:'8801-4', side:'me', type:'file', content:'售后说明.pdf', meta:'1.2 MB', time:'10:21' },
+    { id:'8801-5', side:'them', type:'text', content:'这个包装我看有点压到了。', time:'10:22' },
+    { id:'8801-6', side:'me', type:'text', content:'抱歉，我们会反馈给仓储，外包装会加固。', time:'10:23' },
+    { id:'8801-7', side:'them', type:'video', content:'开箱视频.mp4', meta:'18.6 MB', time:'10:24' },
+    { id:'8801-8', side:'me', type:'file', content:'发货单.pdf', meta:'307.2 KB', time:'10:25' },
+    { id:'8801-9', side:'them', type:'text', content:'好的，麻烦尽快发货。', time:'10:26' },
+    { id:'8801-10', side:'me', type:'text', content:'已经安排，发货后会同步物流单号。', time:'10:27' },
+    { id:'8801-11', side:'them', type:'text', content:'另外想问下可以开发票吗？', time:'10:28' },
+    { id:'8801-12', side:'me', type:'text', content:'可以，订单完成后在售后入口申请电子发票。', time:'10:29' }
+  ],
+  '8802': [
+    { id:'8802-1', side:'me', type:'text', content:'包裹已签收，使用中有问题随时联系我们。', time:'昨天 15:18' },
+    { id:'8802-2', side:'them', type:'text', content:'收到商品了，谢谢。', time:'昨天 15:20' }
+  ],
+  '8803': [
+    { id:'8803-1', side:'me', type:'text', content:'您好，长续航版比标准版多约 12 小时续航。', time:'09:40' },
+    { id:'8803-2', side:'them', type:'text', content:'想咨询一下长续航版本。', time:'09:41' }
+  ]
+};
+function serviceInitialThread(conversation) {
+  return SERVICE_THREADS[conversation.id] || [
+    { id:`${conversation.id}-1`, side:'me', type:'text', content:'您好，有什么可以帮您？', time:conversation.time },
+    { id:`${conversation.id}-2`, side:'them', type:'text', content:conversation.preview, time:conversation.time }
   ];
-  const [active,setActive] = useState(conversations[0]);
-  const [text,setText] = useState('');
-  const [attachmentOpen,setAttachmentOpen] = useState(false);
-  const [messages,setMessages] = useState([
-    {side:'them',type:'text',content:'您好，请问订单今天可以发货吗？',time:'10:16'},
-    {side:'me',type:'text',content:'可以，预计下午四点前交给快递。',time:'10:18'},
-    {side:'them',type:'image',content:'商品图片',time:'10:19'},
-    {side:'me',type:'file',content:'售后说明.pdf',meta:'1.2 MB',time:'10:21'}
-  ]);
-  const send=()=>{if(!text.trim())return;setMessages([...messages,{side:'me',type:'text',content:text.trim(),time:'刚刚'}]);setText('');notify('消息已发送');};
-  const sendAttachment=(type)=>{setMessages([...messages,{side:'me',type,content:type==='image'?'客服图片':type==='video'?'商品演示视频.mp4':'商品说明.pdf',meta:type==='video'?'18.6 MB':'1.2 MB',time:'刚刚'}]);setAttachmentOpen(false);notify(`${type==='image'?'图片':type==='video'?'视频':'文件'}已发送`);};
-  return <section className="admin-page service-admin-page" data-screen-label="商家客服消息"><div className="service-console"><aside><label><AdminIcon name="search" size={16}/><input placeholder="搜索用户昵称或消息内容"/></label>{conversations.map((item)=><button key={item.id} className={active.id===item.id?'active':''} onClick={()=>setActive(item)}><Avatar name={item.name}/><span><b>{item.name}</b><small>{item.preview}</small></span><time>{item.time}</time></button>)}</aside><main><header><Avatar name={active.name}/><div><b>{active.name}</b><span>会员 ID 211094 · 订单咨询</span></div><StatusTicket tone="success">会话中</StatusTicket><button onClick={()=>notify('会话已标记完成')}>结束会话</button></header><div className="service-chat">{messages.map((message,index)=><article className={`service-message ${message.side}`} key={index}><Avatar name={message.side==='me'?'野':active.name} size={32}/><span><small>{message.side==='me'?'演示生活店A':active.name} · {message.time}</small><div className={`service-bubble type-${message.type}`}>{message.type==='image'?<ProductArt type="serum"/>:message.type==='video'?<><span className="service-file-icon"><AdminIcon name="video" size={18}/></span><span><b>{message.content}</b><small>{message.meta}</small></span></>:message.type==='file'?<><span className="service-file-icon"><AdminIcon name="file" size={18}/></span><span><b>{message.content}</b><small>{message.meta}</small></span></>:message.content}</div></span></article>)}</div><footer className="service-input-bar"><div className="service-attachment-wrap"><button className="service-attachment-button" onClick={()=>setAttachmentOpen(!attachmentOpen)}><AdminIcon name="plus" size={18}/></button>{attachmentOpen&&<div className="service-attachment-menu"><button onClick={()=>sendAttachment('image')}><AdminIcon name="image" size={17}/>图片</button><button onClick={()=>sendAttachment('video')}><AdminIcon name="video" size={17}/>视频</button><button onClick={()=>sendAttachment('file')}><AdminIcon name="file" size={17}/>文件</button></div>}</div><input value={text} onChange={(e)=>setText(e.target.value)} onKeyDown={(e)=>e.key==='Enter'&&send()} placeholder="输入回复内容"/><button className="service-send-button" onClick={send}>发送</button></footer></main></div></section>;
 }
+function AdminServicePage({ notify }) {
+  const [conversations,setConversations] = useState(SERVICE_CONVERSATIONS);
+  const [threads,setThreads] = useState(()=>Object.fromEntries(SERVICE_CONVERSATIONS.map((item)=>[item.id, serviceInitialThread(item)])));
+  const [activeId,setActiveId] = useState(SERVICE_CONVERSATIONS[0].id);
+  const [keyword,setKeyword] = useState('');
+  const [visibleCount,setVisibleCount] = useState(SERVICE_PAGE_SIZE);
+  const [loadingMore,setLoadingMore] = useState(false);
+  const [text,setText] = useState('');
+  const [pending,setPending] = useState(null);
+  const [attachmentOpen,setAttachmentOpen] = useState(false);
+  const [loadingOlder,setLoadingOlder] = useState(false);
+  const [visibleStart,setVisibleStart] = useState(()=>Math.max(0, SERVICE_THREADS[SERVICE_CONVERSATIONS[0].id].length - 6));
+  const chatRef = useRef(null);
+  const conversationListRef = useRef(null);
+  const loadingOlderRef = useRef(false);
+  const loadingMoreRef = useRef(false);
+  const loadMoreTimerRef = useRef(null);
+  const active = conversations.find((item)=>item.id===activeId) || conversations[0];
+  const activeThread = threads[active.id] || [];
+  const activeMessages = activeThread.slice(visibleStart);
+  const hasOlder = visibleStart > 0;
+  const filtered = conversations.filter((item)=>!keyword.trim() || item.name.includes(keyword.trim()) || item.preview.includes(keyword.trim()));
+  const visibleConversations = filtered.slice(0, visibleCount);
+  const hasMoreConversations = visibleCount < filtered.length;
 
+  const scrollToBottom = () => {
+    window.requestAnimationFrame(()=>{
+      const el = chatRef.current;
+      if (el) el.scrollTop = el.scrollHeight;
+    });
+  };
+
+  useEffect(()=>{ scrollToBottom(); },[activeId]);
+
+  useEffect(()=>{
+    const handler = (event)=>{
+      const content = String(event?.detail?.content || '').trim() || '收到，我先帮您确认一下。';
+      const message = { id:`sim-${Date.now()}`, side:'them', type:'text', content, time:'刚刚' };
+      setThreads((current)=>({ ...current, [activeId]: [...(current[activeId] || []), message] }));
+      setConversations((current)=>{
+        const index = current.findIndex((item)=>item.id===activeId);
+        if (index < 0) return current;
+        const updated = { ...current[index], preview:content, time:'刚刚' };
+        return [updated, ...current.slice(0,index), ...current.slice(index+1)];
+      });
+      notify('收到买家新消息');
+      window.setTimeout(scrollToBottom, 30);
+    };
+    window.addEventListener('ym-service-incoming', handler);
+    return ()=>window.removeEventListener('ym-service-incoming', handler);
+  },[activeId]);
+
+  const selectConversation = (conversation)=>{
+    const thread = threads[conversation.id] || [];
+    setActiveId(conversation.id);
+    setVisibleStart(Math.max(0, thread.length - 6));
+    setText('');
+    setPending(null);
+    setAttachmentOpen(false);
+    window.setTimeout(scrollToBottom, 30);
+  };
+
+  const send = ()=>{
+    if (!text.trim() && !pending) return;
+    const message = pending
+      ? { id:`m-${Date.now()}`, side:'me', type:pending.kind, content:pending.name, meta:pending.meta, art:pending.art, time:'刚刚' }
+      : { id:`m-${Date.now()}`, side:'me', type:'text', content:text.trim(), time:'刚刚' };
+    setThreads((current)=>({ ...current, [active.id]: [...(current[active.id] || []), message] }));
+    setConversations((current)=>{
+      const index = current.findIndex((item)=>item.id===active.id);
+      if (index < 0) return current;
+      const updated = { ...current[index], preview:pending ? `[${pending.label}]` : message.content, time:'刚刚' };
+      return [updated, ...current.slice(0,index), ...current.slice(index+1)];
+    });
+    if (pending) {
+      notify(`${pending.label}已发送`);
+      setPending(null);
+    } else {
+      notify('消息已发送');
+      setText('');
+    }
+    setAttachmentOpen(false);
+    window.setTimeout(scrollToBottom, 30);
+  };
+
+  const chooseAttachment = (attachment)=>{
+    setPending(attachment);
+    setText('');
+    setAttachmentOpen(false);
+  };
+
+  const handleChatScroll = (event)=>{
+    if (event.target.scrollTop > 4 || !hasOlder || loadingOlderRef.current) return;
+    const el = event.target;
+    const previousHeight = el.scrollHeight;
+    loadingOlderRef.current = true;
+    setLoadingOlder(true);
+    window.setTimeout(()=>{
+      setVisibleStart((start)=>Math.max(0, start - 4));
+      loadingOlderRef.current = false;
+      setLoadingOlder(false);
+      window.setTimeout(()=>{ el.scrollTop = el.scrollHeight - previousHeight; }, 0);
+    }, 320);
+  };
+
+  const loadMoreConversations = ()=>{
+    if (loadingMoreRef.current || visibleCount >= filtered.length) return;
+    loadingMoreRef.current = true;
+    setLoadingMore(true);
+    loadMoreTimerRef.current = window.setTimeout(()=>{
+      setVisibleCount((count)=>Math.min(count + SERVICE_PAGE_SIZE, filtered.length));
+      loadingMoreRef.current = false;
+      setLoadingMore(false);
+      loadMoreTimerRef.current = null;
+    }, 260);
+  };
+
+  const handleConversationListScroll = (event)=>{
+    const el = event.target;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight > 48) return;
+    loadMoreConversations();
+  };
+
+  const resetConversationWindow = ()=>{
+    if (loadMoreTimerRef.current) {
+      window.clearTimeout(loadMoreTimerRef.current);
+      loadMoreTimerRef.current = null;
+    }
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
+    setVisibleCount(SERVICE_PAGE_SIZE);
+    if (conversationListRef.current) conversationListRef.current.scrollTop = 0;
+  };
+
+  useEffect(()=>{
+    const timer = window.setTimeout(()=>{
+      const el = conversationListRef.current;
+      if (!el || el.scrollHeight > el.clientHeight + 1) return;
+      loadMoreConversations();
+    }, 60);
+    return ()=>window.clearTimeout(timer);
+  }, [visibleCount, keyword, loadingMore]);
+
+  useEffect(()=>()=>{
+    if (loadMoreTimerRef.current) window.clearTimeout(loadMoreTimerRef.current);
+  }, []);
+
+  return <section className="admin-page service-admin-page merchant-service-page" data-screen-label="商家客服消息">
+    <div className="service-console merchant-service-console">
+      <aside className="service-conversation-pane">
+        <label className="service-search">
+          <AdminIcon name="search" size={16}/>
+          <input value={keyword} onChange={(event)=>{ setKeyword(event.target.value); resetConversationWindow(); }} placeholder="搜索用户昵称或消息内容"/>
+          {!!keyword && <button type="button" className="service-search-clear" aria-label="清空搜索" onClick={()=>{ setKeyword(''); resetConversationWindow(); }}>×</button>}
+        </label>
+        <div className="service-conversation-list" ref={conversationListRef} onScroll={handleConversationListScroll}>
+          {visibleConversations.map((item)=><button type="button" key={item.id} className={item.id===active.id?'active':''} onClick={()=>selectConversation(item)}>
+            <Avatar name={item.name}/>
+            <span><b>{item.name}</b><small>{item.preview}</small></span>
+            <time>{item.time}</time>
+          </button>)}
+          {!visibleConversations.length && <div className="service-conversation-empty"><b>没有匹配的会话</b><span>换个昵称或消息关键词试试</span></div>}
+        </div>
+        <div className="service-conversation-footer">
+          <span>共 {filtered.length} 个会话</span>
+          <b>{loadingMore ? '加载中…' : hasMoreConversations ? '滚动加载更多' : '已全部加载'}</b>
+        </div>
+      </aside>
+      <main>
+        <header>
+          <Avatar name={active.name}/>
+          <div><b>{active.name}</b><span>会员 ID {active.memberId} · {SERVICE_SHOP_NAME}</span></div>
+          <span className="service-conversation-ref">会话 ID <CopyableText value={active.id} label="会话ID" notify={notify}/></span>
+        </header>
+        <div className="service-chat" ref={chatRef} onScroll={handleChatScroll}>
+          {hasOlder && !loadingOlder && <div className="service-chat-history-hint">向上滚动加载更早消息</div>}
+          {loadingOlder && <div className="service-chat-loading">加载更早消息…</div>}
+          {!hasOlder && !!activeMessages.length && <div className="service-chat-history-boundary">没有更早消息</div>}
+          {activeMessages.map((message)=><article className={`service-message ${message.side}`} key={message.id}>
+            <Avatar name={message.side==='me' ? SERVICE_SHOP_NAME : active.name} size={32}/>
+            <span>
+              <small>{message.side==='me' ? SERVICE_SHOP_NAME : active.name} · {message.time}</small>
+              <div className={`service-bubble type-${message.type}`}>
+                {message.type==='image'
+                  ? <ProductArt type={message.art || 'serum'}/>
+                  : message.type==='video' || message.type==='file'
+                    ? <><span className="service-file-icon"><AdminIcon name={message.type==='video' ? 'video' : 'file'} size={18}/></span><span><b>{message.content}</b><small>{message.meta}</small></span></>
+                    : message.content}
+              </div>
+            </span>
+          </article>)}
+          {!activeMessages.length && <div className="service-chat-empty"><b>还没有消息</b><span>在下方输入内容，向买家发送第一条回复</span></div>}
+        </div>
+        <footer className="service-input-bar">
+          <div className="service-attachment-wrap">
+            <button type="button" className="service-attachment-button" aria-label="选择附件" disabled={!!pending} onClick={()=>setAttachmentOpen(!attachmentOpen)}><AdminIcon name="plus" size={18}/></button>
+            {attachmentOpen && <div className="service-attachment-menu">
+              {SERVICE_ATTACHMENTS.map((item)=><button type="button" key={item.kind} onClick={()=>chooseAttachment(item)}><AdminIcon name={item.icon} size={17}/>{item.label}</button>)}
+            </div>}
+          </div>
+          <div className="service-input-stack">
+            {pending && <div className="service-attachment-preview">
+              <span className={`service-attachment-art${pending.kind==='image'?' is-image':''}`}>{pending.kind==='image' ? <ProductArt type={pending.art}/> : <AdminIcon name={pending.icon} size={17}/>}</span>
+              <span><b>{pending.name}</b><small>{pending.meta}</small></span>
+              <button type="button" aria-label="移除附件" onClick={()=>setPending(null)}>×</button>
+            </div>}
+            <div className="service-input-line">
+              <input value={pending ? '' : text} disabled={!!pending} maxLength={255} onChange={(event)=>setText(event.target.value)} onKeyDown={(event)=>event.key==='Enter'&&send()} placeholder={pending ? '附件待发送' : '输入回复内容'}/>
+              <small>{text.length}/255</small>
+            </div>
+          </div>
+          <button type="button" className="service-send-button" onClick={send}>发送</button>
+        </footer>
+      </main>
+    </div>
+  </section>;
+}
 function adminRouteTitle(surface, route) {
   const page = routePath(route).split('/')[1] || 'overview';
   const names = {
     overview:'经营概览', merchants:'商家管理', shops:'店铺管理', members:'会员管理', reviews:'评价管理', points:'积分管理',
     'points-mall':'积分商城', seckill:'秒杀管理', groupbuy:'拼团管理', content:'首页运营', feedback:'意见反馈',
-    products:'SPU 管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'商品分类', specs:'规格管理', banner:'轮播图',
+    products:'商品管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'分类管理', specs:'规格管理', banner:'轮播图',
     orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理'
   };
   return routeParam(route,'tab') || names[page] || '商城管理';
@@ -6500,7 +7568,6 @@ function adminRouteTitle(surface, route) {
 function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   const page = routePath(route).split('/')[1] || 'overview';
   const [members, setMembers] = useState(MOCKS.members);
-  const [orders, setOrders] = useState(MOCKS.orders);
   const [sidebarCollapsed,setSidebarCollapsed] = useState(false);
   const [pageTabs,setPageTabs] = useState([{route:`${surface}/overview`,title:'经营概览'}]);
   useEffect(()=>setPageTabs([{route:`${surface}/overview`,title:'经营概览'}]),[surface]);
@@ -6530,8 +7597,12 @@ function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   else if (surface === 'platform' && page === 'seckill') content = <AdminSeckillPage route={route} navigate={navigate} notify={notify}/>;
   else if (surface === 'platform' && page === 'groupbuy') content = <AdminGroupBuyPage route={route} navigate={navigate} notify={notify}/>;
   else if (surface === 'platform' && page === 'feedback') content = <AdminFeedback notify={notify}/>;
-  else if (surface === 'merchant' && page === 'orders') content = <AdminOrders orders={orders} setOrders={setOrders} notify={notify}/>;
-  else if (surface === 'merchant' && page === 'products') content = <MerchantProducts notify={notify}/>;
+  else if (surface === 'merchant' && page === 'orders') content = <MerchantOrders notify={notify} navigate={navigate} route={route}/>;
+  else if (surface === 'merchant' && page === 'reviews') content = <MerchantReviews notify={notify} route={route}/>;
+  else if (surface === 'merchant' && page === 'products') content = <MerchantProducts notify={notify} navigate={navigate}/>;
+  else if (surface === 'merchant' && page === 'sku') content = <MerchantSku notify={notify} navigate={navigate} route={route}/>;
+  else if (surface === 'merchant' && page === 'categories') content = <MerchantCategories notify={notify}/>;
+  else if (surface === 'merchant' && page === 'specs') content = <MerchantSpecs notify={notify}/>;
   else if (surface === 'merchant' && page === 'service') content = <AdminServicePage notify={notify}/>;
   else if (surface === 'merchant' && page === 'settings') content = <MerchantSettingsPage notify={notify}/>;
   else if (page === 'settlement') content = <AdminSettlementPage surface={surface} route={route} navigate={navigate} notify={notify}/>;

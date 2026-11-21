@@ -3,6 +3,7 @@ package com.yeshimin.yeahboot.data.domain.dto;
 import com.yeshimin.yeahboot.common.common.validation.EnumValue;
 import com.yeshimin.yeahboot.common.domain.base.BaseQueryDto;
 import com.yeshimin.yeahboot.data.common.enums.ReviewRatingTypeEnum;
+import com.yeshimin.yeahboot.data.common.enums.ReviewReplyStateEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -15,6 +16,11 @@ import java.time.LocalDateTime;
 @Data
 @EqualsAndHashCode(callSuper = true)
 public class ReviewQueryDto extends BaseQueryDto {
+
+    /**
+     * 关键词：商品名称、订单编号、评价用户昵称
+     */
+    private String keyword;
 
     /**
      * 商品SPU ID
@@ -51,6 +57,12 @@ public class ReviewQueryDto extends BaseQueryDto {
      * 是否已回复
      */
     private Boolean isReplied;
+
+    /**
+     * 回复状态：pending待商家回复（无回复或最后一条为买家回复）、done待买家回复（最后一条为商家回复）
+     */
+    @EnumValue(enumClass = ReviewReplyStateEnum.class, message = "回复状态不正确")
+    private String replyState;
 
     /**
      * 评价开始时间

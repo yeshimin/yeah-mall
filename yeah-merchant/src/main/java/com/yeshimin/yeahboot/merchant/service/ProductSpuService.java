@@ -3,15 +3,11 @@ package com.yeshimin.yeahboot.merchant.service;
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.util.StrUtil;
-import com.alibaba.fastjson2.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.yeshimin.yeahboot.common.common.config.mybatis.QueryHelper;
 import com.yeshimin.yeahboot.common.common.consts.FulltextTableConsts;
-import com.yeshimin.yeahboot.common.common.enums.ErrorCodeEnum;
-import com.yeshimin.yeahboot.common.common.enums.StorageTypeEnum;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
-import com.yeshimin.yeahboot.common.common.utils.YsmUtils;
 import com.yeshimin.yeahboot.data.domain.entity.*;
 import com.yeshimin.yeahboot.data.domain.vo.ProductSpecOptVo;
 import com.yeshimin.yeahboot.data.domain.vo.ProductSpecVo;
@@ -20,14 +16,11 @@ import com.yeshimin.yeahboot.merchant.domain.dto.*;
 import com.yeshimin.yeahboot.merchant.domain.vo.ProductSpuDetailVo;
 import com.yeshimin.yeahboot.merchant.domain.vo.ProductSpuVo;
 import com.yeshimin.yeahboot.storage.StorageManager;
-import com.yeshimin.yeahboot.storage.common.properties.StorageProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
-import javax.annotation.PostConstruct;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -51,17 +44,7 @@ public class ProductSpuService {
     private final ProductSpuDetailImageRepo productSpuDetailImageRepo;
     private final ProductSpuImageRepo productSpuImageRepo;
 
-    private final StorageProperties storageProperties;
     private final StorageManager storageManager;
-
-    private String bucket;
-    private String path;
-
-    @PostConstruct
-    public void init() {
-        this.bucket = storageProperties.getBiz().getProduct().getBucket();
-        this.path = storageProperties.getBiz().getProduct().getPath();
-    }
 
     @Transactional(rollbackFor = Exception.class)
     public ProductSpuEntity create(Long userId, ProductSpuCreateDto dto) {
@@ -104,36 +87,28 @@ public class ProductSpuService {
     }
 
     /**
-     * 设置主图
+     * 设置主图：主图已先经通用上传接口取得临时fileKey（isUsed=false），
+     * 此处仅在用户确认保存时更新并markUse；未确认的临时key由清理任务到期释放。
      */
     @Transactional(rollbackFor = Exception.class)
-    public ProductSpuEntity setMainImage(Long userId, ProductSpuMainImageSetDto dto, StorageTypeEnum storageType) {
+    public ProductSpuEntity setMainImage(Long userId, ProductSpuMainImageSetDto dto) {
         // 权限检查和控制
         permissionService.checkMchAndShop(userId, dto);
         ProductSpuEntity entity = permissionService.getSpu(dto.getShopId(), dto.getSpuId());
 
-        MultipartFile file = dto.getFile();
-
-        // 决定bucket，除了local存储方式需要使用this.bucket，其他方式都指定为null
-        String bucket = storageType == StorageTypeEnum.LOCAL ? this.bucket : null;
-        // path用日期
-        String path = YsmUtils.dateStr();
-        // 存储文件
-        SysStorageEntity result = storageManager.put(bucket, path, file, storageType, true, true);
-        if (!result.getSuccess()) {
-            log.info("result: {}", JSON.toJSONString(result));
-            throw new BaseException(ErrorCodeEnum.FAIL, "文件存储失败");
-        }
-
+        String newKey = dto.getMainImage();
         // 按需释放旧图片
-        if (StrUtil.isNotBlank(entity.getMainImage())) {
+        if (StrUtil.isNotBlank(entity.getMainImage()) && !entity.getMainImage().equals(newKey)) {
             storageManager.unmarkUse(entity.getMainImage());
         }
 
         // 更新记录
-        entity.setMainImage(result.getFileKey());
+        entity.setMainImage(newKey);
         boolean r = entity.updateById();
         log.info("productSpu.setMainImage.result: {}", r);
+
+        // 保存成功后才标记使用
+        storageManager.markUse(newKey);
 
         return entity;
     }

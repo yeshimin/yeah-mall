@@ -8,6 +8,7 @@ import com.yeshimin.yeahboot.data.domain.dto.ReviewQueryDto;
 import com.yeshimin.yeahboot.data.domain.dto.ReviewReplyDto;
 import com.yeshimin.yeahboot.data.domain.entity.ProductSkuReviewEntity;
 import com.yeshimin.yeahboot.data.domain.vo.ReviewDetailVo;
+import com.yeshimin.yeahboot.data.domain.vo.ReviewStatsVo;
 import com.yeshimin.yeahboot.merchant.service.MchReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,6 +35,15 @@ public class MchReviewController extends BaseController {
     public R<IPage<ProductSkuReviewEntity>> query(Page<ProductSkuReviewEntity> page, @RequestParam Long shopId,
                                                    @Valid ReviewQueryDto query) {
         return R.ok(service.query(getUserId(), shopId, page, query));
+    }
+
+    /**
+     * 查询评价统计
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/stats")
+    public R<ReviewStatsVo> stats(@RequestParam Long shopId) {
+        return R.ok(service.stats(getUserId(), shopId));
     }
 
     /**

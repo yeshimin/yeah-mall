@@ -13,6 +13,7 @@ import com.yeshimin.yeahboot.data.common.enums.OrderStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.OrderTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.GroupBuyGroupStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.RefundStatusEnum;
+import com.yeshimin.yeahboot.data.common.enums.RefundTypeEnum;
 import com.yeshimin.yeahboot.data.domain.entity.DeliveryProviderEntity;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuyGroupEntity;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuyOrderEntity;
@@ -95,6 +96,10 @@ public class MchOrderService {
             wrapper.eq(OrderEntity::getStatus, OrderStatusEnum.REFUND.getValue())
                     .in(OrderEntity::getRefundStatus, RefundStatusEnum.APPLYING.getValue(),
                             RefundStatusEnum.PROCESSING.getValue());
+        }
+        if (query.getRefundType() != null) {
+            // 售后类型筛选只针对发生过售后的订单；refund_type 列默认 1，不能把无售后订单算进“仅退款”。
+            wrapper.ne(OrderEntity::getRefundStatus, RefundStatusEnum.NONE.getValue());
         }
         return orderRepo.page(page, wrapper);
     }
@@ -267,6 +272,24 @@ public class MchOrderService {
     }
 
     /**
+     * 查询退货物流信息
+     */
+    public JSONObject queryReturnTracking(Long userId, Long orderId) {
+        // 检查：订单是否存在
+        OrderEntity order = orderRepo.findOneById(orderId);
+        if (order == null) {
+            throw new BaseException("订单不存在");
+        }
+        // 检查：订单是否属于该商家
+        permissionService.checkMch(userId, order);
+
+        if (StrUtil.isBlank(order.getReturnTrackingNo())) {
+            throw new BaseException("买家尚未回填退货物流");
+        }
+        return juheExpService.queryExpress(order.getReturnDeliveryProviderCode(), order.getReturnTrackingNo(), null, null);
+    }
+
+    /**
      * 取消超时订单
      * job触发，不需要检查权限
      */
@@ -348,15 +371,15 @@ public class MchOrderService {
         TransactionTemplate refundTransaction = new TransactionTemplate(transactionManager);
         refundTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         Long refundId = refundTransaction.execute(status -> this.prepareRefund(userId, dto));
-        if (refundId == null) {
-            throw new RuntimeException("创建退款任务失败");
+        // 退货退款且商家尚未确认收货时只记录同意、不创建退款任务，refundId 为空。
+        if (refundId != null) {
+            // 事务已提交，MQ 只承担快速触发；发布失败仍由延迟 Job 补偿。
+            refundDispatchService.publishSafely(refundId);
         }
-        // 事务已提交，MQ 只承担快速触发；发布失败仍由延迟 Job 补偿。
-        refundDispatchService.publishSafely(refundId);
     }
 
     /**
-     * 在独立事务内确认退款并创建稳定退款任务。
+     * 在独立事务内确认退款并创建稳定退款任务；退货退款待收货场景返回 null 表示延迟触发。
      */
     private Long prepareRefund(Long userId, ConfirmRefundDto dto) {
         // 检查：订单是否存在
@@ -382,6 +405,17 @@ public class MchOrderService {
         order.setRefundConfirmRemark(dto.getRemark());
         order.updateById();
 
+        // 退货退款需等买家寄回、商家确认收货后才触发退款；此时仅记录同意，等待确认收货。
+        if (RefundTypeEnum.RETURN_REFUND.equalsValue(order.getRefundType()) && order.getReturnReceiveTime() == null) {
+            return null;
+        }
+        return this.createRefundTask(order);
+    }
+
+    /**
+     * 创建稳定退款任务（首版全额退款，测试阶段固定退1分）。
+     */
+    private Long createRefundTask(OrderEntity order) {
         // TODO 切换生产支付后，改为订单最终应付金额；测试阶段固定退1分。
         BigDecimal totalAmount = BigDecimal.valueOf(WxPayService.TEST_PAYMENT_AMOUNT_FEN, 2);
         // 首版仅支持全额退款，因此退款金额与测试支付金额一致。
@@ -391,6 +425,57 @@ public class MchOrderService {
         OrderRefundEntity refund = refundDispatchService.createTask(
                 order, totalAmount, refundAmount, refundReason);
         return refund.getId();
+    }
+
+    /**
+     * 确认收货（退货退款）：商家签收买家寄回的商品后触发退款。
+     */
+    public void confirmReturnReceive(Long userId, ConfirmReturnReceiveDto dto) {
+        TransactionTemplate receiveTransaction = new TransactionTemplate(transactionManager);
+        receiveTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        Long refundId = receiveTransaction.execute(status -> this.prepareReturnReceive(userId, dto));
+        if (refundId != null) {
+            // 事务已提交，MQ 只承担快速触发；发布失败仍由延迟 Job 补偿。
+            refundDispatchService.publishSafely(refundId);
+        }
+    }
+
+    /**
+     * 在独立事务内记录退货收货并创建稳定退款任务。
+     */
+    private Long prepareReturnReceive(Long userId, ConfirmReturnReceiveDto dto) {
+        // 检查：订单是否存在
+        OrderEntity order = orderRepo.getOneById(dto.getOrderId());
+        // 检查：订单是否属于该商家
+        permissionService.checkMch(userId, order);
+
+        // 检查：仅退货退款、买家已回填退货物流且退款处理中的订单可确认收货
+        if (!(Objects.equals(order.getStatus(), OrderStatusEnum.REFUND.getValue())
+                && RefundTypeEnum.RETURN_REFUND.equalsValue(order.getRefundType())
+                && Objects.equals(order.getRefundStatus(), RefundStatusEnum.PROCESSING.getValue())
+                && StrUtil.isNotBlank(order.getReturnTrackingNo()))) {
+            throw new BaseException("仅退货退款、买家已回填退货物流且处理中的订单可确认收货");
+        }
+        if (order.getReturnReceiveTime() != null) {
+            throw new BaseException("该退货已确认收货，请勿重复操作");
+        }
+
+        LocalDateTime receiveTime = LocalDateTime.now();
+        String confirmRemark = StrUtil.blankToDefault(order.getRefundConfirmRemark(), "");
+        if (StrUtil.isNotBlank(dto.getRemark())) {
+            confirmRemark += "；收货备注：" + dto.getRemark().trim();
+        }
+        // 以收货时间为空作为 CAS 条件，避免并发重复创建退款任务。
+        LambdaUpdateWrapper<OrderEntity> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(OrderEntity::getId, order.getId())
+                .isNull(OrderEntity::getReturnReceiveTime)
+                .set(OrderEntity::getReturnReceiveTime, receiveTime)
+                .set(OrderEntity::getRefundConfirmRemark, confirmRemark);
+        if (!orderRepo.update(updateWrapper)) {
+            throw new BaseException("退货收货状态已变更，请刷新后重试");
+        }
+        order.setReturnReceiveTime(receiveTime);
+        return this.createRefundTask(order);
     }
 
     /**

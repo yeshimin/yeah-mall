@@ -445,6 +445,16 @@ public class AppOrderController extends BaseController {
     }
 
     /**
+     * 回填退货物流
+     */
+    @PostMapping("/submitReturnLogistics")
+    public R<Void> submitReturnLogistics(@Validated @RequestBody SubmitReturnLogisticsDto dto) {
+        Long userId = super.getUserId();
+        appOrderService.submitReturnLogistics(userId, dto);
+        return R.ok();
+    }
+
+    /**
      * 确认收货
      */
     @PostMapping("/confirmReceive")

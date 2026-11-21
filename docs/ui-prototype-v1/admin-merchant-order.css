@@ -1,0 +1,93 @@
+/* 商家交易服务·订单管理（MerchantOrders）rev merchant-order-v1
+   售后=退款增强：售后类型/退货物流/协商时间线/确认收货；列表 8 列优化 + 导出 CSV。 */
+
+.merchant-order-page .admin-table-frame { overflow-x: auto; }
+
+/* 列表：订单编号/下单时间/实付金额/订单状态/售后类型/买家信息/收货地址/操作 */
+.mo-table { width: 100%; min-width: 1346px; table-layout: fixed; }
+.mo-table th:nth-child(1), .mo-table td:nth-child(1) { width: 200px; }
+.mo-table th:nth-child(2), .mo-table td:nth-child(2) { width: 176px; }
+.mo-table th:nth-child(3), .mo-table td:nth-child(3) { width: 110px; }
+.mo-table th:nth-child(4), .mo-table td:nth-child(4) { width: 140px; }
+.mo-table th:nth-child(5), .mo-table td:nth-child(5) { width: 100px; }
+.mo-table th:nth-child(6), .mo-table td:nth-child(6) { width: 180px; }
+.mo-table th:nth-child(7), .mo-table td:nth-child(7) { width: 220px; }
+.mo-table th:nth-child(8), .mo-table td:nth-child(8) { width: 220px; }
+.mo-table td { vertical-align: middle; }
+.mo-table .actions .cb { white-space: nowrap; }
+/* 按列居中：多元素列除容器居中外，容器内内容也居中（订单编号/状态/买家/操作）。 */
+.mo-table td > .cb[data-ym-align="multi"] { text-align: center !important; }
+.mo-table td > .cb[data-ym-align="multi"] > * { justify-content: center !important; text-align: center !important; }
+.mo-table .mo-row-actions { display: flex; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+.mo-table .row-menu button:disabled { color: var(--muted-2); cursor: not-allowed; }
+/* 操作列横滚时固定右侧（对齐真实页 fixed-right） */
+.mo-table th:nth-child(8) { position: sticky; right: 0; z-index: 3; background: #f5f8f5; box-shadow: -6px 0 8px -6px rgba(18,36,27,.14); }
+.mo-table td:nth-child(8) { position: sticky; right: 0; z-index: 2; background: #fff; box-shadow: -6px 0 8px -6px rgba(18,36,27,.14); }
+.mo-table tbody tr:hover td:nth-child(8) { background: #fbfdfb; }
+
+/* 筛选：日期区间 */
+.mo-date-range { display: flex; align-items: center; gap: 6px; }
+.mo-date-range input { width: 132px; }
+.mo-date-range i { color: var(--muted); font-size: 12px; font-style: normal; }
+
+/* 详情抽屉 900px */
+.admin-shell-light .mo-detail-drawer { width: 900px; max-width: calc(100vw - 40px); }
+.mo-detail-drawer .order-money { grid-template-columns: repeat(4, 1fr); }
+
+/* 售后信息子块 */
+.mo-return-block { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
+.mo-return-block h4, .mo-timeline-wrap h4 { margin: 0; color: var(--ink-2); font-size: 12px; }
+.mo-return-block .description-grid { margin-top: 10px; background: #fff; }
+.mo-timeline-wrap { margin-top: 14px; }
+.mo-timeline-wrap .operation-timeline { margin-top: 8px; }
+.mo-muted { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.mo-track { margin-top: 12px; }
+.mo-track-query { height: 30px; margin-top: 10px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; color: var(--brand); font-size: 12px; }
+.mo-track-query:hover { border-color: var(--brand); background: var(--brand-soft); }
+
+/* 凭证与商品图 */
+.mo-evidence { display: flex; flex-wrap: wrap; gap: 8px; }
+.mo-evidence-item { display: block; width: 72px; height: 72px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.mo-evidence-item .product-art { width: 100%; height: 100%; }
+.mo-item-art { display: block; width: 56px; height: 56px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.mo-item-art .product-art { width: 100%; height: 100%; }
+
+/* 详情内商品表 */
+.mo-items-table { width: 100%; table-layout: fixed; }
+.mo-items-table th:nth-child(1), .mo-items-table td:nth-child(1) { width: 80px; }
+.mo-items-table th:nth-child(3), .mo-items-table td:nth-child(3) { width: 70px; }
+.mo-items-table th:nth-child(4), .mo-items-table td:nth-child(4) { width: 100px; }
+.mo-items-table th:nth-child(5), .mo-items-table td:nth-child(5) { width: 110px; }
+.mo-items-table td { vertical-align: middle; }
+
+/* 弹窗宽度（覆盖 .admin-shell-light .admin-dialog 470px，同特异性靠加载顺序决胜） */
+.admin-shell-light .mo-ship-dialog { width: 600px; max-width: calc(100vw - 40px); }
+.admin-shell-light .mo-process-dialog { width: 600px; max-width: calc(100vw - 40px); }
+.admin-shell-light .mo-receive-dialog { width: 500px; max-width: calc(100vw - 40px); }
+.admin-shell-light .mo-records-dialog { width: 900px; max-width: calc(100vw - 40px); }
+.admin-shell-light .mo-record-detail-dialog { width: 700px; max-width: calc(100vw - 40px); }
+
+/* 售后处理弹窗 */
+.mo-process-context { margin-top: 12px; }
+.mo-process-form { margin-top: 2px; }
+.mo-process-form .dialog-field { margin-top: 12px; }
+.mo-radio-group { display: flex; align-items: center; gap: 20px; height: 38px; }
+.mo-radio-group label { display: flex; min-width: 0; align-items: center; gap: 6px; color: var(--ink-2); font-size: 13px; font-weight: 500; cursor: pointer; }
+.mo-radio-group input { width: 15px; height: 15px; accent-color: var(--brand); }
+
+/* 退款记录表（百分比列宽适配 900px 弹窗） */
+.mo-records-table { width: 100%; margin-top: 12px; table-layout: fixed; }
+.mo-records-table th:nth-child(1), .mo-records-table td:nth-child(1) { width: 18%; }
+.mo-records-table th:nth-child(2), .mo-records-table td:nth-child(2) { width: 9%; }
+.mo-records-table th:nth-child(3), .mo-records-table td:nth-child(3) { width: 9%; }
+.mo-records-table th:nth-child(4), .mo-records-table td:nth-child(4) { width: 11%; }
+.mo-records-table th:nth-child(5), .mo-records-table td:nth-child(5) { width: 13%; }
+.mo-records-table th:nth-child(6), .mo-records-table td:nth-child(6) { width: 16%; }
+.mo-records-table th:nth-child(7), .mo-records-table td:nth-child(7) { width: 16%; }
+.mo-records-table th:nth-child(8), .mo-records-table td:nth-child(8) { width: 8%; }
+.mo-records-table td { vertical-align: middle; }
+.mo-records-table .actions .cb { white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .mo-detail-drawer .order-money { grid-template-columns: repeat(2, 1fr); }
+}

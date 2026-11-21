@@ -211,6 +211,36 @@ public class OrderEntity extends ShopConditionBaseEntity<OrderEntity> {
      */
     private String refundSummary;
 
+    /**
+     * 售后类型：1-仅退款 2-退货退款
+     */
+    private Integer refundType;
+
+    /**
+     * 退货物流公司编码
+     */
+    private String returnDeliveryProviderCode;
+
+    /**
+     * 退货物流公司名称
+     */
+    private String returnDeliveryProviderName;
+
+    /**
+     * 退货物流单号
+     */
+    private String returnTrackingNo;
+
+    /**
+     * 买家退货发货时间
+     */
+    private LocalDateTime returnShipTime;
+
+    /**
+     * 商家确认收货时间
+     */
+    private LocalDateTime returnReceiveTime;
+
     // 收货方地址相关 <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
 
     /**

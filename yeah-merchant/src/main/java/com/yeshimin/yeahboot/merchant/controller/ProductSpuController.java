@@ -2,7 +2,6 @@ package com.yeshimin.yeahboot.merchant.controller;
 
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.yeshimin.yeahboot.common.common.enums.StorageTypeEnum;
 import com.yeshimin.yeahboot.common.controller.validation.Create;
 import com.yeshimin.yeahboot.common.controller.validation.Query;
 import com.yeshimin.yeahboot.common.controller.validation.Update;
@@ -57,11 +56,9 @@ public class ProductSpuController extends ShopCrudController<ProductSpuMapper, P
      */
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/setMainImage")
-    public R<ProductSpuEntity> setMainImage(@Validated ProductSpuMainImageSetDto dto) {
+    public R<ProductSpuEntity> setMainImage(@Validated @RequestBody ProductSpuMainImageSetDto dto) {
         Long userId = super.getUserId();
-        // 此处存储类型固定为本地存储
-        StorageTypeEnum storageTypeEnum = StorageTypeEnum.LOCAL;
-        ProductSpuEntity result = service.setMainImage(userId, dto, storageTypeEnum);
+        ProductSpuEntity result = service.setMainImage(userId, dto);
         return R.ok(result);
     }
 

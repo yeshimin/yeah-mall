@@ -70,6 +70,13 @@
         <if test="query.spuId != null">
             and r.spu_id = #{query.spuId}
         </if>
+        <if test="query.keyword != null and query.keyword != ''">
+            and (
+                r.spu_name like concat('%', #{query.keyword}, '%')
+                or r.order_no like concat('%', #{query.keyword}, '%')
+                or r.nickname like concat('%', #{query.keyword}, '%')
+            )
+        </if>
         <if test="query.shopId != null">
             and r.shop_id = #{query.shopId}
         </if>
@@ -104,6 +111,34 @@
                 </otherwise>
             </choose>
         </if>
+        <if test="query.replyState == 'pending'">
+            and (
+                not exists (
+                    select 1
+                    from s_product_sku_review_reply rr
+                    where rr.deleted = 0
+                    and rr.review_id = r.id
+                )
+                or (
+                    select rr.sender_type
+                    from s_product_sku_review_reply rr
+                    where rr.deleted = 0
+                    and rr.review_id = r.id
+                    order by rr.create_time desc, rr.id desc
+                    limit 1
+                ) = 1
+            )
+        </if>
+        <if test="query.replyState == 'done'">
+            and (
+                select rr.sender_type
+                from s_product_sku_review_reply rr
+                where rr.deleted = 0
+                and rr.review_id = r.id
+                order by rr.create_time desc, rr.id desc
+                limit 1
+            ) = 2
+        </if>
         <if test="query.beginTime != null">
             and r.create_time &gt;= #{query.beginTime}
         </if>
@@ -122,6 +157,40 @@
             </when>
         </choose>
         order by r.create_time desc
+    </select>
+
+    <!-- 商家评价统计 -->
+    <select id="countStats" resultType="com.yeshimin.yeahboot.data.domain.vo.ReviewStatsVo">
+        select count(*) as total,
+               coalesce(sum(case when r.overall_rating &gt;= 4 then 1 else 0 end), 0) as good_count,
+               coalesce(sum(case when r.overall_rating = 3 then 1 else 0 end), 0) as middle_count,
+               coalesce(sum(case when r.overall_rating &lt;= 2 then 1 else 0 end), 0) as bad_count,
+               coalesce(sum(case when
+                   not exists (
+                       select 1
+                       from s_product_sku_review_reply rr
+                       where rr.deleted = 0
+                       and rr.review_id = r.id
+                   ) or (
+                       select rr.sender_type
+                       from s_product_sku_review_reply rr
+                       where rr.deleted = 0
+                       and rr.review_id = r.id
+                       order by rr.create_time desc, rr.id desc
+                       limit 1
+                   ) = 1 then 1 else 0 end), 0) as pending_count,
+               coalesce(sum(case when (
+                       select rr.sender_type
+                       from s_product_sku_review_reply rr
+                       where rr.deleted = 0
+                       and rr.review_id = r.id
+                       order by rr.create_time desc, rr.id desc
+                       limit 1
+                   ) = 2 then 1 else 0 end), 0) as replied_count
+        from s_product_sku_review r
+        where r.deleted = 0
+        and r.mch_id = #{mchId}
+        and r.shop_id = #{shopId}
     </select>
 
     <!-- 锁定评价主记录，避免同一方并发连续回复 -->

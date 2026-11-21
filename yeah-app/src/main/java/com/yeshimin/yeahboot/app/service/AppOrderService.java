@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -1228,6 +1229,12 @@ public class AppOrderService {
             throw new BaseException("退款凭证图片不能重复");
         }
 
+        Integer refundType = dto.getRefundType() == null
+                ? RefundTypeEnum.REFUND_ONLY.getIntValue() : dto.getRefundType();
+        if (RefundTypeEnum.of(String.valueOf(refundType)) == null) {
+            throw new BaseException("售后类型不正确");
+        }
+
         // 检查：订单是否存在
         OrderEntity order = orderRepo.findOneById(dto.getOrderId());
         if (order == null) {
@@ -1275,17 +1282,26 @@ public class AppOrderService {
             order.setStatus(OrderStatusEnum.REFUND.getValue());
         }
 
-        order.setRefundStatus(RefundStatusEnum.APPLYING.getValue());
-        order.setRefundApplyTime(LocalDateTime.now());
-        order.setRefundApplyReason(dto.getReason().trim());
-        order.setRefundApplyDescription(dto.getDescription() == null ? "" : dto.getDescription().trim());
-        order.setRefundConfirmTime(null);
-        order.setRefundConfirmRemark(null);
-        order.setRefundRejectTime(null);
-        order.setRefundRejectReason(null);
-        order.setRefundSuccessTime(null);
-        order.setRefundSummary(null);
-        orderRepo.updateById(order);
+        // updateById 默认忽略 null 字段，重新申请时必须显式清空上一轮处理痕迹与退货物流；
+        // 字符串列均为 NOT NULL DEFAULT ''，清空写空串，时间列写 null。
+        LambdaUpdateWrapper<OrderEntity> applyWrapper = new LambdaUpdateWrapper<>();
+        applyWrapper.eq(OrderEntity::getId, order.getId())
+                .set(OrderEntity::getRefundType, refundType)
+                .set(OrderEntity::getRefundApplyTime, LocalDateTime.now())
+                .set(OrderEntity::getRefundApplyReason, dto.getReason().trim())
+                .set(OrderEntity::getRefundApplyDescription, dto.getDescription() == null ? "" : dto.getDescription().trim())
+                .set(OrderEntity::getRefundConfirmTime, null)
+                .set(OrderEntity::getRefundConfirmRemark, "")
+                .set(OrderEntity::getRefundRejectTime, null)
+                .set(OrderEntity::getRefundRejectReason, "")
+                .set(OrderEntity::getRefundSuccessTime, null)
+                .set(OrderEntity::getRefundSummary, "")
+                .set(OrderEntity::getReturnDeliveryProviderCode, "")
+                .set(OrderEntity::getReturnDeliveryProviderName, "")
+                .set(OrderEntity::getReturnTrackingNo, "")
+                .set(OrderEntity::getReturnShipTime, null)
+                .set(OrderEntity::getReturnReceiveTime, null);
+        orderRepo.update(applyWrapper);
 
         // 现有退款模型只保留当前申请；重新申请时同步替换原因、说明和凭证。
         List<String> removedImages = existingImages.stream()
@@ -1308,6 +1324,52 @@ public class AppOrderService {
                 refundImages.add(image);
             }
             orderRefundImageRepo.saveBatch(refundImages);
+        }
+    }
+
+    /**
+     * 回填退货物流（退货退款且商家已同意后，买家寄回商品时提交）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void submitReturnLogistics(Long userId, SubmitReturnLogisticsDto dto) {
+        // 检查：订单是否存在
+        OrderEntity order = orderRepo.findOneById(dto.getOrderId());
+        if (order == null) {
+            throw new BaseException("订单不存在");
+        }
+        // 检查：订单归属
+        if (!Objects.equals(order.getMemberId(), userId)) {
+            throw new BaseException("无该订单权限");
+        }
+        this.checkOrderScope(order);
+
+        // 检查：仅退货退款、商家已同意（处理中）的退款订单可回填
+        if (!(Objects.equals(order.getStatus(), OrderStatusEnum.REFUND.getValue())
+                && Objects.equals(order.getRefundStatus(), RefundStatusEnum.PROCESSING.getValue())
+                && RefundTypeEnum.RETURN_REFUND.equalsValue(order.getRefundType()))) {
+            throw new BaseException("仅退货退款且商家已同意的订单可回填退货物流");
+        }
+        if (StrUtil.isNotBlank(order.getReturnTrackingNo())) {
+            throw new BaseException("退货物流已提交，如需修改请联系商家");
+        }
+
+        // 检查：物流公司编码是否存在
+        DeliveryProviderEntity provider = deliveryProviderRepo.findOneByShopIdAndCode(
+                order.getShopId(), dto.getDeliveryProviderCode());
+        if (provider == null) {
+            throw new BaseException("物流公司编码不存在");
+        }
+
+        // 以退货单号为空作为 CAS 条件，避免并发重复提交。
+        LambdaUpdateWrapper<OrderEntity> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(OrderEntity::getId, order.getId())
+                .and(w -> w.isNull(OrderEntity::getReturnTrackingNo).or().eq(OrderEntity::getReturnTrackingNo, ""))
+                .set(OrderEntity::getReturnDeliveryProviderCode, dto.getDeliveryProviderCode())
+                .set(OrderEntity::getReturnDeliveryProviderName, provider.getName())
+                .set(OrderEntity::getReturnTrackingNo, dto.getTrackingNo().trim())
+                .set(OrderEntity::getReturnShipTime, LocalDateTime.now());
+        if (!orderRepo.update(updateWrapper)) {
+            throw new BaseException("退货物流已提交，请刷新后重试");
         }
     }
 

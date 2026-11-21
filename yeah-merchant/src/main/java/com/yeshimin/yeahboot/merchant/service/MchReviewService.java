@@ -10,6 +10,7 @@ import com.yeshimin.yeahboot.data.domain.entity.ProductSkuReviewImageEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ProductSkuReviewReplyEntity;
 import com.yeshimin.yeahboot.data.domain.vo.ReviewDetailVo;
 import com.yeshimin.yeahboot.data.domain.vo.ReviewReplyVo;
+import com.yeshimin.yeahboot.data.domain.vo.ReviewStatsVo;
 import com.yeshimin.yeahboot.data.repository.ProductSkuReviewImageRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSkuReviewRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSkuReviewReplyRepo;
@@ -39,6 +40,14 @@ public class MchReviewService {
                                                 ReviewQueryDto query) {
         permissionService.checkShop(mchId, shopId);
         return productSkuReviewRepo.queryBackstagePage(page, mchId, shopId, query);
+    }
+
+    /**
+     * 统计当前店铺评价
+     */
+    public ReviewStatsVo stats(Long mchId, Long shopId) {
+        permissionService.checkShop(mchId, shopId);
+        return productSkuReviewRepo.countStats(mchId, shopId);
     }
 
     /**

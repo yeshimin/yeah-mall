@@ -39,6 +39,16 @@ public class ProductSpecOptDefRepo extends BaseRepo<ProductSpecOptDefMapper, Pro
     }
 
     /**
+     * findListBySpecIds
+     */
+    public List<ProductSpecOptDefEntity> findListBySpecIds(Collection<Long> specIds) {
+        if (specIds == null || specIds.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return lambdaQuery().in(ProductSpecOptDefEntity::getSpecId, specIds).list();
+    }
+
+    /**
      * 统计ids中不属于mchId的数据
      */
     public long countByIdsAndNotMchId(Long mchId, Collection<Long> ids) {

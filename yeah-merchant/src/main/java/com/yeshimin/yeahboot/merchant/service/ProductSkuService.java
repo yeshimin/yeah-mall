@@ -66,7 +66,19 @@ public class ProductSkuService {
     public IPage<ProductSkuEntity> query(Page<ProductSkuEntity> page, Long userId, ProductSkuQueryDto query) {
         permissionService.checkMchAndShop(userId, query);
 
+        // 名称筛选同时命中 SKU 名称与所属商品名称
+        String name = query.getName();
+        query.setName(null);
         LambdaQueryWrapper<ProductSkuEntity> wrapper = QueryHelper.getQueryWrapper(query);
+        if (StrUtil.isNotBlank(name)) {
+            List<Long> spuIds = productSpuRepo.findIdListByShopIdAndNameLike(query.getShopId(), name);
+            wrapper.and(w -> {
+                w.like(ProductSkuEntity::getName, name);
+                if (!spuIds.isEmpty()) {
+                    w.or().in(ProductSkuEntity::getSpuId, spuIds);
+                }
+            });
+        }
         if (query.getStockMax() != null) {
             // 库存预警优先展示库存最低的 SKU。
             wrapper.le(ProductSkuEntity::getStock, query.getStockMax())

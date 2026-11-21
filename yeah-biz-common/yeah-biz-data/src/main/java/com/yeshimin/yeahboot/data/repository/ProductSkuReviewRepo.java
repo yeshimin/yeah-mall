@@ -6,6 +6,7 @@ import com.yeshimin.yeahboot.data.domain.dto.ReviewQueryDto;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
 import com.yeshimin.yeahboot.data.domain.entity.OrderItemEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ProductSkuReviewEntity;
+import com.yeshimin.yeahboot.data.domain.vo.ReviewStatsVo;
 import com.yeshimin.yeahboot.data.mapper.ProductSkuReviewMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,6 +69,13 @@ public class ProductSkuReviewRepo extends BaseRepo<ProductSkuReviewMapper, Produ
     public Page<ProductSkuReviewEntity> queryBackstagePage(Page<ProductSkuReviewEntity> page, Long mchId,
                                                             Long shopId, ReviewQueryDto query) {
         return productSkuReviewMapper.queryBackstagePage(page, mchId, shopId, query);
+    }
+
+    /**
+     * 统计店铺评价数量
+     */
+    public ReviewStatsVo countStats(Long mchId, Long shopId) {
+        return productSkuReviewMapper.countStats(mchId, shopId);
     }
 
     /**

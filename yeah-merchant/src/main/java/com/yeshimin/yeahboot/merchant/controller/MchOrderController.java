@@ -208,6 +208,28 @@ public class MchOrderController extends CrudController<OrderMapper, OrderEntity,
         return R.ok();
     }
 
+    /**
+     * 确认收货（退货退款）：签收买家寄回的商品后触发退款
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/confirmReturnReceive")
+    public R<Void> confirmReturnReceive(@Validated @RequestBody ConfirmReturnReceiveDto dto) {
+        Long userId = super.getUserId();
+        service.confirmReturnReceive(userId, dto);
+        return R.ok();
+    }
+
+    /**
+     * 查询退货物流信息
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/queryReturnTracking")
+    public R<JSONObject> queryReturnTracking(@RequestParam("orderId") Long orderId) {
+        Long userId = super.getUserId();
+        JSONObject result = service.queryReturnTracking(userId, orderId);
+        return R.ok(result);
+    }
+
     // ================================================================================
 
     /**

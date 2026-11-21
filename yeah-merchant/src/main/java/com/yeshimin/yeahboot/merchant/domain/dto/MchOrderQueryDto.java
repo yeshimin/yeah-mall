@@ -7,6 +7,7 @@ import com.yeshimin.yeahboot.data.common.enums.AfterSaleStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.OrderStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.OrderTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.RefundStatusEnum;
+import com.yeshimin.yeahboot.data.common.enums.RefundTypeEnum;
 import com.yeshimin.yeahboot.merchant.domain.base.ShopDataBaseDomain;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -44,6 +45,13 @@ public class MchOrderQueryDto extends ShopDataBaseDomain {
      * 是否仅查询退款申请中或退款处理中的订单
      */
     private Boolean refundPending;
+
+    /**
+     * 售后类型：见【售后类型枚举】
+     */
+    @QueryField(type = QueryField.Type.EQ)
+    @EnumValue(enumClass = RefundTypeEnum.class, groups = Query.class, message = "售后类型不正确")
+    private Integer refundType;
 
     /**
      * 售后状态

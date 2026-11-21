@@ -133,41 +133,42 @@ public class ProductCategoryService {
         ProductCategoryEntity entity = productCategoryRepo.getOneById(dto.getId());
         // 检查：店铺数据权限
         permissionService.checkShopId(dto.getShopId(), entity.getShopId());
-        // 检查：父节点是否存在 ; 父节点不能是自己
-        ProductCategoryEntity parent;
-        if (dto.getParentId() != null && dto.getParentId() > 0) {
-            if (Objects.equals(dto.getParentId(), dto.getId())) {
-                throw new BaseException("父节点不能是自己");
-            }
-            parent = productCategoryRepo.getById(dto.getParentId());
-            if (parent == null) {
-                throw new BaseException("父节点未找到");
-            }
-            // 检查：父节点权限
-            permissionService.checkShopId(dto.getShopId(), parent.getShopId());
-            if (!Objects.equals(parent.getLevel(), 1)) {
-                throw new BaseException("店铺商品分类最多支持两级");
-            }
-            if (productSpuRepo.countByCategoryId(parent.getId()) > 0) {
-                throw new BaseException("目标分类已挂载商品，不能作为上级分类");
-            }
-            // 检查：不能挂载到子节点
-            if (productCategoryRepo.countByChildrenMatched(entity.getPath(), dto.getParentId()) > 0) {
-                throw new BaseException("不能挂载到子节点");
-            }
-        }
         Long parentId = dto.getParentId() != null ? dto.getParentId() : entity.getParentId();
-
-        // 一级分类存在子分类时不能移动到其他一级分类下，否则会产生第三级。
-        if (parentId != null && parentId > 0 && productCategoryRepo.countByParentId(entity.getId()) > 0) {
-            throw new BaseException("存在子分类的一级分类不能调整为二级分类");
-        }
-        // 商品只允许挂载二级分类，已有商品的分类不能调整为一级分类。
-        if ((parentId == null || parentId == 0) && productSpuRepo.countByCategoryId(entity.getId()) > 0) {
-            throw new BaseException("已挂载商品的二级分类不能调整为一级分类");
-        }
-
         boolean parentChanged = dto.getParentId() != null && !Objects.equals(dto.getParentId(), entity.getParentId());
+
+        // 移动约束仅在「调整上级分类」时校验，与原型 saveDialog 一致：
+        // 编辑名称/编码/排序/备注/图片不触发移动校验，避免已挂载商品的分类被误拦。
+        if (parentChanged) {
+            if (parentId != null && parentId > 0) {
+                // 检查：父节点不能是自己
+                if (Objects.equals(parentId, dto.getId())) {
+                    throw new BaseException("父节点不能是自己");
+                }
+                ProductCategoryEntity parent = productCategoryRepo.getById(parentId);
+                if (parent == null) {
+                    throw new BaseException("父节点未找到");
+                }
+                // 检查：父节点权限
+                permissionService.checkShopId(dto.getShopId(), parent.getShopId());
+                if (!Objects.equals(parent.getLevel(), 1)) {
+                    throw new BaseException("店铺商品分类最多支持两级");
+                }
+                if (productSpuRepo.countByCategoryId(parent.getId()) > 0) {
+                    throw new BaseException("目标分类已挂载商品，不能作为上级分类");
+                }
+                // 检查：不能挂载到子节点
+                if (productCategoryRepo.countByChildrenMatched(entity.getPath(), parentId) > 0) {
+                    throw new BaseException("不能挂载到子节点");
+                }
+                // 一级分类存在子分类时不能移动到其他一级分类下，否则会产生第三级。
+                if (productCategoryRepo.countByParentId(entity.getId()) > 0) {
+                    throw new BaseException("存在子分类的一级分类不能调整为二级分类");
+                }
+            } else if (productSpuRepo.countByCategoryId(entity.getId()) > 0) {
+                // 商品只允许挂载二级分类，已有商品的分类不能调整为一级分类。
+                throw new BaseException("已挂载商品的二级分类不能调整为一级分类");
+            }
+        }
         String targetCode = StrUtil.isNotBlank(dto.getCode()) ? dto.getCode() : entity.getCode();
         String targetName = StrUtil.isNotBlank(dto.getName()) ? dto.getName() : entity.getName();
 

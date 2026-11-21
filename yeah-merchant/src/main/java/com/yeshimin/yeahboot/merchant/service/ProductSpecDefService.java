@@ -1,19 +1,30 @@
 package com.yeshimin.yeahboot.merchant.service;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.yeshimin.yeahboot.common.common.config.mybatis.QueryHelper;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.data.domain.entity.ProductSpecDefEntity;
+import com.yeshimin.yeahboot.data.domain.entity.ProductSpecOptDefEntity;
 import com.yeshimin.yeahboot.data.repository.ProductSpecDefRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSpecOptDefRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSpecOptRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSpecRepo;
+import com.yeshimin.yeahboot.merchant.domain.dto.ProductSpecDefQueryDto;
+import com.yeshimin.yeahboot.merchant.domain.vo.ProductSpecDefVo;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -26,6 +37,28 @@ public class ProductSpecDefService {
     private final ProductSpecOptDefRepo productSpecOptDefRepo;
     private final ProductSpecRepo productSpecRepo;
     private final ProductSpecOptRepo productSpecOptRepo;
+
+    /**
+     * 查询当前店铺规格定义（含选项数量）
+     */
+    public IPage<ProductSpecDefVo> query(Page<ProductSpecDefEntity> page, Long userId, ProductSpecDefQueryDto query) {
+        permissionService.checkMchAndShop(userId, query);
+
+        LambdaQueryWrapper<ProductSpecDefEntity> wrapper = QueryHelper.getQueryWrapper(query);
+        wrapper.orderByDesc(ProductSpecDefEntity::getCreateTime);
+        IPage<ProductSpecDefEntity> pageResult = productSpecDefRepo.page(page, wrapper);
+
+        List<Long> specIds = pageResult.getRecords().stream()
+                .map(ProductSpecDefEntity::getId).collect(Collectors.toList());
+        Map<Long, Long> mapOptCount = productSpecOptDefRepo.findListBySpecIds(specIds).stream()
+                .collect(Collectors.groupingBy(ProductSpecOptDefEntity::getSpecId, Collectors.counting()));
+
+        return pageResult.convert(e -> {
+            ProductSpecDefVo vo = BeanUtil.copyProperties(e, ProductSpecDefVo.class);
+            vo.setOptCount(mapOptCount.getOrDefault(e.getId(), 0L).intValue());
+            return vo;
+        });
+    }
 
     @Transactional(rollbackFor = Exception.class)
     public ProductSpecDefEntity create(Long userId, ProductSpecDefEntity e) {

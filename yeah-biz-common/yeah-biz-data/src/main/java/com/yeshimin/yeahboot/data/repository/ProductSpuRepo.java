@@ -38,6 +38,19 @@ public class ProductSpuRepo extends BaseRepo<ProductSpuMapper, ProductSpuEntity>
     }
 
     /**
+     * 按名称模糊查询店铺商品ID集合
+     */
+    public List<Long> findIdListByShopIdAndNameLike(Long shopId, String name) {
+        if (shopId == null || name == null || name.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return lambdaQuery().select(ProductSpuEntity::getId)
+                .eq(ProductSpuEntity::getShopId, shopId)
+                .like(ProductSpuEntity::getName, name)
+                .list().stream().map(ProductSpuEntity::getId).collect(Collectors.toList());
+    }
+
+    /**
      * 统计ids中不属于mchId的数据
      */
     public long countByIdsAndNotMchId(Long mchId, Collection<Long> ids) {

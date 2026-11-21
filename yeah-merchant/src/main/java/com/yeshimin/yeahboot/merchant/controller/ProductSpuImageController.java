@@ -1,17 +1,14 @@
 package com.yeshimin.yeahboot.merchant.controller;
 
-import com.yeshimin.yeahboot.common.common.enums.StorageTypeEnum;
 import com.yeshimin.yeahboot.common.controller.validation.Create;
 import com.yeshimin.yeahboot.common.controller.validation.Update;
 import com.yeshimin.yeahboot.common.domain.base.R;
-import com.yeshimin.yeahboot.data.domain.entity.ProductSpuEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ProductSpuImageEntity;
 import com.yeshimin.yeahboot.data.mapper.ProductSpuImageMapper;
 import com.yeshimin.yeahboot.data.repository.ProductSpuImageRepo;
 import com.yeshimin.yeahboot.merchant.controller.base.ShopCrudController;
 import com.yeshimin.yeahboot.merchant.domain.dto.ProductSpuImageCreateDto;
 import com.yeshimin.yeahboot.merchant.domain.dto.ProductSpuImageUpdateDto;
-import com.yeshimin.yeahboot.merchant.domain.dto.ProductSpuMainImageSetDto;
 import com.yeshimin.yeahboot.merchant.service.PermissionService;
 import com.yeshimin.yeahboot.merchant.service.ProductSpuImageService;
 import lombok.extern.slf4j.Slf4j;
@@ -51,11 +48,9 @@ public class ProductSpuImageController extends ShopCrudController<ProductSpuImag
      */
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/create")
-    public R<ProductSpuImageEntity> create(@Validated(Create.class) ProductSpuImageCreateDto dto) {
+    public R<ProductSpuImageEntity> create(@Validated(Create.class) @RequestBody ProductSpuImageCreateDto dto) {
         Long userId = super.getUserId();
-        // 此处存储类型固定为本地存储
-        StorageTypeEnum storageTypeEnum = StorageTypeEnum.LOCAL;
-        ProductSpuImageEntity result = service.create(userId, dto, storageTypeEnum);
+        ProductSpuImageEntity result = service.create(userId, dto);
         return R.ok(result);
     }
 
@@ -64,11 +59,9 @@ public class ProductSpuImageController extends ShopCrudController<ProductSpuImag
      */
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/update")
-    public R<ProductSpuImageEntity> update(@Validated(Update.class) ProductSpuImageUpdateDto dto) {
+    public R<ProductSpuImageEntity> update(@Validated(Update.class) @RequestBody ProductSpuImageUpdateDto dto) {
         Long userId = super.getUserId();
-        // 此处存储类型固定为本地存储
-        StorageTypeEnum storageTypeEnum = StorageTypeEnum.LOCAL;
-        ProductSpuImageEntity result = service.update(userId, dto, storageTypeEnum);
+        ProductSpuImageEntity result = service.update(userId, dto);
         return R.ok(result);
     }
 

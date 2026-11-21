@@ -1,0 +1,288 @@
+/* 商家后台 · 商品管理（SPU / SKU / 分类 / 规格）原型专用样式 */
+
+/* ---------- 通用表格微调 ---------- */
+.merchant-product-page .admin-table-frame,
+.merchant-sku-page .admin-table-frame,
+.merchant-spec-page .admin-table-frame { overflow: visible; }
+
+.mp-spu-table { min-width: 1040px; }
+.mp-spu-table th, .mp-spu-table td { padding-left: 10px; padding-right: 10px; }
+.mp-sku-table { min-width: 860px; }
+.mp-spec-table { min-width: 720px; }
+
+.mp-check { width: 44px; }
+.mp-check input { accent-color: var(--brand); cursor: pointer; }
+
+.mp-thumb {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  overflow: hidden;
+  color: var(--muted-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.mp-thumb .product-art { width: 100%; height: 100%; }
+
+.mp-subtitle { max-width: 180px; color: var(--muted); }
+.mp-subtitle .cb { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.mp-time { color: var(--muted); font-size: 12px !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.mp-spu-table .actions .cb,
+.mp-sku-table .actions .cb,
+.mp-spec-table .actions .cb { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.mp-spu-table .table-link,
+.mp-sku-table .table-link,
+.mp-spec-table .table-link { padding: 0 5px; font-size: 12px; }
+.mp-spu-table .table-link.danger,
+.mp-sku-table .table-link.danger,
+.mp-spec-table .table-link.danger { color: var(--price); }
+.mp-spu-table .row-menu button.danger { color: var(--danger); }
+.admin-shell-light .mp-spu-table .row-menu button.danger:hover { color: var(--danger); background: var(--danger-soft); }
+
+/* ---------- SKU 库存标记 ---------- */
+.mp-stock-low { color: var(--warning); font-weight: 700; }
+.mp-stock-out { color: var(--danger); font-weight: 700; }
+.mp-stock-flag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  color: #fff;
+  background: var(--danger);
+  border-radius: 8px;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.mp-stock-flag.low { background: var(--warning); }
+
+/* ---------- SKU 上下文条 ---------- */
+.mp-context-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  background: var(--brand-soft);
+  border: 1px solid #cfe0d6;
+  border-radius: 8px;
+}
+.mp-context-bar b { color: var(--brand-2); font-size: 14px; }
+.mp-context-bar small { color: var(--muted); font-size: 12px; }
+.mp-context-bar button {
+  margin-left: auto;
+  height: 30px;
+  padding: 0 12px;
+  color: var(--brand);
+  background: #fff;
+  border: 1px solid #cfe0d6;
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mp-context-bar button:hover { border-color: var(--brand); }
+
+/* ---------- 商品编辑三步弹窗 ---------- */
+.mp-editor-dialog,
+.mp-image-dialog,
+.mp-sku-dialog,
+.mp-options-dialog { max-width: calc(100vw - 40px); }
+
+.mp-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0 18px;
+}
+.mp-step { display: flex; align-items: center; gap: 8px; color: var(--muted-2); font-size: 13px; }
+.mp-step i {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  color: var(--muted-2);
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+}
+.mp-step:not(:last-child)::after {
+  content: '';
+  width: 56px;
+  height: 1px;
+  margin-left: 8px;
+  background: var(--line-strong);
+}
+.mp-step.active { color: var(--brand-2); font-weight: 700; }
+.mp-step.active i { color: #fff; background: var(--brand); border-color: var(--brand); }
+.mp-step.done i { color: var(--brand); background: var(--brand-soft); border-color: #bcd3c6; }
+
+.mp-editor-body { min-height: 280px; }
+.mp-editor-body .module-form-grid { margin-top: 0; }
+
+.mp-detail-heading { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.mp-detail-heading b { color: var(--ink); font-size: 14px; }
+.mp-detail-heading span { color: var(--muted); font-size: 12px; }
+.mp-richtext { border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; background: #fff; }
+.mp-richtext-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 40px;
+  padding: 0 14px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.mp-richtext-toolbar b { color: var(--ink); font-size: 14px; }
+.mp-richtext textarea {
+  display: block;
+  width: 100%;
+  min-height: 220px;
+  padding: 14px;
+  color: var(--ink-2);
+  border: 0;
+  outline: none;
+  resize: vertical;
+  font: 13px/1.7 var(--font-body);
+}
+
+.mp-spec-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.mp-spec-tag {
+  height: 32px;
+  padding: 0 16px;
+  color: var(--ink-2);
+  background: #fff;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mp-spec-tag.active { color: #fff; background: var(--brand); border-color: var(--brand); font-weight: 600; }
+.mp-opt-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); }
+.mp-opt-tag {
+  height: 30px;
+  padding: 0 14px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mp-opt-tag.checked { color: var(--brand-2); background: var(--brand-soft); border-color: var(--brand); font-weight: 600; }
+.mp-spec-summary { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.mp-spec-summary small { color: var(--muted); font-size: 12px; }
+.mp-spec-chip {
+  padding: 4px 10px;
+  color: var(--brand-2);
+  background: var(--brand-soft);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* ---------- 图片管理弹窗 ---------- */
+.mp-image-tabs { display: flex; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.mp-image-tabs button {
+  height: 32px;
+  padding: 0 18px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mp-image-tabs button.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+.mp-main-image { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 0 6px; }
+.mp-main-preview {
+  display: grid;
+  width: 200px;
+  height: 200px;
+  place-items: center;
+  overflow: hidden;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.mp-main-preview .product-art { width: 100%; height: 100%; }
+.mp-main-empty { display: grid; place-items: center; color: var(--muted-2); }
+.mp-main-image small { color: var(--muted); font-size: 12px; text-align: center; }
+.mp-carousel { padding: 18px 0 6px; }
+.mp-carousel-list { display: flex; flex-wrap: wrap; gap: 12px; }
+.mp-carousel-item { position: relative; width: 100px; height: 100px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; }
+.mp-carousel-item .product-art { width: 100%; height: 100%; }
+.mp-carousel-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  color: #fff;
+  background: rgba(23,37,31,.62);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.mp-carousel-del:hover { background: var(--danger); }
+.mp-carousel-add {
+  display: flex;
+  width: 100px;
+  height: 100px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  font-size: 11px;
+  cursor: pointer;
+}
+.mp-carousel-add:hover { color: var(--brand); border-color: var(--brand); }
+.mp-carousel small { display: block; margin-top: 12px; color: var(--muted); font-size: 12px; }
+.mp-image-hint { align-items: flex-start; margin-top: 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); font-size: 11px; line-height: 1.5; }
+.mp-image-hint svg { flex: 0 0 auto; margin-top: 1px; color: var(--brand); }
+.mp-image-dirty { margin-right: auto; align-self: center; color: var(--warning); font-size: 11px; font-weight: 600; }
+
+/* ---------- 确认弹窗 ---------- */
+.mp-confirm-text { margin: 6px 0 4px; color: var(--ink-2); font-size: 13px; line-height: 1.7; }
+.mp-confirm-dialog .dialog-actions .danger { color: #fff; background: var(--danger); border-color: var(--danger); }
+.mp-confirm-dialog .dialog-actions .danger:hover { background: #a1352f; }
+
+/* ---------- SKU 规格选择 ---------- */
+.mp-sku-dialog .dialog-field.wide { grid-column: 1 / -1; }
+.mp-sku-specs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.mp-sku-spec { display: flex; flex-direction: column; gap: 6px; }
+.mp-sku-spec > span { color: var(--muted); font-size: 12px; }
+.mp-sku-spec select { height: 38px; }
+.mp-sku-spec-empty { padding: 12px; color: var(--muted); background: var(--surface-2); border: 1px dashed var(--line-strong); border-radius: 8px; font-size: 12px; }
+
+/* ---------- 分类树页（复用 ptc-*） ---------- */
+.merchant-category-page .ptc-count { color: var(--muted); font-size: 12px; }
+.merchant-category-page .ptc-tools { display: flex; align-items: center; gap: 6px; }
+.merchant-category-page .filter-business-actions .business-danger { color: var(--price); border-color: #e6cdc6; background: #fff; }
+.merchant-category-page .filter-business-actions .business-danger:disabled { color: #9aa8a0; border-color: var(--line); background: #f7faf8; cursor: not-allowed; }
+.merchant-category-page .ptc-thumb .product-art { width: 100%; height: 100%; }
+.mp-form-tip { display: block; margin-top: 6px; color: var(--muted); font-size: 11px; }
+
+/* ---------- 规格选项弹窗 ---------- */
+.mp-options-action { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.mp-opt-table { min-width: 0; }
+.mp-nested-mask { z-index: 1200; }
+
+/* ---------- 窄视口 ---------- */
+@media (max-width: 900px) {
+  .mp-sku-specs { grid-template-columns: 1fr; }
+  .mp-step:not(:last-child)::after { width: 24px; }
+  .mp-editor-body { min-height: 0; }
+}

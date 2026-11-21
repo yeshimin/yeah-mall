@@ -1,0 +1,85 @@
+/* 商家交易服务·客服消息（MerchantService）rev merchant-service-v7
+   双栏客服控制台：会话搜索/滚动加载 + 消息流（文本/图片/视频/文件）+ 附件待发送 + 模拟 WS 入站。 */
+
+.merchant-service-page { height: calc(100vh - 160px); }
+.merchant-service-page .merchant-service-console { display: grid; width: 100%; height: 100%; min-height: 0; grid-template-columns: 300px minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.merchant-service-console > aside { display: flex; min-height: 0; flex-direction: column; overflow: hidden; border-right: 1px solid var(--line); background: #fff; }
+
+/* ---------- 会话搜索 ---------- */
+.service-search { display: flex; height: 50px; flex: 0 0 50px; align-items: center; gap: 7px; padding: 0 12px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.service-search input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 13px; }
+.service-search-clear { width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); background: var(--paper); font-size: 13px !important; line-height: 1; }
+.service-search-clear:hover { color: var(--ink); background: #e8eee9; }
+
+/* ---------- 会话列表 ---------- */
+.service-conversation-list { min-height: 0; flex: 1; overflow-y: auto; }
+.service-conversation-list > button { display: grid; width: 100%; height: 67px; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 0 12px; border: 0; border-bottom: 1px solid #edf1ee; background: #fff; text-align: left; }
+.service-conversation-list > button:hover { background: #f7faf8; }
+.service-conversation-list > button.active { background: var(--brand-soft); }
+.service-conversation-list > button > span { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.service-conversation-list b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.service-conversation-list small { overflow: hidden; color: var(--muted); font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
+.service-conversation-list time { color: var(--muted-2); font: 11px var(--font-mono); white-space: nowrap; }
+.service-conversation-empty { display: flex; min-height: 180px; align-items: center; justify-content: center; flex-direction: column; gap: 6px; padding: 20px; text-align: center; }
+.service-conversation-empty b { color: var(--ink-2); font-size: 13px; }
+.service-conversation-empty span { color: var(--muted); font-size: 11px; }
+
+/* ---------- 会话加载状态 ---------- */
+.service-conversation-footer { display: flex; height: 38px; flex: 0 0 38px; align-items: center; justify-content: space-between; padding: 0 12px; border-top: 1px solid var(--line); background: var(--surface-2); }
+.service-conversation-footer > span { color: var(--muted); font-size: 11px; }
+.service-conversation-footer > b { color: var(--ink-2); font: 11px var(--font-mono); font-weight: 500; }
+
+/* ---------- 会话头部 ---------- */
+.merchant-service-console > main { display: grid; min-width: 0; min-height: 0; grid-template-rows: 60px minmax(0, 1fr) auto; background: #f2f5f2; }
+.merchant-service-console > main > header { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 0 15px; border-bottom: 1px solid var(--line); background: #fff; }
+.merchant-service-console > main > header > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.merchant-service-console > main > header b { font-size: 13px; }
+.merchant-service-console > main > header span { color: var(--muted); font-size: 11px; }
+.service-conversation-ref { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+.service-conversation-ref .copyable-value { color: var(--ink-2); font: 11px var(--font-mono); }
+
+/* ---------- 消息流 ---------- */
+.merchant-service-console .service-chat { min-height: 0; overflow-y: auto; gap: 14px; padding: 18px 22px; }
+/* 压过旧 .service-chat div 的 66% 上限，避免标签较窄时气泡被压缩成逐字换行 */
+.merchant-service-console .service-message { max-width: 86%; }
+.merchant-service-console .service-chat .service-bubble { max-width: 100%; }
+.service-chat-history-hint,
+.service-chat-loading,
+.service-chat-history-boundary { flex: 0 0 auto; align-self: center; padding: 2px 8px; color: var(--muted-2); font-size: 10px; }
+.service-chat-history-hint { color: var(--brand); }
+.service-chat-empty { display: flex; flex: 1; align-items: center; justify-content: center; flex-direction: column; gap: 6px; text-align: center; }
+.service-chat-empty b { color: var(--ink-2); font-size: 13px; }
+.service-chat-empty span { color: var(--muted); font-size: 11px; }
+
+/* ---------- 输入区 ---------- */
+.merchant-service-console .service-input-bar { align-items: end; padding: 10px 14px 14px; background: #fff; }
+.service-input-stack { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.service-input-line { display: flex; align-items: center; gap: 8px; }
+.service-input-line input { height: 36px; min-width: 0; flex: 1; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); background: #fff; font-size: 13px; outline: 0; }
+.service-input-line input:focus { border-color: var(--brand); }
+.service-input-line input:disabled { color: var(--muted); background: var(--surface-2); }
+.service-input-line small { flex: 0 0 auto; color: var(--muted-2); font: 10px var(--font-mono); }
+.merchant-service-console .service-attachment-button { display: grid; width: 36px; height: 36px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 6px; color: var(--brand); background: var(--surface-2); font-size: 16px !important; }
+.merchant-service-console .service-attachment-button:disabled { opacity: .45; cursor: not-allowed; }
+.merchant-service-console .service-send-button { height: 36px; border: 0; border-radius: 6px; color: #fff; background: var(--brand); font-size: 12px !important; }
+.merchant-service-console .service-send-button:hover { background: var(--brand-strong, #1d513f); }
+
+/* ---------- 附件待发送 ---------- */
+.service-attachment-preview { display: flex; max-width: 340px; align-items: center; gap: 9px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-2); }
+.service-attachment-art { display: grid; width: 40px; height: 40px; flex: 0 0 40px; place-items: center; overflow: hidden; border-radius: 6px; color: var(--brand); background: var(--brand-soft); }
+.service-attachment-art.is-image { border: 1px solid var(--line); background: #fff; }
+.service-attachment-art .product-art { width: 100%; height: 100%; }
+.service-attachment-preview > span:nth-child(2) { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.service-attachment-preview b { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.service-attachment-preview small { color: var(--muted); font-size: 10px; }
+.service-attachment-preview > button { width: 20px; height: 20px; flex: 0 0 20px; padding: 0; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); background: #fff; font-size: 12px !important; line-height: 1; }
+.service-attachment-preview > button:hover { color: var(--danger); border-color: var(--danger); }
+
+@media (max-width: 1120px) {
+  .merchant-service-page .merchant-service-console { grid-template-columns: 250px minmax(0, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .merchant-service-page .merchant-service-console { grid-template-columns: 210px minmax(0, 1fr); }
+  .service-conversation-ref { display: none; }
+}

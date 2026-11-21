@@ -40,4 +40,9 @@ public class ApplyRefundDto extends BaseDomain {
      */
     @Size(max = 6, message = "退款凭证图片最多上传6张")
     private List<String> images;
+
+    /**
+     * 售后类型：1-仅退款 2-退货退款，缺省按仅退款处理
+     */
+    private Integer refundType;
 }
