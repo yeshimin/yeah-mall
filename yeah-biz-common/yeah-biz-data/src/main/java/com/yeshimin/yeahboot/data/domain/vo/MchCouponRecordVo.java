@@ -50,6 +50,36 @@ public class MchCouponRecordVo extends BaseDomain {
     private String memberName;
 
     /**
+     * 会员账号
+     */
+    private String memberAccount;
+
+    /**
+     * 会员手机号
+     */
+    private String memberMobile;
+
+    /**
+     * 使用范围：1-店铺通用 2-指定商品 3-指定分类
+     */
+    private Integer useRange;
+
+    /**
+     * 使用范围目标名称
+     */
+    private String targetName;
+
+    /**
+     * 有效期起始时间
+     */
+    private LocalDateTime beginTime;
+
+    /**
+     * 有效期截止时间
+     */
+    private LocalDateTime endTime;
+
+    /**
      * 使用订单编号
      */
     private String orderNo;

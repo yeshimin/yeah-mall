@@ -55,7 +55,18 @@
             cp.type as couponType,
             case when cp.type = 2 then cp.discount * 10 else cp.amount end as couponValue,
             cp.min_amount as minAmount,
+            cp.use_range as useRange,
+            cp.begin_time as beginTime,
+            cp.end_time as endTime,
             coalesce(member.nickname, member.account) as memberName,
+            member.account as memberAccount,
+            member.mobile as memberMobile,
+            case
+                when cp.use_range = 2 then spu.name
+                when cp.use_range = 3 and parent_category.id is not null then concat(parent_category.name, ' / ', category.name)
+                when cp.use_range = 3 then category.name
+                else ''
+            end as targetName,
             `order`.order_no as orderNo,
             `order`.total_amount as orderAmount,
             ifnull(`order`.discount_amount, 0) as discountAmount,
@@ -69,6 +80,10 @@
             end as status
         from s_member_coupon cp
             left join s_member member on member.id = cp.member_id and member.deleted = 0
+            <!-- 使用范围快照的目标名称：商品取 SPU 名称，分类按“父分类 / 子分类”展示。 -->
+            left join s_product_spu spu on cp.use_range = 2 and spu.id = cp.target_id and spu.deleted = 0
+            left join s_product_category category on cp.use_range = 3 and category.id = cp.target_id and category.deleted = 0
+            left join s_product_category parent_category on parent_category.id = category.parent_id and parent_category.deleted = 0
             left join s_order_coupon order_coupon on order_coupon.member_coupon_id = cp.id and order_coupon.deleted = 0
             left join s_order `order` on `order`.id = order_coupon.order_id and `order`.deleted = 0
             <!-- 积分兑换券没有普通订单关联，通过来源积分订单补齐渠道追溯信息。 -->

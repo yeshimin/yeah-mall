@@ -4860,6 +4860,400 @@ function MerchantSpecs({ notify }) {
   );
 }
 
+// ===== 商家优惠券管理（对齐 MchCoupon/MemberCoupon 口径：type 1满减 2折扣 3无门槛；useRange 1店铺 2商品 3分类）=====
+const MC_NOW = '2026-11-21 10:00:00';
+const MC_TYPE = { 1:'满减券', 2:'折扣券', 3:'无门槛券' };
+const MC_TYPE_TONE = { 1:'info', 2:'warning', 3:'success' };
+const MC_RANGE = { 1:'店铺通用', 2:'指定商品', 3:'指定分类' };
+const MC_RECORD_STATUS = { 0:'未使用', 1:'已使用', 2:'已过期' };
+const MC_RECORD_TONE = { 0:'warning', 1:'success', 2:'neutral' };
+const MC_CHANNEL = { 1:'普通领取', 2:'积分兑换' };
+const mcMoney = (n) => `¥${Number(n||0).toFixed(2)}`;
+const mcShortDate = (value) => String(value||'').slice(0,10);
+const mcDiscountText = (discount) => `${Number((Number(discount||0)*10).toFixed(2))} 折`;
+const mcValueText = (coupon) => Number(coupon.type)===2 ? mcDiscountText(coupon.discount) : `¥${Number(coupon.amount||0)}`;
+const mcConditionText = (coupon) => Number(coupon.type)===3 ? '无门槛' : Number(coupon.minAmount||0)>0 ? `满 ¥${Number(coupon.minAmount)} 可用` : '无门槛';
+const mcCouponState = (coupon) => {
+  if(!coupon.isEnabled) return { label:'已停用', tone:'neutral' };
+  if(MC_NOW<coupon.beginTime) return { label:'未开始', tone:'info' };
+  if(MC_NOW>coupon.endTime) return { label:'已结束', tone:'neutral' };
+  if(coupon.received>=coupon.quantity) return { label:'已领完', tone:'warning' };
+  return { label:'进行中', tone:'success' };
+};
+const mcRecordStatus = (record) => record.useTime ? 1 : (MC_NOW>record.endTime ? 2 : 0);
+const mcInputTime = (value) => String(value||'').slice(0,16).replace(' ','T');
+const mcDbTime = (value) => value ? (value.length===16 ? `${value.replace('T',' ')}:00` : value.replace('T',' ')) : '';
+const mcNowText = () => { const d=new Date(); const p=(n)=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const MC_PRODUCT_TARGETS = MERCHANT_PRODUCTS.map((product)=>({ id:product.id, name:product.name }));
+const MC_CATEGORY_TARGETS = [];
+MERCHANT_CATEGORY_TREE.forEach((root)=>{
+  MC_CATEGORY_TARGETS.push({ id:root.id, name:root.name });
+  (root.children||[]).forEach((child)=>MC_CATEGORY_TARGETS.push({ id:child.id, name:`${root.name} / ${child.name}` }));
+});
+
+const MERCHANT_COUPONS = [
+  { id:'2117483241846450001', name:'全店满 199 减 20', description:'全店商品可用，不与其他优惠券叠加', type:1, amount:20, discount:0, minAmount:199, quantity:300, received:188, used:64, perLimit:2, useRange:1, targetId:'', targetName:'', isSupportGroupBuy:true, isPointsExchangeEnabled:false, beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', isEnabled:true, createTime:'2026-10-28 09:12:00', updateTime:'2026-11-18 14:20:00' },
+  { id:'2117483241846450002', name:'护肤专享 9 折券', description:'仅白茶屏障修护精华可用', type:2, amount:0, discount:0.9, minAmount:99, quantity:100, received:42, used:18, perLimit:1, useRange:2, targetId:'2117483241846419461', targetName:'白茶屏障修护精华', isSupportGroupBuy:false, isPointsExchangeEnabled:false, beginTime:'2026-11-05 00:00:00', endTime:'2026-12-15 23:59:59', isEnabled:true, createTime:'2026-11-03 10:20:00', updateTime:'2026-11-19 09:12:00' },
+  { id:'2117483241846450003', name:'咖啡新人无门槛券', description:'咖啡分类商品无门槛使用', type:3, amount:8, discount:0, minAmount:0, quantity:100, received:100, used:37, perLimit:1, useRange:3, targetId:'mc-drip', targetName:'咖啡冲饮 / 挂耳咖啡', isSupportGroupBuy:true, isPointsExchangeEnabled:false, beginTime:'2026-10-20 00:00:00', endTime:'2026-11-18 23:59:59', isEnabled:true, createTime:'2026-10-18 16:30:00', updateTime:'2026-11-18 18:00:00' },
+  { id:'2117483241846450004', name:'双十二预热满 300 减 50', description:'双十二大促预热，全店通用', type:1, amount:50, discount:0, minAmount:300, quantity:500, received:0, used:0, perLimit:1, useRange:1, targetId:'', targetName:'', isSupportGroupBuy:false, isPointsExchangeEnabled:false, beginTime:'2026-12-01 00:00:00', endTime:'2026-12-12 23:59:59', isEnabled:true, createTime:'2026-11-20 11:00:00', updateTime:'2026-11-20 11:00:00' },
+  { id:'2117483241846450005', name:'耳机品类 85 折券', description:'耳机音响分类商品专享折扣', type:2, amount:0, discount:0.85, minAmount:199, quantity:50, received:23, used:6, perLimit:1, useRange:3, targetId:'mc-audio', targetName:'数码影音 / 耳机音响', isSupportGroupBuy:true, isPointsExchangeEnabled:true, beginTime:'2026-11-10 00:00:00', endTime:'2026-12-31 23:59:59', isEnabled:true, createTime:'2026-11-08 14:00:00', updateTime:'2026-11-20 09:40:00' },
+  { id:'2117483241846450006', name:'居家满 500 减 80', description:'居家家具满减，活动已下线', type:1, amount:80, discount:0, minAmount:500, quantity:80, received:12, used:3, perLimit:1, useRange:1, targetId:'', targetName:'', isSupportGroupBuy:false, isPointsExchangeEnabled:false, beginTime:'2026-10-01 00:00:00', endTime:'2026-11-15 23:59:59', isEnabled:false, createTime:'2026-09-28 09:00:00', updateTime:'2026-11-16 10:00:00' },
+  { id:'2117483241846450007', name:'新客尝鲜 5 元无门槛券', description:'新客首单尝鲜，已暂停发放', type:3, amount:5, discount:0, minAmount:0, quantity:200, received:76, used:21, perLimit:1, useRange:1, targetId:'', targetName:'', isSupportGroupBuy:true, isPointsExchangeEnabled:false, beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', isEnabled:false, createTime:'2026-10-30 15:20:00', updateTime:'2026-11-19 16:30:00' }
+];
+
+const MERCHANT_COUPON_RECORDS = [
+  { id:'2117483241846460001', couponId:'2117483241846450001', couponName:'全店满 199 减 20', type:1, amount:20, discount:0, minAmount:199, useRange:1, targetName:'', memberName:'林可', memberAccount:'lin_ke', memberMobile:'138****7621', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-18 09:20:00', beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'', orderAmount:0, discountAmount:0, useTime:'' },
+  { id:'2117483241846460002', couponId:'2117483241846450002', couponName:'护肤专享 9 折券', type:2, amount:0, discount:0.9, minAmount:99, useRange:2, targetName:'白茶屏障修护精华', memberName:'周予安', memberAccount:'zhou_yuan', memberMobile:'186****3048', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-19 15:10:00', beginTime:'2026-11-05 00:00:00', endTime:'2026-12-15 23:59:59', orderNo:'YM202611200021', orderAmount:168, discountAmount:16.8, useTime:'2026-11-20 10:02:00' },
+  { id:'2117483241846460003', couponId:'2117483241846450003', couponName:'咖啡新人无门槛券', type:3, amount:8, discount:0, minAmount:0, useRange:3, targetName:'咖啡冲饮 / 挂耳咖啡', memberName:'陈一禾', memberAccount:'chen_yihe', memberMobile:'177****4403', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-10 09:12:00', beginTime:'2026-10-20 00:00:00', endTime:'2026-11-18 23:59:59', orderNo:'YM202611120006', orderAmount:69, discountAmount:8, useTime:'2026-11-12 10:02:00' },
+  { id:'2117483241846460004', couponId:'2117483241846450005', couponName:'耳机品类 85 折券', type:2, amount:0, discount:0.85, minAmount:199, useRange:3, targetName:'数码影音 / 耳机音响', memberName:'海盐气泡', memberAccount:'sea_soda', memberMobile:'152****9156', receiveChannel:2, sourcePointsOrderNo:'PX202611200008', createTime:'2026-11-20 09:40:00', beginTime:'2026-11-10 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'', orderAmount:0, discountAmount:0, useTime:'' },
+  { id:'2117483241846460005', couponId:'2117483241846450001', couponName:'全店满 199 减 20', type:1, amount:20, discount:0, minAmount:199, useRange:1, targetName:'', memberName:'木棉', memberAccount:'mu_mian', memberMobile:'159****0726', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-17 14:20:00', beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'YM202611180001', orderAmount:488, discountAmount:20, useTime:'2026-11-18 09:12:00' },
+  { id:'2117483241846460006', couponId:'2117483241846450003', couponName:'咖啡新人无门槛券', type:3, amount:8, discount:0, minAmount:0, useRange:3, targetName:'咖啡冲饮 / 挂耳咖啡', memberName:'周予安', memberAccount:'zhou_yuan', memberMobile:'186****3048', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-05 18:40:00', beginTime:'2026-10-20 00:00:00', endTime:'2026-11-18 23:59:59', orderNo:'', orderAmount:0, discountAmount:0, useTime:'' },
+  { id:'2117483241846460007', couponId:'2117483241846450005', couponName:'耳机品类 85 折券', type:2, amount:0, discount:0.85, minAmount:199, useRange:3, targetName:'数码影音 / 耳机音响', memberName:'林可', memberAccount:'lin_ke', memberMobile:'138****7621', receiveChannel:2, sourcePointsOrderNo:'PX202611150003', createTime:'2026-11-15 09:10:00', beginTime:'2026-11-10 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'YM202611180002', orderAmount:399, discountAmount:59.85, useTime:'2026-11-16 11:22:00' },
+  { id:'2117483241846460008', couponId:'2117483241846450007', couponName:'新客尝鲜 5 元无门槛券', type:3, amount:5, discount:0, minAmount:0, useRange:1, targetName:'', memberName:'陈一禾', memberAccount:'chen_yihe', memberMobile:'177****4403', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-18 16:10:00', beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'', orderAmount:0, discountAmount:0, useTime:'' },
+  { id:'2117483241846460009', couponId:'2117483241846450002', couponName:'护肤专享 9 折券', type:2, amount:0, discount:0.9, minAmount:99, useRange:2, targetName:'白茶屏障修护精华', memberName:'海盐气泡', memberAccount:'sea_soda', memberMobile:'152****9156', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-16 10:12:00', beginTime:'2026-11-05 00:00:00', endTime:'2026-12-15 23:59:59', orderNo:'YM202611150005', orderAmount:168, discountAmount:16.8, useTime:'2026-11-17 18:06:00' },
+  { id:'2117483241846460010', couponId:'2117483241846450003', couponName:'咖啡新人无门槛券', type:3, amount:8, discount:0, minAmount:0, useRange:3, targetName:'咖啡冲饮 / 挂耳咖啡', memberName:'林可', memberAccount:'lin_ke', memberMobile:'138****7621', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-12 08:40:00', beginTime:'2026-10-20 00:00:00', endTime:'2026-11-18 23:59:59', orderNo:'', orderAmount:0, discountAmount:0, useTime:'' },
+  { id:'2117483241846460011', couponId:'2117483241846450007', couponName:'新客尝鲜 5 元无门槛券', type:3, amount:5, discount:0, minAmount:0, useRange:1, targetName:'', memberName:'木棉', memberAccount:'mu_mian', memberMobile:'159****0726', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-20 10:30:00', beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'YM202611200022', orderAmount:69, discountAmount:5, useTime:'2026-11-20 19:42:00' },
+  { id:'2117483241846460012', couponId:'2117483241846450001', couponName:'全店满 199 减 20', type:1, amount:20, discount:0, minAmount:199, useRange:1, targetName:'', memberName:'周予安', memberAccount:'zhou_yuan', memberMobile:'186****3048', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-21 09:10:00', beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'', orderAmount:0, discountAmount:0, useTime:'' },
+  { id:'2117483241846460013', couponId:'2117483241846450005', couponName:'耳机品类 85 折券', type:2, amount:0, discount:0.85, minAmount:199, useRange:3, targetName:'数码影音 / 耳机音响', memberName:'陈一禾', memberAccount:'chen_yihe', memberMobile:'177****4403', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-18 15:20:00', beginTime:'2026-11-10 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'YM202611190031', orderAmount:469, discountAmount:70.35, useTime:'2026-11-19 10:05:00' },
+  { id:'2117483241846460014', couponId:'2117483241846450002', couponName:'护肤专享 9 折券', type:2, amount:0, discount:0.9, minAmount:99, useRange:2, targetName:'白茶屏障修护精华', memberName:'林可', memberAccount:'lin_ke', memberMobile:'138****7621', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-21 08:30:00', beginTime:'2026-11-05 00:00:00', endTime:'2026-12-15 23:59:59', orderNo:'', orderAmount:0, discountAmount:0, useTime:'' },
+  { id:'2117483241846460015', couponId:'2117483241846450007', couponName:'新客尝鲜 5 元无门槛券', type:3, amount:5, discount:0, minAmount:0, useRange:1, targetName:'', memberName:'海盐气泡', memberAccount:'sea_soda', memberMobile:'152****9156', receiveChannel:1, sourcePointsOrderNo:'', createTime:'2026-11-19 12:40:00', beginTime:'2026-11-01 00:00:00', endTime:'2026-12-31 23:59:59', orderNo:'YM202611190030', orderAmount:129, discountAmount:5, useTime:'2026-11-20 09:18:00' }
+];
+
+const MC_EMPTY_FORM = () => ({
+  id:'', name:'', description:'', type:'1', amount:'20', discount:'9', minAmount:'199',
+  quantity:'100', perLimit:'1', useRange:'1', targetId:'', beginTime:'2026-11-21T00:00', endTime:'2026-12-31T23:59',
+  isEnabled:true, isSupportGroupBuy:false, isPointsExchangeEnabled:false
+});
+
+function mcCouponFormError(form, origin) {
+  const name=form.name.trim();
+  if(!name) return '请输入优惠券名称';
+  if(name.length>40) return '优惠券名称不能超过 40 个字符';
+  const type=Number(form.type);
+  const amount=Number(form.amount||0);
+  const discount=Number(form.discount||0);
+  const minAmount=type===3?0:Number(form.minAmount||0);
+  if(type===1){
+    if(!(amount>0)) return '满减券的优惠金额必须大于 0';
+    if(!(minAmount>0)) return '满减券的使用门槛必须大于 0';
+    if(minAmount<amount) return '使用门槛不能小于优惠金额';
+  }
+  if(type===2){
+    if(!(discount>0&&discount<10)) return '折扣券的折扣必须在 0.1–9.9 折之间';
+    if(!(minAmount>0)) return '折扣券的使用门槛必须大于 0';
+  }
+  if(type===3 && !(amount>0)) return '无门槛券的优惠金额必须大于 0';
+  const quantity=Number(form.quantity);
+  const perLimit=Number(form.perLimit);
+  if(!Number.isInteger(quantity)||quantity<1) return '发行总量必须为正整数';
+  if(!Number.isInteger(perLimit)||perLimit<1) return '每人限领必须为正整数';
+  if(perLimit>quantity) return '每人限领不能大于发行总量';
+  if(origin&&quantity<origin.received) return `发行总量不能小于已领取数量（${origin.received} 张）`;
+  if(form.useRange!=='1'&&!form.targetId) return form.useRange==='2'?'请选择适用商品':'请选择适用分类';
+  if(!form.beginTime||!form.endTime) return '请选择优惠券有效期';
+  if(mcDbTime(form.beginTime)>=mcDbTime(form.endTime)) return '结束时间必须晚于开始时间';
+  return '';
+}
+
+function MerchantCouponTabs({ tab, navigate }) {
+  const tabs=['优惠券','领取记录','使用记录'];
+  return <div className="mc-tabs">{tabs.map((item)=><button key={item} className={tab===item?'active':''} onClick={()=>{ if(item!==tab) navigate(item==='优惠券'?'merchant/coupons':`merchant/coupons?tab=${encodeURIComponent(item)}`); }}>{item}</button>)}</div>;
+}
+
+function MerchantCouponList({ coupons, setCoupons, notify, navigate }) {
+  const emptyQuery={ keyword:'', type:'', status:'', useRange:'' };
+  const [draft,setDraft]=useState(emptyQuery);
+  const [query,setQuery]=useState(emptyQuery);
+  const [menu,setMenu]=useState(null);
+  const [editor,setEditor]=useState(null);
+  const [deleting,setDeleting]=useState(null);
+  const filtered=coupons.filter((coupon)=>{
+    const keyword=query.keyword.trim();
+    if(keyword&&!coupon.name.includes(keyword)) return false;
+    if(query.type&&String(coupon.type)!==query.type) return false;
+    if(query.status&&String(coupon.isEnabled?1:0)!==query.status) return false;
+    if(query.useRange&&String(coupon.useRange)!==query.useRange) return false;
+    return true;
+  });
+  const openCreate=()=>setEditor({ mode:'create', form:MC_EMPTY_FORM(), error:'' });
+  const openEdit=(coupon)=>setEditor({ mode:'edit', origin:coupon, error:'', form:{
+    id:coupon.id, name:coupon.name, description:coupon.description||'', type:String(coupon.type),
+    amount:String(coupon.amount||''), discount:String(Number((Number(coupon.discount||0)*10).toFixed(2))),
+    minAmount:String(coupon.minAmount||0), quantity:String(coupon.quantity), perLimit:String(coupon.perLimit),
+    useRange:String(coupon.useRange), targetId:coupon.targetId||'', beginTime:mcInputTime(coupon.beginTime),
+    endTime:mcInputTime(coupon.endTime), isEnabled:Boolean(coupon.isEnabled),
+    isSupportGroupBuy:Boolean(coupon.isSupportGroupBuy), isPointsExchangeEnabled:Boolean(coupon.isPointsExchangeEnabled)
+  }});
+  const patchForm=(patch)=>setEditor((current)=>current?{ ...current, form:{ ...current.form, ...patch }, error:'' }:current);
+  const switchType=(type)=>setEditor((current)=>{
+    if(!current) return current;
+    const form={ ...current.form, type };
+    if(type==='2'&&!(Number(form.discount)>0)) form.discount='9';
+    if(type==='2'&&!(Number(form.minAmount)>0)) form.minAmount='99';
+    if(type==='3') form.minAmount='0';
+    if(type==='1'&&!(Number(form.minAmount)>0)) form.minAmount='199';
+    return { ...current, form, error:'' };
+  });
+  const targetOptions=editor?.form.useRange==='2'?MC_PRODUCT_TARGETS:editor?.form.useRange==='3'?MC_CATEGORY_TARGETS:[];
+  const save=()=>{
+    const form=editor.form;
+    const error=mcCouponFormError(form,editor.origin);
+    if(error){ setEditor({ ...editor, error }); return; }
+    const quantity=Number(form.quantity);
+    const perLimit=Number(form.perLimit);
+    const type=Number(form.type);
+    const target=targetOptions.find((option)=>option.id===form.targetId);
+    const now=mcNowText();
+    const payload={
+      id:editor.mode==='edit'?form.id:`mc-${Date.now()}`,
+      name:form.name.trim(), description:form.description.trim(), type,
+      amount:type===2?0:Number(form.amount||0), discount:type===2?Number((Number(form.discount||0)/10).toFixed(2)):0,
+      minAmount:type===3?0:Number(form.minAmount||0), quantity, perLimit,
+      received:editor.mode==='edit'?editor.origin.received:0, used:editor.mode==='edit'?editor.origin.used:0,
+      useRange:Number(form.useRange), targetId:form.useRange==='1'?'':form.targetId,
+      targetName:form.useRange==='1'?'':(target?.name||''),
+      beginTime:mcDbTime(form.beginTime), endTime:mcDbTime(form.endTime),
+      isEnabled:Boolean(form.isEnabled), isSupportGroupBuy:Boolean(form.isSupportGroupBuy), isPointsExchangeEnabled:Boolean(form.isPointsExchangeEnabled),
+      createTime:editor.mode==='edit'?editor.origin.createTime:now, updateTime:now
+    };
+    if(editor.mode==='edit') setCoupons((list)=>list.map((coupon)=>coupon.id===payload.id?payload:coupon));
+    else setCoupons((list)=>[payload,...list]);
+    setEditor(null);
+    notify(editor.mode==='edit'?'优惠券已保存':'优惠券已创建');
+  };
+  const toggleStatus=(coupon)=>{
+    setCoupons((list)=>list.map((item)=>item.id===coupon.id?{ ...item, isEnabled:!item.isEnabled, updateTime:mcNowText() }:item));
+    setMenu(null);
+    if(coupon.isEnabled) notify('优惠券已停用，已领取的券仍可在有效期内使用');
+    else if(MC_NOW>coupon.endTime) notify('优惠券已启用，但已过有效期，需调整有效期后才会重新发放');
+    else notify('优惠券已启用');
+  };
+  const confirmDelete=()=>{
+    const coupon=deleting;
+    setDeleting(null);
+    setCoupons((list)=>list.filter((item)=>item.id!==coupon.id));
+    notify(coupon.received?`已删除「${coupon.name}」，已领取的 ${coupon.received} 张券不受影响`:`已删除「${coupon.name}」`);
+  };
+  const resetFilters=()=>{ setDraft(emptyQuery); setQuery(emptyQuery); };
+  return <>
+    <FilterBar onReset={resetFilters} onSearch={()=>setQuery({ ...draft })} actions={<button className="business-primary" onClick={openCreate}><AdminIcon name="plus" size={17}/>新增优惠券</button>}>
+      <label><span>优惠券名称</span><input value={draft.keyword} onChange={(e)=>setDraft({ ...draft, keyword:e.target.value })} placeholder="请输入优惠券名称"/></label>
+      <label><span>优惠券类型</span><select value={draft.type} onChange={(e)=>setDraft({ ...draft, type:e.target.value })}><option value="">全部类型</option><option value="1">满减券</option><option value="2">折扣券</option><option value="3">无门槛券</option></select></label>
+      <label><span>使用范围</span><select value={draft.useRange} onChange={(e)=>setDraft({ ...draft, useRange:e.target.value })}><option value="">全部范围</option><option value="1">店铺通用</option><option value="2">指定商品</option><option value="3">指定分类</option></select></label>
+      <label><span>状态</span><select value={draft.status} onChange={(e)=>setDraft({ ...draft, status:e.target.value })}><option value="">全部状态</option><option value="1">启用</option><option value="0">停用</option></select></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <table data-align-table="t41" className="admin-table mc-coupon-table">
+        <thead><tr><th>优惠券</th><th>优惠内容</th><th>使用范围</th><th>有效期</th><th>发行 / 领取 / 核销</th><th>领取规则</th><th>状态</th><th className="actions">操作</th></tr></thead>
+        <tbody>{filtered.map((coupon)=>{
+          const state=mcCouponState(coupon);
+          const receivePct=Math.min(100,Math.round(coupon.received*100/Math.max(1,coupon.quantity)));
+          return <tr key={coupon.id}>
+            <td><div className="cb"><div className="mc-coupon-cell">
+              <span className={`mc-type-icon t${coupon.type}`}><AdminIcon name="Ticket" size={18}/></span>
+              <span className="mc-coupon-info"><b>{coupon.name}</b><small>{coupon.description||MC_TYPE[coupon.type]}</small></span>
+            </div></div></td>
+            <td><div className="cb mc-value-cell"><b className="mc-value">{mcValueText(coupon)}</b><small>{mcConditionText(coupon)}</small></div></td>
+            <td><div className="cb mc-scope"><b>{MC_RANGE[coupon.useRange]}</b><small>{coupon.useRange===1?'全部商品可用':coupon.targetName||'—'}</small></div></td>
+            <td><div className="cb mc-validity"><b>{mcShortDate(coupon.beginTime)}</b><small>至 {mcShortDate(coupon.endTime)}</small></div></td>
+            <td><div className="cb mc-stock">
+              <div className="mc-stock-line"><b>{coupon.received}</b><span>/ {coupon.quantity} 张</span><em>{receivePct}%</em></div>
+              <span className="mc-progress"><i style={{width:`${receivePct}%`}}></i></span>
+              <small>已核销 {coupon.used} 张 · 剩余 {Math.max(0,coupon.quantity-coupon.received)} 张</small>
+            </div></td>
+            <td><div className="cb mc-rules"><b>每人限领 {coupon.perLimit} 张</b><small className="mc-badges">
+              {coupon.isSupportGroupBuy&&<span className="mc-badge group">支持拼团</span>}
+              {coupon.isPointsExchangeEnabled&&<span className="mc-badge points">积分兑换</span>}
+              {!coupon.isSupportGroupBuy&&!coupon.isPointsExchangeEnabled&&<span className="mc-badge muted">普通领取</span>}
+            </small></div></td>
+            <td><div className="cb"><StatusTicket tone={state.tone}>{state.label}</StatusTicket>{coupon.isEnabled&&state.label!=='已停用'&&<small className="cell-sub">{state.label==='进行中'?'启用中':'已启用'}</small>}</div></td>
+            <td className="actions"><div className="cb"><div className="mc-row-actions">
+              <button className="table-link" onClick={()=>openEdit(coupon)}>编辑</button>
+              <RowActionMenu open={menu===coupon.id} onToggle={()=>setMenu(menu===coupon.id?null:coupon.id)}>
+                <button onClick={()=>toggleStatus(coupon)}>{coupon.isEnabled?'停用优惠券':'启用优惠券'}</button>
+                <button onClick={()=>{setMenu(null);navigate(`merchant/coupons?tab=${encodeURIComponent('领取记录')}&couponId=${coupon.id}`);}}>查看领取记录</button>
+                <button onClick={()=>{setMenu(null);navigate(`merchant/coupons?tab=${encodeURIComponent('使用记录')}&couponId=${coupon.id}`);}}>查看使用记录</button>
+                <button className="danger" onClick={()=>{setMenu(null);setDeleting(coupon);}}>删除优惠券</button>
+              </RowActionMenu>
+            </div></div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="Ticket" size={28}/><b>没有匹配的优惠券</b><span>调整筛选条件后重新查询</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+
+    {editor&&<div className="dialog-mask" onClick={()=>setEditor(null)}><section className="admin-dialog mc-form-dialog" onClick={(e)=>e.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">{editor.mode==='edit'?'EDIT COUPON':'CREATE COUPON'}</span><h2>{editor.mode==='edit'?'编辑优惠券':'新增优惠券'}</h2></div><button onClick={()=>setEditor(null)}>×</button></div>
+      <div className="mc-form-layout">
+        <div className="mc-form-main">
+          <div className="mc-form-grid">
+            <label className="dialog-field wide"><span>优惠券名称 <em className="mc-required">*</em></span><input maxLength={40} value={editor.form.name} onChange={(e)=>patchForm({ name:e.target.value })} placeholder="例如：全店满 199 减 20"/></label>
+            <div className="dialog-field wide"><span>优惠券类型</span><span className="mc-type-seg">{['1','2','3'].map((type)=><button type="button" key={type} className={editor.form.type===type?'active':''} onClick={()=>switchType(type)}>{MC_TYPE[type]}</button>)}</span></div>
+            <label className="dialog-field"><span>{editor.form.type==='2'?'折扣力度':'优惠金额'} <em className="mc-required">*</em></span>
+              {editor.form.type==='2'
+                ? <span className="mc-unit-input has-suffix"><input type="number" min="0.1" max="9.9" step="0.1" value={editor.form.discount} onChange={(e)=>patchForm({ discount:e.target.value })}/><em>折</em></span>
+                : <span className="mc-unit-input"><i>¥</i><input type="number" min="0.01" step="0.01" value={editor.form.amount} onChange={(e)=>patchForm({ amount:e.target.value })}/></span>}
+            </label>
+            <label className="dialog-field"><span>使用门槛 {editor.form.type==='3'?'（无门槛）':'*'}</span><span className={`mc-unit-input${editor.form.type==='3'?' is-disabled':''}`}><i>¥</i><input type="number" min="0" step="0.01" disabled={editor.form.type==='3'} value={editor.form.type==='3'?'0':editor.form.minAmount} onChange={(e)=>patchForm({ minAmount:e.target.value })}/></span></label>
+            <label className="dialog-field"><span>发行总量 <em className="mc-required">*</em></span><input type="number" min="1" step="1" value={editor.form.quantity} onChange={(e)=>patchForm({ quantity:e.target.value })}/></label>
+            <label className="dialog-field"><span>每人限领 <em className="mc-required">*</em></span><input type="number" min="1" step="1" value={editor.form.perLimit} onChange={(e)=>patchForm({ perLimit:e.target.value })}/></label>
+            <label className={`dialog-field${editor.form.useRange==='1'?' wide':''}`}><span>使用范围</span><select value={editor.form.useRange} onChange={(e)=>patchForm({ useRange:e.target.value, targetId:'' })}><option value="1">店铺通用</option><option value="2">指定商品</option><option value="3">指定分类</option></select></label>
+            {editor.form.useRange!=='1'&&<label className="dialog-field"><span>{editor.form.useRange==='2'?'适用商品':'适用分类'} <em className="mc-required">*</em></span><select value={editor.form.targetId} onChange={(e)=>patchForm({ targetId:e.target.value })}><option value="">{editor.form.useRange==='2'?'请选择商品':'请选择分类'}</option>{targetOptions.map((option)=><option key={option.id} value={option.id}>{option.name}</option>)}</select></label>}
+            <label className="dialog-field"><span>开始时间 <em className="mc-required">*</em></span><input type="datetime-local" value={editor.form.beginTime} onChange={(e)=>patchForm({ beginTime:e.target.value })}/></label>
+            <label className="dialog-field"><span>结束时间 <em className="mc-required">*</em></span><input type="datetime-local" value={editor.form.endTime} onChange={(e)=>patchForm({ endTime:e.target.value })}/></label>
+            <label className="dialog-field wide"><span>使用说明</span><textarea rows="3" maxLength={200} value={editor.form.description} onChange={(e)=>patchForm({ description:e.target.value })} placeholder="选填，买家在领券中心和优惠券详情中可见"/></label>
+            <div className="mc-switch-lines wide">
+              <label className="mc-switch-line"><span><b>支持拼团</b><small>允许在拼团订单中使用本券</small></span><span className={`mc-switch${editor.form.isSupportGroupBuy?' is-on':''}`}><input type="checkbox" checked={editor.form.isSupportGroupBuy} onChange={(e)=>patchForm({ isSupportGroupBuy:e.target.checked })}/><i></i></span></label>
+              <label className="mc-switch-line"><span><b>积分兑换</b><small>允许在积分商城使用积分兑换本券</small></span><span className={`mc-switch${editor.form.isPointsExchangeEnabled?' is-on':''}`}><input type="checkbox" checked={editor.form.isPointsExchangeEnabled} onChange={(e)=>patchForm({ isPointsExchangeEnabled:e.target.checked })}/><i></i></span></label>
+              <label className="mc-switch-line"><span><b>立即启用</b><small>启用后买家可在领券中心看到并领取</small></span><span className={`mc-switch${editor.form.isEnabled?' is-on':''}`}><input type="checkbox" checked={editor.form.isEnabled} onChange={(e)=>patchForm({ isEnabled:e.target.checked })}/><i></i></span></label>
+            </div>
+          </div>
+          {editor.error&&<div className="mc-form-error"><AdminIcon name="warning" size={15}/><span>{editor.error}</span></div>}
+        </div>
+        <aside className="mc-form-aside">
+          <span className="mc-preview-label">领券中心展示预览</span>
+          <div className="mc-preview-ticket">
+            <div className="mc-preview-brand"><AdminIcon name="Shop" size={14}/><span>演示生活店A</span><em>{MC_TYPE[editor.form.type]}</em></div>
+            <div className="mc-preview-value"><b>{editor.form.type==='2'?`${Number(editor.form.discount||0)||'—'} 折`:`¥${Number(editor.form.amount||0)||'—'}`}</b><span>{editor.form.type==='3'?'无门槛':`满 ¥${Number(editor.form.minAmount||0)||'—'} 可用`}</span></div>
+            <div className="mc-preview-dash"></div>
+            <b className="mc-preview-name">{editor.form.name.trim()||'优惠券名称'}</b>
+            <span className="mc-preview-desc">{editor.form.description.trim()||'使用说明将展示在这里'}</span>
+            <div className="mc-preview-meta">
+              <span>{MC_RANGE[editor.form.useRange]}{editor.form.useRange!=='1'&&targetOptions.find((option)=>option.id===editor.form.targetId)?` · ${targetOptions.find((option)=>option.id===editor.form.targetId).name}`:''}</span>
+              <span>{mcShortDate(mcDbTime(editor.form.beginTime))||'开始日期'} 至 {mcShortDate(mcDbTime(editor.form.endTime))||'结束日期'}</span>
+              <span>发行 {Number(editor.form.quantity||0)||'—'} 张 · 每人限领 {Number(editor.form.perLimit||0)||'—'} 张</span>
+            </div>
+            <div className="mc-preview-badges">{editor.form.isSupportGroupBuy&&<span>支持拼团</span>}{editor.form.isPointsExchangeEnabled&&<span>积分兑换</span>}{editor.form.isEnabled?<span>启用中</span>:<span>停用</span>}</div>
+          </div>
+          <p className="mc-preview-note">会员领取后会生成优惠券快照，后续修改或删除本券不会影响已领取的券。</p>
+        </aside>
+      </div>
+      <div className="dialog-actions"><button onClick={()=>setEditor(null)}>取消</button><button className="primary" onClick={save}>{editor.mode==='edit'?'保存修改':'确认创建'}</button></div>
+    </section></div>}
+
+    {deleting&&<div className="dialog-mask mc-nested-mask" onClick={()=>setDeleting(null)}><section className="admin-dialog mc-confirm-dialog" onClick={(e)=>e.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">DELETE COUPON</span><h2>删除优惠券</h2></div><button onClick={()=>setDeleting(null)}>×</button></div>
+      <p className="mc-confirm-text">确定删除「<b>{deleting.name}</b>」吗？删除后买家将无法继续领取。</p>
+      {deleting.received>0&&<div className="mc-confirm-warning">该券已被领取 {deleting.received} 张，其中已核销 {deleting.used} 张。会员已领取的券不会被收回，仍可在有效期内使用。</div>}
+      <div className="dialog-actions"><button onClick={()=>setDeleting(null)}>取消</button><button className="danger" onClick={confirmDelete}>确认删除</button></div>
+    </section></div>}
+  </>;
+}
+
+function MerchantCouponRecords({ mode, coupons, records, notify, route, navigate }) {
+  const isUsage=mode==='usage';
+  const initialQuery=()=>({ couponId:routeParam(route,'couponId')||'', memberKeyword:'' });
+  const [draft,setDraft]=useState(initialQuery);
+  const [query,setQuery]=useState(initialQuery);
+  const [detail,setDetail]=useState(null);
+  useEffect(()=>{ const next=initialQuery(); setDraft(next); setQuery(next); setDetail(null); },[route,mode]);
+  const couponOptions=useMemo(()=>{
+    const map=new Map();
+    records.forEach((record)=>map.set(record.couponId,{ id:record.couponId, name:record.couponName }));
+    coupons.forEach((coupon)=>{ if(!map.has(coupon.id)) map.set(coupon.id,{ id:coupon.id, name:coupon.name }); });
+    return Array.from(map.values());
+  },[records,coupons]);
+  const rows=records.filter((record)=>{
+    if(query.couponId&&record.couponId!==query.couponId) return false;
+    const keyword=query.memberKeyword.trim();
+    if(keyword&&!`${record.memberName}${record.memberAccount}${record.memberMobile}`.includes(keyword)) return false;
+    if(isUsage&&mcRecordStatus(record)!==1) return false;
+    return true;
+  }).sort((a,b)=>{
+    const au=a.useTime||'', bu=b.useTime||'';
+    if(au&&bu) return bu.localeCompare(au);
+    if(au) return -1;
+    if(bu) return 1;
+    return b.createTime.localeCompare(a.createTime);
+  });
+  const resetFilters=()=>{ const next={ couponId:'', memberKeyword:'' }; setDraft(next); setQuery(next); };
+  const statusOf=(record)=>MC_RECORD_STATUS[mcRecordStatus(record)];
+  const statusTone=(record)=>MC_RECORD_TONE[mcRecordStatus(record)];
+  return <>
+    <FilterBar onReset={resetFilters} onSearch={()=>setQuery({ ...draft })}>
+      <label><span>优惠券</span><select value={draft.couponId} onChange={(e)=>setDraft({ ...draft, couponId:e.target.value })}><option value="">全部优惠券</option>{couponOptions.map((coupon)=><option key={coupon.id} value={coupon.id}>{coupon.name}</option>)}</select></label>
+      <label><span>会员</span><input value={draft.memberKeyword} onChange={(e)=>setDraft({ ...draft, memberKeyword:e.target.value })} placeholder="昵称、账号或手机号"/></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      {isUsage
+        ? <table data-align-table="t43" className="admin-table mc-record-table is-usage">
+            <thead><tr><th>会员</th><th>优惠券</th><th>关联订单</th><th className="numeric">订单金额</th><th className="numeric">优惠金额</th><th>使用时间</th><th>领取渠道</th><th className="actions">操作</th></tr></thead>
+            <tbody>{rows.map((record)=><tr key={record.id}>
+              <td><div className="cb"><div className="mc-member-cell"><span className="mc-avatar">{record.memberName.slice(0,1)}</span><span><b>{record.memberName}</b><small>{record.memberAccount} · {record.memberMobile}</small></span></div></div></td>
+              <td><div className="cb"><b className="mc-record-coupon">{record.couponName}</b><small className="cell-sub">{MC_TYPE[record.type]} · {mcValueText(record)}</small></div></td>
+              <td><div className="cb"><b className="mono mc-order-no"><CopyableText value={record.orderNo} label="订单编号" notify={notify}/></b></div></td>
+              <td className="numeric"><div className="cb">{mcMoney(record.orderAmount)}</div></td>
+              <td className="numeric"><div className="cb amount-strong">-{mcMoney(record.discountAmount)}</div></td>
+              <td><div className="cb">{record.useTime}</div></td>
+              <td><div className="cb"><span>{MC_CHANNEL[record.receiveChannel]}</span>{record.sourcePointsOrderNo&&<small className="cell-sub mono">{record.sourcePointsOrderNo}</small>}</div></td>
+              <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDetail(record)}>详情</button></div></td>
+            </tr>)}</tbody>
+          </table>
+        : <table data-align-table="t42" className="admin-table mc-record-table is-receive">
+            <thead><tr><th>会员</th><th>优惠券</th><th>优惠内容</th><th>领取时间</th><th>使用状态</th><th>关联订单</th><th>领取渠道</th><th className="actions">操作</th></tr></thead>
+            <tbody>{rows.map((record)=><tr key={record.id}>
+              <td><div className="cb"><div className="mc-member-cell"><span className="mc-avatar">{record.memberName.slice(0,1)}</span><span><b>{record.memberName}</b><small>{record.memberAccount} · {record.memberMobile}</small></span></div></div></td>
+              <td><div className="cb"><b className="mc-record-coupon">{record.couponName}</b><small className="cell-sub">{MC_TYPE[record.type]}</small></div></td>
+              <td><div className="cb mc-value-cell"><b className="mc-value small">{mcValueText(record)}</b><small>{mcConditionText(record)}</small></div></td>
+              <td><div className="cb">{record.createTime}</div></td>
+              <td><div className="cb"><StatusTicket tone={statusTone(record)}>{statusOf(record)}</StatusTicket>{record.useTime&&<small className="cell-sub">{record.useTime}</small>}</div></td>
+              <td><div className="cb">{record.orderNo?<><b className="mono mc-order-no">{record.orderNo}</b><small className="cell-sub">订单 {mcMoney(record.orderAmount)} · 优惠 {mcMoney(record.discountAmount)}</small></>:<span className="mc-muted">未关联订单</span>}</div></td>
+              <td><div className="cb"><span>{MC_CHANNEL[record.receiveChannel]}</span>{record.sourcePointsOrderNo&&<small className="cell-sub mono">{record.sourcePointsOrderNo}</small>}</div></td>
+              <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDetail(record)}>详情</button></div></td>
+            </tr>)}</tbody>
+          </table>}
+      {!rows.length&&<div className="admin-empty"><AdminIcon name="Ticket" size={28}/><b>{isUsage?'没有匹配的使用记录':'没有匹配的领取记录'}</b><span>调整优惠券或会员条件后重新查询</span></div>}
+      <AdminPagination count={rows.length}/>
+    </div>
+
+    {detail&&<div className="drawer-mask" onClick={()=>setDetail(null)}><aside className="admin-drawer mc-record-drawer" onClick={(e)=>e.stopPropagation()}>
+      <div className="drawer-head"><div><span className="drawer-kicker">{isUsage?'REDEEM RECORD':'RECEIVE RECORD'}</span><h2>{isUsage?'使用记录详情':'领取记录详情'}</h2></div><button onClick={()=>setDetail(null)}>×</button></div>
+      <div className="order-detail-heading"><div><span>优惠券</span><b>{detail.couponName}</b></div><StatusTicket tone={statusTone(detail)}>{statusOf(detail)}</StatusTicket></div>
+      <div className="drawer-section"><h3>会员信息</h3><div className="description-grid">
+        <div><span>会员昵称</span><b>{detail.memberName}</b></div>
+        <div><span>会员账号</span><b>{detail.memberAccount}</b></div>
+        <div><span>手机号</span><b className="mono">{detail.memberMobile}</b></div>
+        <div><span>领取渠道</span><b>{MC_CHANNEL[detail.receiveChannel]}</b></div>
+      </div></div>
+      <div className="drawer-section"><h3>优惠券信息</h3><div className="description-grid">
+        <div><span>优惠券类型</span><b>{MC_TYPE[detail.type]}</b></div>
+        <div><span>优惠内容</span><b>{mcValueText(detail)}</b></div>
+        <div><span>使用门槛</span><b>{mcConditionText(detail)}</b></div>
+        <div><span>使用范围</span><b>{MC_RANGE[detail.useRange]}{detail.targetName?` · ${detail.targetName}`:''}</b></div>
+        <div className="wide"><span>有效期</span><b>{mcShortDate(detail.beginTime)} 至 {mcShortDate(detail.endTime)}</b></div>
+      </div></div>
+      <div className="drawer-section"><h3>领取信息</h3><div className="description-grid">
+        <div><span>领取时间</span><b>{detail.createTime}</b></div>
+        <div><span>领取渠道</span><b>{MC_CHANNEL[detail.receiveChannel]}</b></div>
+        {detail.sourcePointsOrderNo&&<div className="wide"><span>来源积分兑换单</span><b className="mono">{detail.sourcePointsOrderNo}</b></div>}
+      </div></div>
+      <div className="drawer-section"><h3>使用信息</h3><div className="description-grid">
+        <div><span>使用状态</span><b><StatusTicket tone={statusTone(detail)}>{statusOf(detail)}</StatusTicket></b></div>
+        <div><span>使用时间</span><b>{detail.useTime||'—'}</b></div>
+        <div><span>关联订单</span><b className="mono">{detail.orderNo||'—'}</b></div>
+        <div><span>订单金额</span><b>{detail.orderNo?mcMoney(detail.orderAmount):'—'}</b></div>
+        <div><span>优惠金额</span><b>{detail.orderNo?`-${mcMoney(detail.discountAmount)}`:'—'}</b></div>
+        <div><span>订单实付</span><b>{detail.orderNo?mcMoney(detail.orderAmount-detail.discountAmount):'—'}</b></div>
+      </div></div>
+      <div className="drawer-actions"><button onClick={()=>setDetail(null)}>关闭</button></div>
+    </aside></div>}
+  </>;
+}
+
+function MerchantCoupons({ notify, route, navigate }) {
+  const [coupons,setCoupons]=useState(MERCHANT_COUPONS);
+  const [records]=useState(MERCHANT_COUPON_RECORDS);
+  const requested=routeParam(route,'tab');
+  const tab=requested==='领取记录'||requested==='使用记录'?requested:'优惠券';
+  return <section className="admin-page merchant-coupon-page" data-screen-label={`商家后台-优惠券管理-${tab}`}>
+    <MerchantCouponTabs tab={tab} navigate={navigate}/>
+    {tab==='领取记录'&&<MerchantCouponRecords mode="receive" coupons={coupons} records={records} notify={notify} route={route} navigate={navigate}/>}
+    {tab==='使用记录'&&<MerchantCouponRecords mode="usage" coupons={coupons} records={records} notify={notify} route={route} navigate={navigate}/>}
+    {tab==='优惠券'&&<MerchantCouponList coupons={coupons} setCoupons={setCoupons} notify={notify} navigate={navigate}/>}
+  </section>;
+}
+
 function AdminOverview({ surface, navigate }) {
   const merchant = surface === 'merchant';
   // 指标口径对齐真实 /mch/dashboard/overview 与 /admin/dashboard/overview；
@@ -7599,6 +7993,7 @@ function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   else if (surface === 'platform' && page === 'feedback') content = <AdminFeedback notify={notify}/>;
   else if (surface === 'merchant' && page === 'orders') content = <MerchantOrders notify={notify} navigate={navigate} route={route}/>;
   else if (surface === 'merchant' && page === 'reviews') content = <MerchantReviews notify={notify} route={route}/>;
+  else if (surface === 'merchant' && page === 'coupons') content = <MerchantCoupons notify={notify} route={route} navigate={navigate}/>;
   else if (surface === 'merchant' && page === 'products') content = <MerchantProducts notify={notify} navigate={navigate}/>;
   else if (surface === 'merchant' && page === 'sku') content = <MerchantSku notify={notify} navigate={navigate} route={route}/>;
   else if (surface === 'merchant' && page === 'categories') content = <MerchantCategories notify={notify}/>;
