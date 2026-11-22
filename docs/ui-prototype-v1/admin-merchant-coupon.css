@@ -3,11 +3,6 @@
 
 .merchant-coupon-page .admin-table-frame { overflow-x: auto; }
 
-/* ---------- 页面 Tab ---------- */
-.mc-tabs { display: flex; gap: 22px; height: 40px; margin: 0 0 14px; border-bottom: 1px solid var(--line); }
-.mc-tabs button { display: inline-flex; height: 40px; align-items: center; padding: 0 2px; border: 0; border-bottom: 2px solid transparent; color: var(--muted); background: transparent; font-size: 12px; }
-.mc-tabs button.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 700; }
-
 /* ---------- 筛选 ---------- */
 .merchant-coupon-page .filter-fields label { min-width: 0; }
 .merchant-coupon-page .filter-fields label:nth-child(1) { width: 210px; }

@@ -4955,11 +4955,6 @@ function mcCouponFormError(form, origin) {
   return '';
 }
 
-function MerchantCouponTabs({ tab, navigate }) {
-  const tabs=['优惠券','领取记录','使用记录'];
-  return <div className="mc-tabs">{tabs.map((item)=><button key={item} className={tab===item?'active':''} onClick={()=>{ if(item!==tab) navigate(item==='优惠券'?'merchant/coupons':`merchant/coupons?tab=${encodeURIComponent(item)}`); }}>{item}</button>)}</div>;
-}
-
 function MerchantCouponList({ coupons, setCoupons, notify, navigate }) {
   const emptyQuery={ keyword:'', type:'', status:'', useRange:'' };
   const [draft,setDraft]=useState(emptyQuery);
@@ -5247,7 +5242,6 @@ function MerchantCoupons({ notify, route, navigate }) {
   const requested=routeParam(route,'tab');
   const tab=requested==='领取记录'||requested==='使用记录'?requested:'优惠券';
   return <section className="admin-page merchant-coupon-page" data-screen-label={`商家后台-优惠券管理-${tab}`}>
-    <MerchantCouponTabs tab={tab} navigate={navigate}/>
     {tab==='领取记录'&&<MerchantCouponRecords mode="receive" coupons={coupons} records={records} notify={notify} route={route} navigate={navigate}/>}
     {tab==='使用记录'&&<MerchantCouponRecords mode="usage" coupons={coupons} records={records} notify={notify} route={route} navigate={navigate}/>}
     {tab==='优惠券'&&<MerchantCouponList coupons={coupons} setCoupons={setCoupons} notify={notify} navigate={navigate}/>}
