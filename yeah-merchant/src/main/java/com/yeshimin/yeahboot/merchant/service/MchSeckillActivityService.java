@@ -1,6 +1,7 @@
 package com.yeshimin.yeahboot.merchant.service;
 
 import cn.hutool.core.bean.BeanUtil;
+import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -23,8 +24,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -47,12 +51,59 @@ public class MchSeckillActivityService {
     /**
      * 查询活动
      */
-    public IPage<SeckillActivityVo> query(Page<SeckillActivityEntity> page, SeckillActivityEntity query) {
+    public IPage<SeckillActivityVo> query(Page<SeckillActivityEntity> page, SeckillActivityEntity query,
+                                          String keyword, Long userId) {
         LambdaQueryWrapper<SeckillActivityEntity> queryWrapper =
                 QueryHelper.getQueryWrapper(query, SeckillActivityEntity.class);
         // 查询发布后所有活动，发布到结束活动
         queryWrapper.in(SeckillActivityEntity::getStatus, SeckillActivityStatusEnum.PUBLISHED_STATUS);
-        return activityRepo.page(page, queryWrapper).convert(e -> BeanUtil.copyProperties(e, SeckillActivityVo.class));
+        if (StrUtil.isNotBlank(keyword)) {
+            String kw = keyword.trim();
+            queryWrapper.and(w -> w.like(SeckillActivityEntity::getName, kw)
+                    .or().like(SeckillActivityEntity::getDescription, kw));
+        }
+        queryWrapper.orderByAsc(SeckillActivityEntity::getSort).orderByDesc(SeckillActivityEntity::getId);
+        IPage<SeckillActivityVo> result = activityRepo.page(page, queryWrapper)
+                .convert(e -> BeanUtil.copyProperties(e, SeckillActivityVo.class));
+        fillActivitySummary(result.getRecords(), userId);
+        return result;
+    }
+
+    /**
+     * 填充活动列表的场次与商家报名汇总
+     */
+    private void fillActivitySummary(List<SeckillActivityVo> records, Long userId) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> activityIds = records.stream().map(SeckillActivityVo::getId).collect(Collectors.toList());
+        Map<Long, Long> sessionCountMap = sessionRepo.countMapByActivityIds(activityIds);
+        Map<Long, String> firstSessionNameMap = new HashMap<>();
+        for (SeckillSessionEntity session : sessionRepo.findListByActivityIds(activityIds)) {
+            firstSessionNameMap.putIfAbsent(session.getActivityId(), session.getName());
+        }
+        Map<Long, List<SeckillActivityApplyEntity>> applyMap = Collections.emptyMap();
+        if (userId != null) {
+            applyMap = seckillActivityApplyRepo.findListByMchId(userId).stream()
+                    .filter(apply -> activityIds.contains(apply.getActivityId()))
+                    .collect(Collectors.groupingBy(SeckillActivityApplyEntity::getActivityId));
+        }
+        for (SeckillActivityVo vo : records) {
+            vo.setSessionCount(sessionCountMap.getOrDefault(vo.getId(), 0L));
+            vo.setFirstSessionName(firstSessionNameMap.get(vo.getId()));
+            List<SeckillActivityApplyEntity> applies =
+                    applyMap.getOrDefault(vo.getId(), Collections.emptyList());
+            vo.setApplyCount((long) applies.size());
+            vo.setPendingCount(applies.stream()
+                    .filter(apply -> Objects.equals(apply.getAuditStatus(),
+                            SeckillActivityApplyAuditStatusEnum.PENDING.getIntValue())).count());
+            vo.setPassedCount(applies.stream()
+                    .filter(apply -> Objects.equals(apply.getAuditStatus(),
+                            SeckillActivityApplyAuditStatusEnum.PASSED.getIntValue())).count());
+            vo.setRejectedCount(applies.stream()
+                    .filter(apply -> Objects.equals(apply.getAuditStatus(),
+                            SeckillActivityApplyAuditStatusEnum.REJECTED.getIntValue())).count());
+        }
     }
 
     /**
@@ -76,7 +127,9 @@ public class MchSeckillActivityService {
             throw new BaseException("活动未发布");
         }
         LambdaQueryWrapper<SeckillSessionEntity> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(SeckillSessionEntity::getActivityId, activityId);
+        queryWrapper.eq(SeckillSessionEntity::getActivityId, activityId)
+                .orderByAsc(SeckillSessionEntity::getSort)
+                .orderByAsc(SeckillSessionEntity::getBeginTime);
         return sessionRepo.list(queryWrapper).stream()
                 .map(e -> BeanUtil.copyProperties(e, SeckillSessionVo.class)).collect(Collectors.toList());
     }
@@ -135,7 +188,7 @@ public class MchSeckillActivityService {
                 .map(SeckillApplySkuItemDto::getSeckillPrice)
                 .min(BigDecimal::compareTo).get();
         BigDecimal maxOriginPrice = dto.getSkuList().stream()
-                .map(SeckillApplySkuItemDto::getSeckillPrice)
+                .map(SeckillApplySkuItemDto::getOriginPrice)
                 .max(BigDecimal::compareTo).get();
         BigDecimal maxSeckillPrice = dto.getSkuList().stream()
                 .map(SeckillApplySkuItemDto::getSeckillPrice)

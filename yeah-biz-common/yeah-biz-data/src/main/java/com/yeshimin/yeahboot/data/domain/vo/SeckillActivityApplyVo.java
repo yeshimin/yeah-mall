@@ -49,6 +49,11 @@ public class SeckillActivityApplyVo extends BaseDomain {
     private String activityName;
 
     /**
+     * 店铺原始商品SPU ID
+     */
+    private Long spuId;
+
+    /**
      * 秒杀场次ID
      */
     private Long sessionId;
@@ -57,6 +62,16 @@ public class SeckillActivityApplyVo extends BaseDomain {
      * 秒杀活动场次名称
      */
     private String sessionName;
+
+    /**
+     * 场次开始时间
+     */
+    private LocalDateTime sessionBeginTime;
+
+    /**
+     * 场次结束时间
+     */
+    private LocalDateTime sessionEndTime;
 
     /**
      * 秒杀商品SPU ID

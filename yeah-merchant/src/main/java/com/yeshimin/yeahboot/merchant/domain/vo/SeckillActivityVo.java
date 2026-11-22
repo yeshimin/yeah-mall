@@ -54,4 +54,34 @@ public class SeckillActivityVo extends BaseDomain {
      * 活动状态：见代码枚举 SeckillActivityStatusEnum
      */
     private String status;
+
+    /**
+     * 活动场次数量
+     */
+    private Long sessionCount;
+
+    /**
+     * 首个场次名称（按开始时间升序）
+     */
+    private String firstSessionName;
+
+    /**
+     * 当前商家报名总数
+     */
+    private Long applyCount;
+
+    /**
+     * 当前商家待审核报名数
+     */
+    private Long pendingCount;
+
+    /**
+     * 当前商家审核通过报名数
+     */
+    private Long passedCount;
+
+    /**
+     * 当前商家审核驳回报名数
+     */
+    private Long rejectedCount;
 }

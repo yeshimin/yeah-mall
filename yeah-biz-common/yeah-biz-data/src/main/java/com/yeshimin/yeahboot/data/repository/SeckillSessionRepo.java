@@ -32,6 +32,17 @@ public class SeckillSessionRepo extends BaseRepo<SeckillSessionMapper, SeckillSe
     }
 
     /**
+     * 按活动批量查询场次
+     */
+    public List<SeckillSessionEntity> findListByActivityIds(Collection<Long> activityIds) {
+        if (activityIds == null || activityIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return lambdaQuery().in(SeckillSessionEntity::getActivityId, activityIds)
+                .orderByAsc(SeckillSessionEntity::getBeginTime).list();
+    }
+
+    /**
      * 按活动批量统计场次数量
      */
     public Map<Long, Long> countMapByActivityIds(Collection<Long> activityIds) {

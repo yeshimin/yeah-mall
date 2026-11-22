@@ -5248,6 +5248,406 @@ function MerchantCoupons({ notify, route, navigate }) {
   </section>;
 }
 
+/* ---------- 商家后台·秒杀管理 ---------- */
+function MerchantSeckill({ notify, route, navigate }) {
+  const requested=routeParam(route,'tab');
+  const tab=['活动列表','报名记录','秒杀商品'].includes(requested)?requested:'活动列表';
+  const [applies,setApplies]=useState(MCH_SECKILL_APPLIES);
+  const [products,setProducts]=useState(MCH_SECKILL_PRODUCTS);
+  const submitApplication=(payload)=>{
+    const stamp=Date.now();
+    const apply={ ...payload, applyId:`msa-${stamp}`, seckillSpuId:`msp-${stamp}`, auditStatus:1, applyRemark:payload.applyRemark||'', auditRemark:'', applyTime:msNowFull(), auditTime:'' };
+    setApplies((current)=>[apply,...current]);
+    setProducts((current)=>[msBuildSeckillProduct(apply),...current]);
+  };
+  return <section className="admin-page merchant-seckill-page" data-screen-label={`商家后台-秒杀管理-${tab}`}>
+    {tab==='活动列表'&&<MerchantSeckillActivities activities={MCH_SECKILL_ACTIVITIES} sessions={MCH_SECKILL_SESSIONS} applies={applies} products={products} notify={notify} navigate={navigate} onSubmit={submitApplication}/>}
+    {tab==='报名记录'&&<MerchantSeckillApplyRecords applies={applies} activities={MCH_SECKILL_ACTIVITIES} sessions={MCH_SECKILL_SESSIONS} products={products} route={route} notify={notify} navigate={navigate}/>}
+    {tab==='秒杀商品'&&<MerchantSeckillProducts products={products} activities={MCH_SECKILL_ACTIVITIES} sessions={MCH_SECKILL_SESSIONS} route={route} notify={notify} navigate={navigate}/>}
+  </section>;
+}
+
+function MerchantSeckillActivities({ activities, sessions, applies, products, notify, navigate, onSubmit }) {
+  const [draft,setDraft]=useState({ keyword:'', status:'全部状态' });
+  const [query,setQuery]=useState({ keyword:'', status:'全部状态' });
+  const [detailId,setDetailId]=useState('');
+  const [applying,setApplying]=useState(null);
+  const filtered=activities.filter((activity)=>{
+    const keyword=query.keyword.trim();
+    const keywordMatch=!keyword||`${activity.name}${activity.description}`.includes(keyword);
+    const statusMatch=query.status==='全部状态'||msActivityMeta(activity.status).label===query.status;
+    return keywordMatch&&statusMatch;
+  }).sort((a,b)=>a.sort-b.sort);
+  const detail=activities.find((activity)=>activity.id===detailId);
+  const openApply=(activity)=>{
+    if(String(activity.status)!=='3') return notify(`当前活动${msActivityMeta(activity.status).hint}`);
+    setDetailId('');
+    setApplying(activity);
+  };
+  const goRecords=(activityId)=>navigate(`merchant/seckill?tab=${encodeURIComponent('报名记录')}&activityId=${activityId}`);
+  const goProducts=(activityId)=>navigate(`merchant/seckill?tab=${encodeURIComponent('秒杀商品')}&activityId=${activityId}`);
+  const openCount=activities.filter((activity)=>String(activity.status)==='3').length;
+  return <>
+    <FilterBar onReset={()=>{const empty={keyword:'',status:'全部状态'};setDraft(empty);setQuery(empty);}} onSearch={()=>setQuery({...draft})}>
+      <label><span>活动名称</span><input value={draft.keyword} onChange={(event)=>setDraft({...draft,keyword:event.target.value})} onKeyDown={(event)=>event.key==='Enter'&&setQuery({...draft})} placeholder="搜索活动名称或说明"/></label>
+      <label><span>活动状态</span><select value={draft.status} onChange={(event)=>setDraft({...draft,status:event.target.value})}><option>全部状态</option><option>已发布</option><option>报名中</option><option>报名结束</option><option>进行中</option><option>已结束</option></select></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <div className="ms-table-intro">
+        <span><AdminIcon name="Lightning" size={15}/>平台已发布的活动展示在此处，报名中的活动可提交店铺商品参加。</span>
+        <div className="ms-intro-right"><span className="ms-open-chip"><i></i>{openCount} 个活动正在报名</span><b>共 {filtered.length} 个活动</b></div>
+      </div>
+      <table data-align-table="t51" className="admin-table ms-activity-table">
+        <thead><tr><th>活动</th><th>报名时间</th><th>活动时间</th><th>场次</th><th>我的报名</th><th>活动状态</th><th className="actions">操作</th></tr></thead>
+        <tbody>{filtered.map((activity)=>{
+          const meta=msActivityMeta(activity.status);
+          const activitySessions=msSessionsOf(activity.id);
+          const myApplies=applies.filter((apply)=>apply.activityId===activity.id);
+          const pending=myApplies.filter((apply)=>apply.auditStatus===1).length;
+          const passed=myApplies.filter((apply)=>apply.auditStatus===2).length;
+          const rejected=myApplies.filter((apply)=>apply.auditStatus===3).length;
+          const applyHint=pending?`${pending} 个待审核`:passed?`${passed} 个已通过`:rejected?`${rejected} 个已驳回`:'';
+          return <tr key={activity.id}>
+            <td><div className="cb"><div className="ms-activity-cell"><span className="ms-thumb"><ProductArt type={activity.art}/></span><span className="ms-activity-copy"><b>{activity.name}</b><small>{activity.description}</small></span></div></div></td>
+            <td><div className="cb"><div className="ms-range-cell"><b>{msShortTime(activity.applyBeginTime)}</b><small>至 {msShortTime(activity.applyEndTime)}</small></div></div></td>
+            <td><div className="cb"><div className="ms-range-cell"><b>{msShortTime(activity.activityBeginTime)}</b><small>至 {msShortTime(activity.activityEndTime)}</small></div></div></td>
+            <td><div className="cb"><div className="ms-session-summary"><b>{activity.sessionCount} 场</b><small>{activitySessions.length?`${activitySessions[0].name} 起`:'待配置'}</small></div></div></td>
+            <td><div className="cb"><div className="ms-apply-count"><b className={myApplies.length?'':'is-muted'}>{myApplies.length?`${myApplies.length} 个商品`:'未报名'}</b>{applyHint&&<small>{applyHint}</small>}</div></div></td>
+            <td><div className="cb"><StatusTicket tone={meta.tone} title={meta.hint}>{meta.label}</StatusTicket></div></td>
+            <td className="actions"><div className="cb ms-actions"><button className="table-link" onClick={()=>setDetailId(activity.id)}>详情</button>{String(activity.status)==='3'?<button className="table-link" onClick={()=>openApply(activity)}>申请参加</button>:<span className="ms-action-hint">{meta.hint}</span>}</div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="Lightning" size={28}/><b>没有匹配的秒杀活动</b><span>调整活动名称或状态后重新查询</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+
+    {detail&&(()=>{
+      const meta=msActivityMeta(detail.status);
+      const detailSessions=msSessionsOf(detail.id);
+      const myApplies=applies.filter((apply)=>apply.activityId===detail.id);
+      const myProducts=products.filter((product)=>product.activityId===detail.id);
+      return <div className="drawer-mask" onClick={()=>setDetailId('')}><aside className="admin-drawer ms-activity-drawer" onClick={(event)=>event.stopPropagation()}>
+        <div className="drawer-head"><div><span className="drawer-kicker">SECKILL ACTIVITY</span><h2>活动详情</h2></div><button onClick={()=>setDetailId('')}>×</button></div>
+        <div className="ms-drawer-hero">
+          <span className="ms-drawer-cover"><ProductArt type={detail.art}/></span>
+          <div className="ms-drawer-hero-copy"><div className="ms-drawer-title"><h3>{detail.name}</h3><StatusTicket tone={meta.tone}>{meta.label}</StatusTicket></div><p>{detail.description}</p><span className="ms-drawer-meta"><AdminIcon name="Clock" size={13}/>{meta.hint} · 活动编号 {detail.id}</span></div>
+        </div>
+        <div className="description-grid">
+          <div className="wide"><span>报名时间</span><b>{detail.applyBeginTime.slice(0,16)} 至 {detail.applyEndTime.slice(0,16)}</b></div>
+          <div className="wide"><span>活动时间</span><b>{detail.activityBeginTime.slice(0,16)} 至 {detail.activityEndTime.slice(0,16)}</b></div>
+          <div><span>活动场次</span><b>{detail.sessionCount} 场</b></div>
+          <div><span>我的报名</span><b>{myApplies.length} 个商品</b></div>
+        </div>
+        <div className="drawer-section"><h3>活动场次</h3>
+          {detailSessions.length?<div className="ms-session-list">{detailSessions.map((session,index)=><article key={session.id} className={`ms-session-item${session.enabled?'':' is-off'}`}><span className="ms-session-index">{index+1}</span><div><b>{session.name}</b><small>{msShortTime(session.beginTime)} – {session.endTime.slice(11,16)} · {seckillWeekday(session.beginTime)}</small></div><StatusTicket tone={session.enabled?'success':'neutral'} small>{session.enabled?'启用':'停用'}</StatusTicket></article>)}</div>:<div className="admin-empty is-compact"><AdminIcon name="Clock" size={24}/><b>暂未配置场次</b><span>活动开始前需由平台补充场次</span></div>}
+        </div>
+        <div className="drawer-section"><h3>我的报名</h3>
+          {myApplies.length?<div className="ms-mini-apply-list">{myApplies.map((apply)=>{const audit=msAuditMeta(apply.auditStatus);return <button key={apply.applyId} onClick={()=>goRecords(detail.id)}><span className="ms-mini-art"><ProductArt type={apply.art}/></span><span className="ms-mini-copy"><b>{apply.spuName}</b><small>{msSessionName(apply.sessionId)} · {msShortTime(apply.applyTime)}</small></span><StatusTicket tone={audit.tone} small>{audit.label}</StatusTicket><AdminIcon name="chevron" size={14}/></button>;})}</div>:<div className="admin-empty is-compact"><AdminIcon name="DocumentChecked" size={24}/><b>尚未报名本活动</b><span>{String(detail.status)==='3'?'可提交店铺商品参加秒杀':'当前不在报名期'}</span></div>}
+        </div>
+        <div className="drawer-actions"><button onClick={()=>setDetailId('')}>关闭</button>{myApplies.length>0&&<button onClick={()=>goRecords(detail.id)}>查看报名记录</button>}{myProducts.length>0&&<button onClick={()=>goProducts(detail.id)}>查看秒杀商品</button>}{String(detail.status)==='3'&&<button className="primary" onClick={()=>openApply(detail)}>申请参加</button>}</div>
+      </aside></div>;
+    })()}
+
+    {applying&&<MerchantSeckillApplyDialog activity={applying} applies={applies} notify={notify} onClose={()=>setApplying(null)} onSubmit={(payload)=>{onSubmit(payload);setApplying(null);notify('报名已提交，等待平台审核');}}/>}
+  </>;
+}
+
+function MerchantSeckillApplyDialog({ activity, applies, notify, onClose, onSubmit }) {
+  const sessionOptions=msSessionsOf(activity.id);
+  const [sessionId,setSessionId]=useState(sessionOptions.find((session)=>session.enabled)?.id||sessionOptions[0]?.id||'');
+  const [spu,setSpu]=useState(null);
+  const [spuName,setSpuName]=useState('');
+  const [detailDesc,setDetailDesc]=useState('');
+  const [images,setImages]=useState([]);
+  const [skuDrafts,setSkuDrafts]=useState({});
+  const [chosenSkuIds,setChosenSkuIds]=useState([]);
+  const [applyRemark,setApplyRemark]=useState('');
+  const [error,setError]=useState('');
+  const [pickerOpen,setPickerOpen]=useState(false);
+  const [pickerKeyword,setPickerKeyword]=useState('');
+  const [pickerCandidate,setPickerCandidate]=useState('');
+  const selectedSession=sessionOptions.find((session)=>session.id===sessionId);
+  const skus=spu?MERCHANT_SKUS.filter((sku)=>sku.spuId===spu.id):[];
+  const blockedKeys=new Set(applies.filter((apply)=>apply.auditStatus===1||apply.auditStatus===2).map((apply)=>msApplyBlockKey(apply.sessionId,apply.spuId)));
+  const blockedNow=Boolean(spu&&sessionId&&blockedKeys.has(msApplyBlockKey(sessionId,spu.id)));
+  const selectableSkus=skus.filter((sku)=>sku.stock>0);
+  const allChecked=selectableSkus.length>0&&selectableSkus.every((sku)=>chosenSkuIds.includes(sku.id));
+  const chosenRows=skus.filter((sku)=>chosenSkuIds.includes(sku.id)).map((sku)=>({ sku, draft:skuDrafts[sku.id]||{} }));
+  const totalStock=chosenRows.reduce((sum,row)=>sum+Number(row.draft.stock||0),0);
+  const priceValues=chosenRows.map((row)=>Number(row.draft.seckillPrice||0)).filter((value)=>value>0);
+  const minPrice=priceValues.length?Math.min(...priceValues):0;
+  const maxPrice=priceValues.length?Math.max(...priceValues):0;
+  const pickerProducts=MERCHANT_PRODUCTS.filter((product)=>product.isEnabled).filter((product)=>!pickerKeyword.trim()||`${product.name}${product.subtitle}`.includes(pickerKeyword.trim()));
+  const pickerCandidateProduct=pickerProducts.find((product)=>product.id===pickerCandidate);
+  const pickerCandidateBlocked=Boolean(pickerCandidateProduct&&blockedKeys.has(msApplyBlockKey(sessionId,pickerCandidateProduct.id)));
+  const updateDraft=(id,patch)=>setSkuDrafts((current)=>({ ...current,[id]:{ ...(current[id]||{}),...patch } }));
+  const toggleSku=(id)=>setChosenSkuIds((current)=>current.includes(id)?current.filter((item)=>item!==id):[...current,id]);
+  const toggleAll=()=>setChosenSkuIds(allChecked?[]:selectableSkus.map((sku)=>sku.id));
+  const openPicker=()=>{
+    if(!sessionId){setError('请先选择活动场次');return;}
+    setPickerKeyword('');
+    setPickerCandidate(spu?.id||'');
+    setPickerOpen(true);
+  };
+  const chooseProduct=(product)=>{
+    const productSkus=MERCHANT_SKUS.filter((sku)=>sku.spuId===product.id);
+    const drafts={};
+    productSkus.forEach((sku)=>{ drafts[sku.id]={ specCode:sku.specCode, originPrice:sku.price, seckillPrice:(Number(sku.price)*0.8).toFixed(2), stock:Math.min(sku.stock,10) }; });
+    setSpu(product);
+    setSpuName(product.name);
+    setDetailDesc(product.detailDesc.replace(/<[^>]+>/g,''));
+    setImages([product.art]);
+    setSkuDrafts(drafts);
+    setChosenSkuIds(productSkus.filter((sku)=>sku.stock>0).map((sku)=>sku.id));
+    setPickerOpen(false);
+    setError('');
+  };
+  const submit=()=>{
+    if(!sessionId) return setError('请选择活动场次');
+    if(!spu) return setError('请选择要报名的店铺商品');
+    if(blockedNow) return setError('该商品在当前场次已报名且正在审核或已通过，请更换场次或商品');
+    if(!spuName.trim()) return setError('请输入报名商品名称');
+    if(!detailDesc.trim()) return setError('请输入报名商品描述');
+    if(!images.length) return setError('请至少保留 1 张轮播图');
+    if(!chosenSkuIds.length) return setError('请至少选择 1 个参与秒杀的 SKU');
+    for(const { sku,draft } of chosenRows){
+      const origin=Number(draft.originPrice);
+      const price=Number(draft.seckillPrice);
+      const stock=Number(draft.stock);
+      if(!String(draft.specCode||'').trim()) return setError(`请填写「${sku.name}」的规格编码`);
+      if(!(origin>0)) return setError(`请填写「${sku.name}」的有效原价`);
+      if(!(price>0)) return setError(`请填写「${sku.name}」的有效秒杀价`);
+      if(price>=origin) return setError(`「${sku.name}」的秒杀价需低于原价`);
+      if(!Number.isInteger(stock)||stock<1) return setError(`「${sku.name}」的活动库存需为正整数`);
+      if(stock>sku.stock) return setError(`「${sku.name}」的活动库存不可超过当前可售 ${sku.stock} 件`);
+    }
+    onSubmit({ activityId:activity.id, sessionId, spuId:spu.id, spuName:spuName.trim(), art:spu.art, detailDesc:detailDesc.trim(), images:[...images], applyRemark:applyRemark.trim(), skuList:chosenRows.map(({ sku,draft },index)=>({ id:`msku-${Date.now()}-${index}`, skuId:sku.id, name:sku.name, specCode:String(draft.specCode).trim(), originPrice:Number(draft.originPrice).toFixed(2), seckillPrice:Number(draft.seckillPrice).toFixed(2), stock:Number(draft.stock), mainImage:true })) });
+  };
+  return <div className="dialog-mask" onClick={onClose}><section className="admin-dialog ms-apply-dialog" onClick={(event)=>event.stopPropagation()}>
+    <div className="dialog-head"><div><span className="drawer-kicker">SECKILL APPLICATION</span><h2>申请参加「{activity.name}」</h2></div><button onClick={onClose}>×</button></div>
+    <div className="ms-apply-layout">
+      <div className="ms-apply-main">
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>01</span><div><b>选择活动场次</b><small>报名商品将参与所选场次的秒杀，请确认场次时间</small></div></div>
+          <div className="ms-session-options">{sessionOptions.map((session)=><button type="button" key={session.id} disabled={!session.enabled} className={sessionId===session.id?'active':''} onClick={()=>{setSessionId(session.id);setError('');}}><span className="ms-option-radio"><i></i></span><span className="ms-option-copy"><b>{session.name}</b><small>{msShortTime(session.beginTime)} – {session.endTime.slice(11,16)} · {seckillWeekday(session.beginTime)}</small></span>{!session.enabled&&<StatusTicket tone="neutral" small>停用</StatusTicket>}</button>)}</div>
+        </section>
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>02</span><div><b>选择报名商品</b><small>仅可选择当前店铺已上架且存在可售 SKU 的商品</small></div></div>
+          {spu?<div className="ms-picked-product"><span className="ms-picked-art"><ProductArt type={spu.art}/></span><div className="ms-picked-copy"><b>{spu.name}</b><small>{spu.categoryName} · {skus.length} 个 SKU · 可售 {skus.reduce((sum,sku)=>sum+sku.stock,0)} 件</small>{blockedNow&&<em>该商品在当前场次已报名</em>}</div><button onClick={openPicker}>更换商品</button></div>:<button type="button" className="ms-pick-empty" onClick={openPicker}><AdminIcon name="plus" size={18}/><span><b>选择店铺商品</b><small>从当前店铺已上架商品中选择一个 SPU</small></span></button>}
+        </section>
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>03</span><div><b>报名商品信息</b><small>买家将在秒杀活动页看到以下内容</small></div></div>
+          <div className="ms-form-grid">
+            <label className="dialog-field wide"><span>报名商品名称 <i className="ms-required">*</i></span><input value={spuName} disabled={!spu} onChange={(event)=>setSpuName(event.target.value)} placeholder="选择商品后自动带入，可修改"/></label>
+            <div className="dialog-field wide"><span>商品主图</span><div className="ms-cover-row"><span className="ms-cover-preview">{spu?<ProductArt type={spu.art}/>:<AdminIcon name="image" size={22}/>}</span><div><b>沿用店铺商品主图</b><small>提交报名时会一并标记图片为已使用，避免被清理任务回收。</small></div></div></div>
+            <label className="dialog-field wide"><span>商品描述 <i className="ms-required">*</i></span><textarea value={detailDesc} disabled={!spu} onChange={(event)=>setDetailDesc(event.target.value)} placeholder="请输入秒杀商品描述"/></label>
+            <div className="dialog-field wide"><span>轮播图 <i className="ms-required">*</i><small>至少 1 张，最多 5 张</small></span><div className="ms-image-list">{images.map((art,index)=><span className="ms-image-chip" key={`${art}-${index}`}><ProductArt type={art}/><button type="button" onClick={()=>setImages(images.filter((_,itemIndex)=>itemIndex!==index))}>×</button></span>)}{spu&&images.length<5&&<button type="button" className="ms-image-add" onClick={()=>setImages([...images,spu.art])}><AdminIcon name="plus" size={18}/><span>添加</span></button>}</div></div>
+          </div>
+        </section>
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>04</span><div><b>选择参与秒杀的 SKU</b><small>秒杀价需低于原价，活动库存不可超过当前可售库存</small></div></div>
+          {spu?<div className="ms-sku-editor-wrap"><table className="ms-sku-editor"><thead><tr><th className="ms-check"><input type="checkbox" checked={allChecked} onChange={toggleAll}/></th><th>SKU 名称</th><th>规格编码</th><th>原价</th><th>秒杀价</th><th>活动库存</th></tr></thead><tbody>{skus.map((sku)=>{const draft=skuDrafts[sku.id]||{};const checked=chosenSkuIds.includes(sku.id);const soldOut=sku.stock<=0;return <tr key={sku.id} className={`${checked?'is-checked':''}${soldOut?' is-soldout':''}`}><td className="ms-check"><div className="cb"><input type="checkbox" checked={checked} disabled={soldOut} onChange={()=>toggleSku(sku.id)}/></div></td><td><div className="cb"><b>{sku.name}</b><small className="cell-sub">可售 {sku.stock} 件{soldOut?' · 已售罄':''}</small></div></td><td><div className="cb"><input className="ms-sku-input" value={draft.specCode||''} disabled={!checked} onChange={(event)=>updateDraft(sku.id,{ specCode:event.target.value })}/></div></td><td><div className="cb"><span className="ms-price-input"><i>¥</i><input value={draft.originPrice||''} disabled={!checked} onChange={(event)=>updateDraft(sku.id,{ originPrice:event.target.value })}/></span></div></td><td><div className="cb"><span className="ms-price-input is-dark"><i>¥</i><input value={draft.seckillPrice||''} disabled={!checked} onChange={(event)=>updateDraft(sku.id,{ seckillPrice:event.target.value })}/></span></div></td><td><div className="cb"><input type="number" min="1" max={sku.stock} className="ms-stock-input" value={draft.stock??''} disabled={!checked} onChange={(event)=>updateDraft(sku.id,{ stock:Number(event.target.value) })}/><small className="cell-sub">上限 {sku.stock}</small></div></td></tr>;})}</tbody></table>{!skus.length&&<div className="admin-empty is-compact"><b>该商品暂无 SKU</b><span>请先在商品管理中配置 SKU 后再报名</span></div>}</div>:<div className="ms-sku-placeholder"><AdminIcon name="Goods" size={26}/><b>请先选择报名商品</b><span>选择商品后可勾选参与秒杀的 SKU 并设置活动价与库存</span></div>}
+        </section>
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>05</span><div><b>申请备注</b><small>选填，可向平台说明活动准备情况</small></div></div>
+          <label className="dialog-field"><span>备注内容 <small>{applyRemark.length}/200</small></span><textarea maxLength={200} value={applyRemark} onChange={(event)=>setApplyRemark(event.target.value)} placeholder="例如：活动库存已备货完成，希望主推标准版"/></label>
+        </section>
+      </div>
+      <aside className="ms-apply-aside">
+        <div className="ms-summary-panel">
+          <span className="ms-summary-kicker">APPLICATION SUMMARY</span>
+          <h3>报名确认</h3>
+          <div className="ms-summary-product">{spu?<><span className="ms-summary-art"><ProductArt type={spu.art}/></span><div><b>{spuName||spu.name}</b><small>{spu.categoryName} · {chosenSkuIds.length}/{skus.length} 个 SKU</small></div></>:<div className="ms-summary-empty">尚未选择商品</div>}</div>
+          <div className="ms-summary-rows">
+            <div><span>活动</span><b>{activity.name}</b></div>
+            <div><span>场次</span><b>{selectedSession?`${selectedSession.name} · ${msShortTime(selectedSession.beginTime)}`:'待选择'}</b></div>
+            <div><span>秒杀价</span><b>{minPrice?msPriceRange(minPrice,maxPrice):'待设置'}</b></div>
+            <div><span>活动库存</span><b>{totalStock} 件</b></div>
+          </div>
+          <div className="ms-summary-notice"><AdminIcon name="warning" size={14}/><span>提交后由平台审核，审核通过后商品才会进入秒杀活动。同一场次同一商品仅可报名一次。</span></div>
+        </div>
+      </aside>
+    </div>
+    {error&&<div className="ms-dialog-error"><AdminIcon name="warning" size={15}/><span>{error}</span></div>}
+    <div className="dialog-actions"><button onClick={onClose}>取消</button><button className="primary" onClick={submit}>提交报名</button></div>
+
+    {pickerOpen&&<div className="dialog-mask mc-nested-mask" onClick={()=>setPickerOpen(false)}><section className="admin-dialog ms-picker-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">SELECT PRODUCT</span><h2>选择报名商品</h2></div><button onClick={()=>setPickerOpen(false)}>×</button></div>
+      <div className="ms-picker-toolbar"><label><AdminIcon name="search" size={16}/><input value={pickerKeyword} onChange={(event)=>setPickerKeyword(event.target.value)} placeholder="搜索商品名称"/></label><span>仅展示当前店铺已上架商品</span></div>
+      <div className="admin-table-frame ms-picker-frame"><table data-align-table="t54" className="admin-table ms-picker-table"><thead><tr><th className="ms-check"></th><th>商品</th><th>分类</th><th>SKU / 可售库存</th><th>状态</th></tr></thead><tbody>{pickerProducts.map((product)=>{const productSkus=MERCHANT_SKUS.filter((sku)=>sku.spuId===product.id);const available=productSkus.reduce((sum,sku)=>sum+sku.stock,0);const blocked=blockedKeys.has(msApplyBlockKey(sessionId,product.id));const disabled=blocked||available<=0;return <tr key={product.id} className={disabled?'is-disabled':''} onClick={()=>!disabled&&setPickerCandidate(product.id)}><td className="ms-check"><div className="cb"><input type="radio" name="ms-picker-product" checked={pickerCandidate===product.id} disabled={disabled} onChange={()=>setPickerCandidate(product.id)}/></div></td><td><div className="cb"><div className="ms-picker-product"><span className="ms-picker-thumb"><ProductArt type={product.art}/></span><span><b>{product.name}</b><small>{product.subtitle}</small>{blocked&&<em>当前场次已报名</em>}</span></div></div></td><td><div className="cb">{product.categoryName}</div></td><td><div className="cb"><b>{productSkus.length} 个 SKU</b><small className="cell-sub">可售 {available} 件</small></div></td><td><div className="cb">{disabled?<StatusTicket tone="neutral" small>{blocked?'本场次已报名':'暂无可售 SKU'}</StatusTicket>:<StatusTicket tone="success" small>可报名</StatusTicket>}</div></td></tr>;})}</tbody></table>{!pickerProducts.length&&<div className="admin-empty"><AdminIcon name="Goods" size={26}/><b>没有匹配的商品</b><span>调整商品名称后重新搜索</span></div>}</div>
+      <div className="dialog-actions"><button onClick={()=>setPickerOpen(false)}>取消</button><button className="primary" disabled={!pickerCandidateProduct||pickerCandidateBlocked} onClick={()=>{if(pickerCandidateProduct)chooseProduct(pickerCandidateProduct);}}>确认选择</button></div>
+    </section></div>}
+  </section></div>;
+}
+
+function MerchantSeckillApplyRecords({ applies, activities, sessions, products, route, notify, navigate }) {
+  const initialQuery=()=>({ activityId:routeParam(route,'activityId')||'', sessionId:'', auditStatus:'全部状态' });
+  const [draft,setDraft]=useState(initialQuery);
+  const [query,setQuery]=useState(initialQuery);
+  const [detail,setDetail]=useState(null);
+  useEffect(()=>{
+    const next=initialQuery();
+    setDraft(next);
+    setQuery(next);
+    setDetail(null);
+  },[route]);
+  const appliedActivityIds=new Set(applies.map((apply)=>apply.activityId));
+  const activityOptions=activities.filter((activity)=>appliedActivityIds.has(activity.id)||activity.id===query.activityId);
+  const filtered=applies.filter((apply)=>{
+    if(query.activityId&&apply.activityId!==query.activityId) return false;
+    if(query.sessionId&&apply.sessionId!==query.sessionId) return false;
+    if(query.auditStatus!=='全部状态'&&msAuditMeta(apply.auditStatus).label!==query.auditStatus) return false;
+    return true;
+  }).sort((a,b)=>String(b.applyTime).localeCompare(String(a.applyTime)));
+  const activityName=(id)=>activities.find((activity)=>activity.id===id)?.name||msActivityName(id);
+  const sessionName=(id)=>sessions.find((session)=>session.id===id)?.name||msSessionName(id);
+  const goProducts=(activityId)=>navigate(`merchant/seckill?tab=${encodeURIComponent('秒杀商品')}&activityId=${activityId}`);
+  return <>
+    <FilterBar onReset={()=>{const empty={activityId:'',sessionId:'',auditStatus:'全部状态'};setDraft(empty);setQuery(empty);setDetail(null);}} onSearch={()=>setQuery({ ...draft })}>
+      <label><span>所属活动</span><select value={draft.activityId} onChange={(event)=>{setDraft({ ...draft,activityId:event.target.value,sessionId:'' });}}><option value="">全部活动</option>{activityOptions.map((activity)=><option key={activity.id} value={activity.id}>{activity.name}</option>)}</select></label>
+      <label><span>活动场次</span><select value={draft.sessionId} disabled={!draft.activityId} onChange={(event)=>setDraft({ ...draft,sessionId:event.target.value })}><option value="">全部场次</option>{msSessionsOf(draft.activityId).map((session)=><option key={session.id} value={session.id}>{session.name}</option>)}</select></label>
+      <label><span>审核状态</span><select value={draft.auditStatus} onChange={(event)=>setDraft({ ...draft,auditStatus:event.target.value })}><option>全部状态</option><option>待审核</option><option>审核通过</option><option>审核驳回</option></select></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <div className="ms-table-intro">
+        <span><AdminIcon name="DocumentChecked" size={15}/>报名提交后由平台审核；驳回后可更换商品或场次重新报名。</span>
+        <div className="ms-intro-right"><b>共 {filtered.length} 条报名记录</b></div>
+      </div>
+      <table data-align-table="t52" className="admin-table ms-record-table">
+        <thead><tr><th>报名商品</th><th>活动 / 场次</th><th>审核状态</th><th>报名时间</th><th>审核时间</th><th>申请备注</th><th className="actions">操作</th></tr></thead>
+        <tbody>{filtered.map((apply)=>{
+          const audit=msAuditMeta(apply.auditStatus);
+          return <tr key={apply.applyId}>
+            <td><div className="cb"><div className="ms-product-cell"><span className="ms-thumb"><ProductArt type={apply.art}/></span><span className="ms-product-copy"><b>{apply.spuName}</b><small>报名编号 <CopyableText value={apply.applyId} label="报名编号" notify={notify}/></small></span></div></div></td>
+            <td><div className="cb"><div className="ms-event-cell"><b>{activityName(apply.activityId)}</b><small>{sessionName(apply.sessionId)} · {msShortTime(msSessionById(apply.sessionId)?.beginTime)}</small></div></div></td>
+            <td><div className="cb"><div className="ms-audit-cell"><StatusTicket tone={audit.tone}>{audit.label}</StatusTicket>{apply.auditStatus===3&&apply.auditRemark&&<small title={apply.auditRemark}>已填写驳回原因</small>}</div></div></td>
+            <td><div className="cb">{apply.applyTime}</div></td>
+            <td><div className="cb">{apply.auditTime||'—'}</div></td>
+            <td><div className="cb"><span className={`ms-remark${apply.applyRemark?'':' is-empty'}`} title={apply.applyRemark}>{apply.applyRemark||'未填写'}</span></div></td>
+            <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDetail(apply)}>详情</button></div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="DocumentChecked" size={28}/><b>没有匹配的报名记录</b><span>调整活动、场次或审核状态后重新查询</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+    {detail&&(()=>{
+      const audit=msAuditMeta(detail.auditStatus);
+      const product=products.find((item)=>item.applyId===detail.applyId);
+      return <div className="drawer-mask" onClick={()=>setDetail(null)}><aside className="admin-drawer ms-record-drawer" onClick={(event)=>event.stopPropagation()}>
+        <div className="drawer-head"><div><span className="drawer-kicker">SECKILL APPLICATION</span><h2>报名详情</h2></div><button onClick={()=>setDetail(null)}>×</button></div>
+        <div className="ms-drawer-hero">
+          <span className="ms-drawer-cover"><ProductArt type={detail.art}/></span>
+          <div className="ms-drawer-hero-copy"><div className="ms-drawer-title"><h3>{detail.spuName}</h3><StatusTicket tone={audit.tone}>{audit.label}</StatusTicket></div><p className="ms-hero-sub">报名编号 <CopyableText value={detail.applyId} label="报名编号" notify={notify}/></p><span className="ms-drawer-meta"><AdminIcon name="Calendar" size={13}/>{activityName(detail.activityId)} · {sessionName(detail.sessionId)}</span></div>
+        </div>
+        {detail.auditStatus===3&&<div className="ms-audit-banner"><AdminIcon name="warning" size={16}/><div><b>审核驳回</b><span>{detail.auditRemark||'平台未填写驳回原因'}</span></div></div>}
+        <div className="description-grid">
+          <div><span>所属活动</span><b>{activityName(detail.activityId)}</b></div>
+          <div><span>活动场次</span><b>{sessionName(detail.sessionId)}</b></div>
+          <div><span>报名时间</span><b>{detail.applyTime}</b></div>
+          <div><span>审核时间</span><b>{detail.auditTime||'—'}</b></div>
+        </div>
+        <div className="drawer-section"><h3>报名商品</h3>
+          <div className="ms-detail-gallery">{detail.images.map((art,index)=><span key={`${art}-${index}`} className="ms-detail-shot"><ProductArt type={art}/></span>)}</div>
+          <div className="ms-detail-desc"><b>商品描述</b><p>{String(detail.detailDesc||'').replace(/<[^>]+>/g,'')}</p></div>
+        </div>
+        <div className="drawer-section"><h3>SKU 明细</h3>
+          <table data-align-table="t53" className="admin-table ms-sku-table"><thead><tr><th>SKU 名称</th><th>规格编码</th><th className="numeric">原价</th><th className="numeric">秒杀价</th><th className="numeric">活动库存</th></tr></thead><tbody>{detail.skuList.map((sku)=><tr key={sku.id}><td><div className="cb">{sku.name}</div></td><td><div className="cb"><span className="mono">{sku.specCode}</span></div></td><td className="numeric"><div className="cb">{msMoney(sku.originPrice)}</div></td><td className="numeric"><div className="cb ms-price-text">{msMoney(sku.seckillPrice)}</div></td><td className="numeric"><div className="cb">{sku.stock}</div></td></tr>)}</tbody></table>
+        </div>
+        <div className="drawer-section"><h3>备注信息</h3><div className="description-grid"><div className="wide"><span>申请备注</span><b>{detail.applyRemark||'未填写'}</b></div><div className="wide"><span>审核备注</span><b>{detail.auditRemark||'未填写'}</b></div></div></div>
+        <div className="drawer-actions"><button onClick={()=>setDetail(null)}>关闭</button>{product&&<button className="primary" onClick={()=>{setDetail(null);goProducts(detail.activityId);}}>查看秒杀商品</button>}</div>
+      </aside></div>;
+    })()}
+  </>;
+}
+
+function MerchantSeckillProducts({ products, activities, sessions, route, notify, navigate }) {
+  const initialQuery=()=>({ activityId:routeParam(route,'activityId')||'', sessionId:'', auditStatus:'全部状态', keyword:'' });
+  const [draft,setDraft]=useState(initialQuery);
+  const [query,setQuery]=useState(initialQuery);
+  const [detail,setDetail]=useState(null);
+  useEffect(()=>{
+    const next=initialQuery();
+    setDraft(next);
+    setQuery(next);
+    setDetail(null);
+  },[route]);
+  const activityOptions=activities.filter((activity)=>products.some((product)=>product.activityId===activity.id)||activity.id===query.activityId);
+  const filtered=products.filter((product)=>{
+    if(query.activityId&&product.activityId!==query.activityId) return false;
+    if(query.sessionId&&product.sessionId!==query.sessionId) return false;
+    if(query.auditStatus!=='全部状态'&&msAuditMeta(product.auditStatus).label!==query.auditStatus) return false;
+    if(query.keyword.trim()&&!product.name.includes(query.keyword.trim())) return false;
+    return true;
+  }).sort((a,b)=>String(b.applyTime).localeCompare(String(a.applyTime)));
+  const goRecords=(activityId)=>navigate(`merchant/seckill?tab=${encodeURIComponent('报名记录')}&activityId=${activityId}`);
+  return <>
+    <FilterBar onReset={()=>{const empty={activityId:'',sessionId:'',auditStatus:'全部状态',keyword:''};setDraft(empty);setQuery(empty);setDetail(null);}} onSearch={()=>setQuery({ ...draft })}>
+      <label><span>商品名称</span><input value={draft.keyword} onChange={(event)=>setDraft({ ...draft,keyword:event.target.value })} onKeyDown={(event)=>event.key==='Enter'&&setQuery({ ...draft })} placeholder="搜索报名商品名称"/></label>
+      <label><span>所属活动</span><select value={draft.activityId} onChange={(event)=>setDraft({ ...draft,activityId:event.target.value,sessionId:'' })}><option value="">全部活动</option>{activityOptions.map((activity)=><option key={activity.id} value={activity.id}>{activity.name}</option>)}</select></label>
+      <label><span>活动场次</span><select value={draft.sessionId} disabled={!draft.activityId} onChange={(event)=>setDraft({ ...draft,sessionId:event.target.value })}><option value="">全部场次</option>{msSessionsOf(draft.activityId).map((session)=><option key={session.id} value={session.id}>{session.name}</option>)}</select></label>
+      <label><span>审核状态</span><select value={draft.auditStatus} onChange={(event)=>setDraft({ ...draft,auditStatus:event.target.value })}><option>全部状态</option><option>待审核</option><option>审核通过</option><option>审核驳回</option></select></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <div className="ms-table-intro">
+        <span><AdminIcon name="Goods" size={15}/>审核通过的商品才会在活动场次中售卖；待审核与驳回商品仅商家可见。</span>
+        <div className="ms-intro-right"><b>共 {filtered.length} 个秒杀商品</b></div>
+      </div>
+      <table data-align-table="t55" className="admin-table ms-product-table">
+        <thead><tr><th>秒杀商品</th><th>活动 / 场次</th><th>秒杀价</th><th>原价</th><th>库存 / 已售</th><th>成交额</th><th>审核状态</th><th className="actions">操作</th></tr></thead>
+        <tbody>{filtered.map((product)=>{
+          const audit=msAuditMeta(product.auditStatus);
+          const remaining=Math.max(0,product.stock-product.sales);
+          const percent=msPercent(product.sales,product.stock);
+          return <tr key={product.id}>
+            <td><div className="cb"><div className="ms-product-cell"><span className="ms-thumb"><ProductArt type={product.art}/></span><span className="ms-product-copy"><b>{product.name}</b><small>{product.sessionName} · {product.skuCount} 个 SKU</small></span></div></div></td>
+            <td><div className="cb"><div className="ms-event-cell"><b>{product.activityName}</b><small>{msShortTime(product.sessionBeginTime)} – {product.sessionEndTime.slice(11,16)}</small></div></div></td>
+            <td><div className="cb"><div className="ms-price-cell"><b>{msPriceRange(product.minSeckillPrice,product.maxSeckillPrice)}</b><small>较原价低 {msMoney(Number(product.minOriginPrice)-Number(product.minSeckillPrice))} 起</small></div></div></td>
+            <td><div className="cb"><div className="ms-price-cell is-muted"><b>{msPriceRange(product.minOriginPrice,product.maxOriginPrice)}</b></div></div></td>
+            <td><div className="cb"><div className="ms-stock-cell"><div className="ms-stock-line"><b>已售 {product.sales}</b><span>/ {product.stock} 件</span><em>{percent}%</em></div><span className="ms-progress"><i style={{width:`${percent}%`}}></i></span><small>剩余 {remaining} 件</small></div></div></td>
+            <td><div className="cb">{product.salesAmount&&Number(product.salesAmount)>0?<b className="ms-amount">{msMoney(product.salesAmount)}</b>:<span className="ms-muted">—</span>}</div></td>
+            <td><div className="cb"><StatusTicket tone={audit.tone}>{audit.label}</StatusTicket></div></td>
+            <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDetail(product)}>详情</button></div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="Goods" size={28}/><b>没有匹配的秒杀商品</b><span>调整活动、场次或审核状态后重新查询</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+    {detail&&(()=>{
+      const audit=msAuditMeta(detail.auditStatus);
+      const remaining=Math.max(0,detail.stock-detail.sales);
+      const percent=msPercent(detail.sales,detail.stock);
+      return <div className="drawer-mask" onClick={()=>setDetail(null)}><aside className="admin-drawer ms-product-drawer" onClick={(event)=>event.stopPropagation()}>
+        <div className="drawer-head"><div><span className="drawer-kicker">SECKILL PRODUCT</span><h2>秒杀商品详情</h2></div><button onClick={()=>setDetail(null)}>×</button></div>
+        <div className="ms-drawer-hero">
+          <span className="ms-drawer-cover"><ProductArt type={detail.art}/></span>
+          <div className="ms-drawer-hero-copy"><div className="ms-drawer-title"><h3>{detail.name}</h3><StatusTicket tone={audit.tone}>{audit.label}</StatusTicket></div><p className="ms-hero-sub">{detail.activityName} · {detail.sessionName}</p><span className="ms-drawer-meta"><AdminIcon name="Clock" size={13}/>{msShortTime(detail.sessionBeginTime)} – {detail.sessionEndTime.slice(11,16)}</span></div>
+        </div>
+        <div className="ms-stat-grid">
+          <div className="ms-stat"><span>秒杀价</span><b>{msPriceRange(detail.minSeckillPrice,detail.maxSeckillPrice)}</b><small>共 {detail.skuCount} 个 SKU</small></div>
+          <div className="ms-stat"><span>投放库存</span><b>{detail.stock}</b><small>剩余 {remaining} 件</small></div>
+          <div className="ms-stat"><span>累计销量</span><b>{detail.sales}</b><small>售罄进度 {percent}%</small></div>
+          <div className="ms-stat"><span>成交金额</span><b>{msMoney(detail.salesAmount)}</b><small>已支付有效订单</small></div>
+        </div>
+        <div className="description-grid">
+          <div><span>所属活动</span><b>{detail.activityName}</b></div>
+          <div><span>活动场次</span><b>{detail.sessionName}</b></div>
+          <div><span>报名时间</span><b>{detail.applyTime}</b></div>
+          <div><span>审核时间</span><b>{detail.auditTime||'—'}</b></div>
+          <div><span>原价区间</span><b>{msPriceRange(detail.minOriginPrice,detail.maxOriginPrice)}</b></div>
+          <div><span>审核状态</span><b><StatusTicket tone={audit.tone} small>{audit.label}</StatusTicket></b></div>
+        </div>
+        <div className="drawer-section"><h3>商品图片</h3><div className="ms-detail-gallery">{detail.images.map((art,index)=><span key={`${art}-${index}`} className="ms-detail-shot"><ProductArt type={art}/></span>)}</div><div className="ms-detail-desc"><b>商品描述</b><p>{String(detail.detailDesc||'').replace(/<[^>]+>/g,'')}</p></div></div>
+        <div className="drawer-section"><h3>SKU 明细</h3><table data-align-table="t56" className="admin-table ms-sku-table"><thead><tr><th>SKU 名称</th><th>规格编码</th><th className="numeric">原价</th><th className="numeric">秒杀价</th><th className="numeric">活动库存</th></tr></thead><tbody>{detail.skuList.map((sku)=><tr key={sku.id}><td><div className="cb">{sku.name}</div></td><td><div className="cb"><span className="mono">{sku.specCode}</span></div></td><td className="numeric"><div className="cb">{msMoney(sku.originPrice)}</div></td><td className="numeric"><div className="cb ms-price-text">{msMoney(sku.seckillPrice)}</div></td><td className="numeric"><div className="cb">{sku.stock}</div></td></tr>)}</tbody></table></div>
+        <div className="drawer-section"><h3>备注信息</h3><div className="description-grid"><div className="wide"><span>申请备注</span><b>{detail.applyRemark||'未填写'}</b></div><div className="wide"><span>审核备注</span><b>{detail.auditRemark||'未填写'}</b></div></div></div>
+        <div className="drawer-actions"><button onClick={()=>setDetail(null)}>关闭</button><button className="primary" onClick={()=>{setDetail(null);goRecords(detail.activityId);}}>查看报名记录</button></div>
+      </aside></div>;
+    })()}
+  </>;
+}
+
 function AdminOverview({ surface, navigate }) {
   const merchant = surface === 'merchant';
   // 指标口径对齐真实 /mch/dashboard/overview 与 /admin/dashboard/overview；
@@ -6040,6 +6440,74 @@ const SECKILL_ACTIVITIES_INITIAL = [
   { id:'sa-7', name:'夏日清凉节', description:'夏季冰饮与清凉家居专题，已下架归档。', art:'coffee', applyBeginTime:'2026-08-01 10:00:00', applyEndTime:'2026-08-05 22:00:00', activityBeginTime:'2026-08-08 10:00:00', activityEndTime:'2026-08-08 22:00:00', status:'7', sort:7, enabled:false, sessionCount:1, remark:'', createTime:'2026-07-28 09:30:00', updateTime:'2026-08-09 10:05:36' },
   { id:'sa-8', name:'会员耳机专享场', description:'会员专属降噪耳机与音箱限量秒杀。', art:'headphone', applyBeginTime:'2026-11-01 10:00:00', applyEndTime:'2026-11-05 22:00:00', activityBeginTime:'2026-11-17 20:00:00', activityEndTime:'2026-11-17 22:00:00', status:'5', sort:8, enabled:true, sessionCount:2, remark:'', createTime:'2026-10-28 10:16:00', updateTime:'2026-11-17 12:08:52' }
 ];
+/* ---------- 商家后台·秒杀管理原型数据 ---------- */
+const MCH_SECKILL_ACTIVITY_META = {
+  '2': { label:'已发布', tone:'info', hint:'报名未开始' },
+  '3': { label:'报名中', tone:'success', hint:'可提交商品报名' },
+  '4': { label:'报名结束', tone:'neutral', hint:'等待活动开始' },
+  '5': { label:'进行中', tone:'warning', hint:'活动进行中' },
+  '6': { label:'已结束', tone:'neutral', hint:'活动已结束' }
+};
+const MCH_SECKILL_AUDIT_META = {
+  '1': { label:'待审核', tone:'warning' },
+  '2': { label:'审核通过', tone:'success' },
+  '3': { label:'审核驳回', tone:'danger' }
+};
+const MCH_SECKILL_ACTIVITIES = SECKILL_ACTIVITIES_INITIAL.filter((activity)=>MCH_SECKILL_ACTIVITY_META[activity.status]);
+const MCH_SECKILL_SESSIONS = SECKILL_SESSIONS_INITIAL.filter((session)=>MCH_SECKILL_ACTIVITIES.some((activity)=>activity.id===session.activityId));
+const MCH_SECKILL_APPLIES = [
+  { applyId:'msa-1005', seckillSpuId:'msp-1005', activityId:'sa-2', sessionId:'ss-4', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', art:'chair', detailDesc:'<p>弧光人体工学休闲椅，多档调节，贴合腰背曲线，适合居家办公与阅读。</p>', auditStatus:1, applyRemark:'新品休闲椅首次参加秒杀，希望获得晚八点场曝光。', auditRemark:'', applyTime:'2026-11-18 09:42:16', auditTime:'', images:['chair','chair'], skuList:[{ id:'mss-1005-1', skuId:'2117483241846420005', name:'晨曦白 / 标准版', specCode:'CHAIR-W-01', originPrice:'629.00', seckillPrice:'499.00', stock:8, mainImage:true },{ id:'mss-1005-2', skuId:'2117483241846420007', name:'曜石黑 / 标准版', specCode:'CHAIR-B-01', originPrice:'629.00', seckillPrice:'499.00', stock:8, mainImage:true }] },
+  { applyId:'msa-1006', seckillSpuId:'msp-1006', activityId:'sa-2', sessionId:'ss-4', spuId:'2117483241846419461', spuName:'白茶屏障修护精华', art:'serum', detailDesc:'<p>白茶屏障修护精华，温和修护敏感肌屏障，清爽不黏腻。</p>', auditStatus:3, applyRemark:'希望测试护肤商品在居家场的转化。', auditRemark:'商品类目与本次活动主题不符，请报名护肤专场。', applyTime:'2026-11-17 14:08:52', auditTime:'2026-11-18 10:15:30', images:['serum'], skuList:[{ id:'mss-1006-1', skuId:'2117483241846420009', name:'30ml', specCode:'SERUM-30', originPrice:'168.00', seckillPrice:'128.00', stock:20, mainImage:true },{ id:'mss-1006-2', skuId:'2117483241846420010', name:'50ml', specCode:'SERUM-50', originPrice:'238.00', seckillPrice:'188.00', stock:10, mainImage:true }] },
+  { applyId:'msa-1003', seckillSpuId:'msp-1003', activityId:'sa-5', sessionId:'ss-8', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', art:'chair', detailDesc:'<p>弧光人体工学休闲椅，多档调节，贴合腰背曲线，适合户外休闲场景。</p>', auditStatus:2, applyRemark:'户外场景主推款，库存已提前备货。', auditRemark:'审核通过，请按活动时间准备库存。', applyTime:'2026-11-11 11:26:40', auditTime:'2026-11-12 09:30:05', images:['chair','chair'], skuList:[{ id:'mss-1003-1', skuId:'2117483241846420005', name:'晨曦白 / 标准版', specCode:'CHAIR-W-01', originPrice:'629.00', seckillPrice:'449.00', stock:12, mainImage:true },{ id:'mss-1003-2', skuId:'2117483241846420006', name:'晨曦白 / 长续航版', specCode:'CHAIR-W-02', originPrice:'729.00', seckillPrice:'549.00', stock:12, mainImage:true }] },
+  { applyId:'msa-1001', seckillSpuId:'msp-1001', activityId:'sa-8', sessionId:'ss-14', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', art:'headphone', detailDesc:'<p>云感降噪头戴耳机，轻量佩戴，主动降噪，会员专享限量好价。</p>', auditStatus:2, applyRemark:'会员专享场，主推标准版与长续航版。', auditRemark:'报名信息完整，价格符合活动要求。', applyTime:'2026-11-02 10:12:28', auditTime:'2026-11-03 15:20:11', images:['headphone','headphone','headphone'], skuList:[{ id:'mss-1001-1', skuId:'2117483241846420001', name:'雾银 / 标准版', specCode:'HEAD-S-01', originPrice:'399.00', seckillPrice:'299.00', stock:12, mainImage:true },{ id:'mss-1001-2', skuId:'2117483241846420002', name:'雾银 / 长续航版', specCode:'HEAD-S-02', originPrice:'469.00', seckillPrice:'349.00', stock:8, mainImage:true }] },
+  { applyId:'msa-1004', seckillSpuId:'msp-1004', activityId:'sa-6', sessionId:'ss-10', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', art:'headphone', detailDesc:'<p>云感降噪头戴耳机，双十一返场限量秒杀，库存已售罄。</p>', auditStatus:2, applyRemark:'返场活动，沿用大促价格。', auditRemark:'审核通过，活动结束后保留成交数据。', applyTime:'2026-10-29 16:20:10', auditTime:'2026-10-30 09:05:48', images:['headphone','headphone'], skuList:[{ id:'mss-1004-1', skuId:'2117483241846420001', name:'雾银 / 标准版', specCode:'HEAD-S-01', originPrice:'399.00', seckillPrice:'259.00', stock:6, mainImage:true },{ id:'mss-1004-2', skuId:'2117483241846420002', name:'雾银 / 长续航版', specCode:'HEAD-S-02', originPrice:'469.00', seckillPrice:'309.00', stock:4, mainImage:true }] },
+  { applyId:'msa-1002', seckillSpuId:'msp-1002', activityId:'sa-1', sessionId:'ss-2', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', art:'headphone', detailDesc:'<p>云感降噪头戴耳机，秋日数码秒杀主推款，轻量设计适合通勤。</p>', auditStatus:2, applyRemark:'秋日数码秒杀主会场，申请 2 个 SKU。', auditRemark:'审核通过，请确保活动期间库存充足。', applyTime:'2026-10-21 09:15:05', auditTime:'2026-10-22 14:03:49', images:['headphone','headphone','headphone'], skuList:[{ id:'mss-1002-1', skuId:'2117483241846420001', name:'雾银 / 标准版', specCode:'HEAD-S-01', originPrice:'399.00', seckillPrice:'269.00', stock:10, mainImage:true },{ id:'mss-1002-2', skuId:'2117483241846420002', name:'雾银 / 长续航版', specCode:'HEAD-S-02', originPrice:'469.00', seckillPrice:'319.00', stock:8, mainImage:true }] }
+];
+const MCH_SECKILL_STATS = {
+  'msa-1001': { sales:7, salesAmount:'2293.00' },
+  'msa-1002': { sales:11, salesAmount:'3459.00' },
+  'msa-1003': { sales:3, salesAmount:'1447.00' },
+  'msa-1004': { sales:10, salesAmount:'2780.00' },
+  'msa-1005': { sales:0, salesAmount:'0.00' },
+  'msa-1006': { sales:0, salesAmount:'0.00' }
+};
+const msNowFull = () => { const d=new Date(); const p=(n)=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const msShortTime = (value) => value ? String(value).slice(5,16) : '—';
+const msDateOnly = (value) => value ? String(value).slice(0,10) : '—';
+const msMoney = (value) => `¥${Number(value||0).toFixed(2)}`;
+const msPriceRange = (min,max) => {
+  const low=Number(min||0), high=Number(max||0);
+  if(!low&&!high) return '—';
+  return !high||low===high ? msMoney(low) : `${msMoney(low)} – ${msMoney(high)}`;
+};
+const msPercent = (value,total) => total>0 ? Math.min(100,Math.round(value/total*100)) : 0;
+const msSessionById = (id) => MCH_SECKILL_SESSIONS.find((session)=>session.id===id);
+const msSessionsOf = (activityId) => MCH_SECKILL_SESSIONS.filter((session)=>session.activityId===activityId).sort((a,b)=>a.sort-b.sort);
+const msActivityName = (id) => MCH_SECKILL_ACTIVITIES.find((activity)=>activity.id===id)?.name || '—';
+const msSessionName = (id) => msSessionById(id)?.name || '—';
+const msActivityMeta = (status) => MCH_SECKILL_ACTIVITY_META[String(status)] || { label:'—', tone:'neutral', hint:'' };
+const msAuditMeta = (status) => MCH_SECKILL_AUDIT_META[String(status)] || { label:'—', tone:'neutral' };
+const msApplyBlockKey = (sessionId,spuId) => `${sessionId}:${spuId}`;
+function msBuildSeckillProduct(apply, stats = { sales:0, salesAmount:'0.00' }) {
+  const originPrices = apply.skuList.map((sku)=>Number(sku.originPrice));
+  const seckillPrices = apply.skuList.map((sku)=>Number(sku.seckillPrice));
+  const stock = apply.skuList.reduce((sum,sku)=>sum+Number(sku.stock||0),0);
+  const session = msSessionById(apply.sessionId);
+  return {
+    id:apply.seckillSpuId, applyId:apply.applyId, activityId:apply.activityId, activityName:msActivityName(apply.activityId),
+    sessionId:apply.sessionId, sessionName:msSessionName(apply.sessionId), spuId:apply.spuId, name:apply.spuName, art:apply.art,
+    sales:stats.sales||0, salesAmount:stats.salesAmount||'0.00',
+    minOriginPrice:Math.min(...originPrices).toFixed(2), maxOriginPrice:Math.max(...originPrices).toFixed(2),
+    minSeckillPrice:Math.min(...seckillPrices).toFixed(2), maxSeckillPrice:Math.max(...seckillPrices).toFixed(2),
+    auditStatus:apply.auditStatus, skuCount:apply.skuList.length, stock,
+    sessionBeginTime:session?.beginTime||'', sessionEndTime:session?.endTime||'',
+    applyTime:apply.applyTime, auditTime:apply.auditTime || '',
+    detailDesc:apply.detailDesc, images:apply.images, skuList:apply.skuList,
+    applyRemark:apply.applyRemark, auditRemark:apply.auditRemark
+  };
+}
+const MCH_SECKILL_PRODUCTS = MCH_SECKILL_APPLIES.map((apply)=>msBuildSeckillProduct(apply,MCH_SECKILL_STATS[apply.applyId]));
+
 const seckillShortTime = (value) => value ? `${value.slice(5,10)} ${value.slice(11,16)}` : '—';
 const seckillFullRange = (start, end) => start && end ? `${start.slice(0,16)} 至 ${end.slice(0,16)}` : '待设置';
 const seckillToInput = (value) => value ? value.slice(0,16).replace(' ','T') : '';
@@ -7988,6 +8456,7 @@ function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   else if (surface === 'merchant' && page === 'orders') content = <MerchantOrders notify={notify} navigate={navigate} route={route}/>;
   else if (surface === 'merchant' && page === 'reviews') content = <MerchantReviews notify={notify} route={route}/>;
   else if (surface === 'merchant' && page === 'coupons') content = <MerchantCoupons notify={notify} route={route} navigate={navigate}/>;
+  else if (surface === 'merchant' && page === 'seckill') content = <MerchantSeckill notify={notify} route={route} navigate={navigate}/>;
   else if (surface === 'merchant' && page === 'products') content = <MerchantProducts notify={notify} navigate={navigate}/>;
   else if (surface === 'merchant' && page === 'sku') content = <MerchantSku notify={notify} navigate={navigate} route={route}/>;
   else if (surface === 'merchant' && page === 'categories') content = <MerchantCategories notify={notify}/>;

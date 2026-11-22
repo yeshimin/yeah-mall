@@ -32,8 +32,9 @@ public class MchSeckillActivityController extends BaseController {
      */
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/query")
-    public R<IPage<SeckillActivityVo>> query(Page<SeckillActivityEntity> page, SeckillActivityEntity query) {
-        return R.ok(service.query(page, query));
+    public R<IPage<SeckillActivityVo>> query(Page<SeckillActivityEntity> page, SeckillActivityEntity query,
+                                             @RequestParam(required = false) String keyword) {
+        return R.ok(service.query(page, query, keyword, super.getUserId()));
     }
 
     /**

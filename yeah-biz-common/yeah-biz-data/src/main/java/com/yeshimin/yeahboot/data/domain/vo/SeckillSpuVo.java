@@ -142,4 +142,14 @@ public class SeckillSpuVo extends BaseDomain {
      * 审核时间（待审核时为空）
      */
     private String auditTime;
+
+    /**
+     * 申请备注
+     */
+    private String applyRemark;
+
+    /**
+     * 审核备注
+     */
+    private String auditRemark;
 }

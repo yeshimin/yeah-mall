@@ -57,7 +57,19 @@
                 from s_seckill_activity_apply apply
                 where apply.deleted = 0 and apply.seckill_spu_id = spu.id and apply.audit_status != 1
                 order by apply.id desc limit 1
-            ) as auditTime
+            ) as auditTime,
+            (
+                select apply.apply_remark
+                from s_seckill_activity_apply apply
+                where apply.deleted = 0 and apply.seckill_spu_id = spu.id
+                order by apply.id desc limit 1
+            ) as applyRemark,
+            (
+                select apply.audit_remark
+                from s_seckill_activity_apply apply
+                where apply.deleted = 0 and apply.seckill_spu_id = spu.id
+                order by apply.id desc limit 1
+            ) as auditRemark
         from s_seckill_spu spu
             left join s_merchant mch on spu.mch_id = mch.id and mch.deleted = 0
             left join s_shop shop on spu.shop_id = shop.id and shop.deleted = 0
@@ -98,6 +110,7 @@
         <if test="query.spuName != null">
             and spu.name like concat('%', #{query.spuName}, '%')
         </if>
+        order by spu.id desc
     </select>
 
     <!-- 查询秒杀活动订单和库存统计，仅统计已支付且未关闭、未退款、未售后的秒杀订单。 -->
