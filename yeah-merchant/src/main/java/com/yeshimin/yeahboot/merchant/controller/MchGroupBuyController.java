@@ -11,9 +11,12 @@ import com.yeshimin.yeahboot.data.domain.entity.GroupBuyApplyEntity;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuyOrderEntity;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuyGroupEntity;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuySpuEntity;
+import com.yeshimin.yeahboot.data.domain.vo.GroupBuyApplyDetailVo;
 import com.yeshimin.yeahboot.data.domain.vo.GroupBuyApplyVo;
+import com.yeshimin.yeahboot.data.domain.vo.GroupBuyGroupDetailVo;
 import com.yeshimin.yeahboot.data.domain.vo.GroupBuyOrderVo;
 import com.yeshimin.yeahboot.data.domain.vo.GroupBuyGroupOverviewVo;
+import com.yeshimin.yeahboot.data.domain.vo.GroupBuyProductDetailVo;
 import com.yeshimin.yeahboot.data.domain.vo.GroupBuySpuVo;
 import com.yeshimin.yeahboot.merchant.service.MchGroupBuyService;
 import lombok.RequiredArgsConstructor;
@@ -72,5 +75,32 @@ public class MchGroupBuyController extends BaseController {
     public R<IPage<GroupBuyGroupOverviewVo>> queryGroup(Page<GroupBuyGroupEntity> page, @RequestParam Long shopId,
                                                          @RequestParam Long activityId) {
         return R.ok(service.queryGroup(super.getUserId(), shopId, page, activityId));
+    }
+
+    /**
+     * 查询报名详情
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/apply/detail")
+    public R<GroupBuyApplyDetailVo> queryApplyDetail(@RequestParam Long shopId, @RequestParam Long id) {
+        return R.ok(service.queryApplyDetail(super.getUserId(), shopId, id));
+    }
+
+    /**
+     * 查询拼团商品详情
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/product/detail")
+    public R<GroupBuyProductDetailVo> queryProductDetail(@RequestParam Long shopId, @RequestParam Long id) {
+        return R.ok(service.queryProductDetail(super.getUserId(), shopId, id));
+    }
+
+    /**
+     * 查询团详情
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/group/detail")
+    public R<GroupBuyGroupDetailVo> queryGroupDetail(@RequestParam Long shopId, @RequestParam Long id) {
+        return R.ok(service.queryGroupDetail(super.getUserId(), shopId, id));
     }
 }

@@ -21,6 +21,11 @@ public class GroupBuyApplySkuItemDto extends BaseDomain {
     private Long skuId;
 
     /**
+     * 自定义规格编码，为空时引用原始SKU规格编码
+     */
+    private String specCode;
+
+    /**
      * 拼团价格
      */
     @NotNull(message = "拼团价格不能为空")

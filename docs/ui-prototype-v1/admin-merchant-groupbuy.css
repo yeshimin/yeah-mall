@@ -1,0 +1,60 @@
+/* 商家交易服务·拼团管理（MerchantGroupBuy）rev merchant-groupbuy-v1
+   活动列表 / 申请记录 / 拼团商品 / 拼团订单 + 报名弹窗 + 详情抽屉。
+   复用 admin-groupbuy.css 的拼团订单、团概览、时间线与进度原语，仅补商家表格与筛选宽度。 */
+
+.merchant-groupbuy-page .admin-table-frame { overflow-x: auto; }
+.merchant-groupbuy-page .filter-fields label { min-width: 0; }
+.merchant-groupbuy-page .filter-fields label:nth-child(1) { width: 240px; }
+.merchant-groupbuy-page .filter-fields label:nth-child(2) { width: 200px; }
+.merchant-groupbuy-page .filter-fields :where(input,select) { width: 100%; }
+
+/* ---------- 活动列表 ---------- */
+.mgb-activity-table { width: 100%; min-width: 1100px; table-layout: fixed; }
+.mgb-activity-table th:nth-child(1), .mgb-activity-table td:nth-child(1) { width: 250px; }
+.mgb-activity-table th:nth-child(2), .mgb-activity-table td:nth-child(2) { width: 160px; }
+.mgb-activity-table th:nth-child(3), .mgb-activity-table td:nth-child(3) { width: 160px; }
+.mgb-activity-table th:nth-child(4), .mgb-activity-table td:nth-child(4) { width: 120px; }
+.mgb-activity-table th:nth-child(5), .mgb-activity-table td:nth-child(5) { width: 140px; }
+.mgb-activity-table th:nth-child(6), .mgb-activity-table td:nth-child(6) { width: 100px; }
+.mgb-activity-table th:nth-child(7), .mgb-activity-table td:nth-child(7) { width: 170px; }
+
+/* ---------- 申请记录 ---------- */
+.mgb-apply-table { width: 100%; min-width: 1085px; table-layout: fixed; }
+.mgb-apply-table th:nth-child(1), .mgb-apply-table td:nth-child(1) { width: 230px; }
+.mgb-apply-table th:nth-child(2), .mgb-apply-table td:nth-child(2) { width: 135px; }
+.mgb-apply-table th:nth-child(3), .mgb-apply-table td:nth-child(3) { width: 120px; }
+.mgb-apply-table th:nth-child(4), .mgb-apply-table td:nth-child(4) { width: 100px; }
+.mgb-apply-table th:nth-child(5), .mgb-apply-table td:nth-child(5) { width: 125px; }
+.mgb-apply-table th:nth-child(6), .mgb-apply-table td:nth-child(6) { width: 150px; }
+.mgb-apply-table th:nth-child(7), .mgb-apply-table td:nth-child(7) { width: 150px; }
+.mgb-apply-table th:nth-child(8), .mgb-apply-table td:nth-child(8) { width: 75px; }
+
+/* ---------- 拼团商品 ---------- */
+.mgb-product-table { width: 100%; min-width: 975px; table-layout: fixed; }
+.mgb-product-table th:nth-child(1), .mgb-product-table td:nth-child(1) { width: 235px; }
+.mgb-product-table th:nth-child(2), .mgb-product-table td:nth-child(2) { width: 130px; }
+.mgb-product-table th:nth-child(3), .mgb-product-table td:nth-child(3) { width: 140px; }
+.mgb-product-table th:nth-child(4), .mgb-product-table td:nth-child(4) { width: 105px; }
+.mgb-product-table th:nth-child(5), .mgb-product-table td:nth-child(5) { width: 95px; }
+.mgb-product-table th:nth-child(6), .mgb-product-table td:nth-child(6) { width: 95px; }
+.mgb-product-table th:nth-child(7), .mgb-product-table td:nth-child(7) { width: 95px; }
+.mgb-product-table th:nth-child(8), .mgb-product-table td:nth-child(8) { width: 80px; }
+
+/* ---------- 公共：垂直居中 + 操作列吸右 ---------- */
+.mgb-activity-table td,
+.mgb-apply-table td,
+.mgb-product-table td { vertical-align: middle; }
+.mgb-activity-table th:last-child,
+.mgb-apply-table th:last-child,
+.mgb-product-table th:last-child { position: sticky; right: 0; z-index: 3; background: #f5f8f5; box-shadow: -6px 0 8px -6px rgba(18,36,27,.14); }
+.mgb-activity-table td:last-child,
+.mgb-apply-table td:last-child,
+.mgb-product-table td:last-child { position: sticky; right: 0; z-index: 2; background: #fff; box-shadow: -6px 0 8px -6px rgba(18,36,27,.14); }
+.mgb-activity-table tbody tr:hover td:last-child,
+.mgb-apply-table tbody tr:hover td:last-child,
+.mgb-product-table tbody tr:hover td:last-child { background: #fbfdfb; }
+
+@media (max-width: 760px) {
+  .merchant-groupbuy-page .filter-fields label:nth-child(n) { width: 100%; }
+  .merchant-groupbuy-page .ms-table-intro { align-items: flex-start; flex-direction: column; gap: 6px; }
+}

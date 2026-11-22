@@ -53,4 +53,9 @@ public class GroupBuyApplyDetailVo extends GroupBuyApplyVo {
      * 报名SKU列表
      */
     private List<GroupBuySkuEntity> skus;
+
+    /**
+     * 报名商品轮播图
+     */
+    private List<String> images;
 }

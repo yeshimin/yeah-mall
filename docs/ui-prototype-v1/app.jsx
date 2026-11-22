@@ -5658,7 +5658,7 @@ function AdminOverview({ surface, navigate }) {
   // 待办点击带筛选 query 深链到对应列表，与真实 HomeView.openTask 一致；
   // 低库存带阈值 10（后端 stockWarningThreshold）。
   const tasks = merchant
-    ? [['待发货订单','12','merchant/orders?status=2'],['低库存商品（≤10）','4','merchant/sku?stockMax=10'],['待回复评价','6','merchant/reviews?isReplied=false'],['拼团报名待审','2','merchant/groupbuy?tab=报名申请&auditStatus=1']]
+    ? [['待发货订单','12','merchant/orders?status=2'],['低库存商品（≤10）','4','merchant/sku?stockMax=10'],['待回复评价','6','merchant/reviews?isReplied=false'],['拼团报名待审','2','merchant/groupbuy?tab=申请记录&auditStatus=1']]
     : [['待启用商家','3','platform/merchants?isEnabled=false'],['秒杀报名待审','2','platform/seckill?tab=报名审核&auditStatus=1'],['已隐藏评价','8','platform/reviews?isVisible=false'],['意见反馈待处理','5','platform/feedback?status=1']];
   const trend = [
     ['11/21',42,'¥8,320.00',26],['11/22',55,'¥10,960.00',33],['11/23',48,'¥9,540.00',29],
@@ -7088,7 +7088,7 @@ function groupbuyGroupCounts(group, orders) {
   const list = groupbuyGroupOrders(orders, group.id);
   return { reserved:list.length, member:groupbuyPaidCount(list), orders:list };
 }
-function GroupBuyContextBar({ icon, activity, ticket, meta, activities, activityId, onSwitch, navigate, children }) {
+function GroupBuyContextBar({ icon, activity, ticket, meta, activities, activityId, onSwitch, navigate, backTarget, backLabel = '返回活动管理', children }) {
   return <div className="ss-activity-bar">
     <span className="ss-activity-icon"><AdminIcon name={icon} size={22}/></span>
     <div className="ss-activity-copy">
@@ -7098,7 +7098,7 @@ function GroupBuyContextBar({ icon, activity, ticket, meta, activities, activity
     <div className="ss-activity-controls">
       {children}
       <label className="ss-activity-switch"><span>切换活动</span><select value={activityId} onChange={(event)=>onSwitch(event.target.value)}>{activities.map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-      <button className="ss-back-link" onClick={()=>navigate('platform/groupbuy?tab=活动管理')}><AdminIcon name="back" size={15}/>返回活动管理</button>
+      <button className="ss-back-link" onClick={()=>navigate(backTarget || 'platform/groupbuy?tab=活动管理')}><AdminIcon name="back" size={15}/>{backLabel}</button>
     </div>
   </div>;
 }
@@ -8076,6 +8076,977 @@ function AdminGroupBuyPage({ route, navigate, notify }) {
   return <AdminGroupBuyActivity activities={activities} setActivities={setActivities} applies={applies} navigate={navigate} notify={notify}/>;
 }
 
+/* ===== 商家拼团管理：活动列表 / 申请记录 / 拼团商品 / 拼团订单 =====
+   商家视角只展示状态 2-5 的活动，数据按当前店铺隔离；申请只需等待平台审核，
+   审核通过后进入拼团商品池，活动开始后开放开团与参团，订单/团概览只读。 */
+const MCH_GROUPBUY_ACTIVITY_IDS = ['gb-1','gb-2','gb-3','gb-5','gb-8'];
+const MCH_GROUPBUY_ACTIVITIES = GROUPBUY_ACTIVITIES_INITIAL
+  .filter((activity)=>MCH_GROUPBUY_ACTIVITY_IDS.includes(activity.id))
+  .map((activity)=>({ ...activity }));
+const mchGroupbuySku = (name,specCode,originPrice,groupPrice,stock)=>({ name,specCode,originPrice,groupPrice,stock });
+const MCH_GROUPBUY_APPLIES_INITIAL = [
+  { id:'mgap-1', activityId:'gb-1', mchName:'演示生活', shopName:'演示生活店A', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', categoryName:'休闲座椅', art:'chair',
+    detailDesc:'<p>高回弹海绵与弧形靠背，适配客厅阅读角，双人团主推款。</p><h3>坐感说明</h3><ol><li>45D 高回弹海绵，久坐不塌陷</li><li>弧形靠背贴合腰椎曲线，倾角 105°</li><li>实木框架 + 蛇形弹簧，承重 150kg</li></ol><blockquote>拼团默认发晨曦白标准版，其他规格按 SKU 下单。</blockquote>',
+    images:['chair'], auditStatus:2, applyTime:'2026-10-21 16:40:00', auditTime:'2026-10-22 09:30:00', applyRemark:'主推款，计划开团 20 个。', auditRemark:'资料完整，拼团价符合活动要求。',
+    skus:[mchGroupbuySku('晨曦白 / 标准版','CHAIR-W-01',629,499,20),mchGroupbuySku('曜石黑 / 标准版','CHAIR-B-01',629,499,9)] },
+  { id:'mgap-2', activityId:'gb-1', mchName:'演示生活', shopName:'演示生活店A', spuId:'2117483241846419461', spuName:'白茶屏障修护精华', categoryName:'面部精华', art:'serum',
+    detailDesc:'<p>白茶与神经酰胺复配，温和修护敏感肌屏障，秋冬换季适用。</p><ul><li><strong>清爽不黏</strong>：水感质地，叠加面霜不搓泥</li><li>按压泵头，避免二次污染</li><li>30ml / 50ml 两种容量参与拼团</li></ul>',
+    images:['serum'], auditStatus:2, applyTime:'2026-10-22 10:24:00', auditTime:'2026-10-23 09:12:00', applyRemark:'搭配休闲椅做居家护理场景。', auditRemark:'通过，库存与价格符合要求。',
+    skus:[mchGroupbuySku('30ml','SERUM-30',168,128,40),mchGroupbuySku('50ml','SERUM-50',238,198,20)] },
+  { id:'mgap-3', activityId:'gb-2', mchName:'演示生活', shopName:'演示生活店A', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', categoryName:'耳机音响', art:'headphone',
+    detailDesc:'<p>40mm 动圈单元与轻量头梁，通勤、办公与居家都能长时间佩戴。</p><ul><li>主动降噪 + 有线模式，没电也能听</li><li>折叠收纳，附硬壳收纳包</li><li>雾银 / 曜石黑双色，标准版与长续航版可选</li></ul>',
+    images:['headphone'], auditStatus:1, applyTime:'2026-11-15 10:15:00', auditTime:'', applyRemark:'咖啡团补充数码品类，计划报名 30 件。', auditRemark:'',
+    skus:[mchGroupbuySku('雾银 / 标准版','HEAD-S-01',399,309,18),mchGroupbuySku('雾银 / 长续航版','HEAD-S-02',469,369,12)] },
+  { id:'mgap-4', activityId:'gb-2', mchName:'演示生活', shopName:'演示生活店A', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', categoryName:'休闲座椅', art:'chair',
+    detailDesc:'<p>长续航版休闲椅，可调节靠背角度，适合长时间阅读与办公。</p><p><strong>面料升级</strong>为耐磨科技布，日常清洁更省心。</p>',
+    images:['chair'], auditStatus:3, applyTime:'2026-11-16 16:22:00', auditTime:'2026-11-17 11:10:00', applyRemark:'长续航版首次参加咖啡团。', auditRemark:'拼团价高于近 30 天最低成交价，请调整价格后重新报名。',
+    skus:[mchGroupbuySku('晨曦白 / 长续航版','CHAIR-W-02',729,569,10)] },
+  { id:'mgap-5', activityId:'gb-5', mchName:'演示生活', shopName:'演示生活店A', spuId:'2117483241846419459', spuName:'弧光人体工学休闲椅', categoryName:'休闲座椅', art:'chair',
+    detailDesc:'<p>户外场景也能使用的休闲椅，铝合金骨架轻量易收纳。</p><ul><li>可拆洗面料，露营与阳台通用</li><li>多档靠背调节，午休更舒适</li></ul>',
+    images:['chair'], auditStatus:2, applyTime:'2026-11-13 09:16:00', auditTime:'2026-11-14 10:05:00', applyRemark:'户外场景主推，备货 29 件。', auditRemark:'通过，库存与价格符合要求。',
+    skus:[mchGroupbuySku('晨曦白 / 标准版','CHAIR-W-01',629,459,20),mchGroupbuySku('曜石黑 / 标准版','CHAIR-B-01',629,459,9)] },
+  { id:'mgap-6', activityId:'gb-5', mchName:'演示生活', shopName:'演示生活店A', spuId:'2117483241846419458', spuName:'云感降噪头戴耳机', categoryName:'耳机音响', art:'headphone',
+    detailDesc:'<p>轻量头戴耳机，支持主动降噪与有线双模，户外也能安静听歌。</p><blockquote>拼团价 299 元起，曜石黑标准版限量 6 件。</blockquote>',
+    images:['headphone'], auditStatus:2, applyTime:'2026-11-13 14:08:00', auditTime:'2026-11-14 10:02:00', applyRemark:'户外音乐场景搭配主推。', auditRemark:'资料齐全，通过。',
+    skus:[mchGroupbuySku('雾银 / 标准版','HEAD-S-01',399,299,18),mchGroupbuySku('曜石黑 / 标准版','HEAD-B-01',399,299,6)] },
+  { id:'mgap-7', activityId:'gb-8', mchName:'演示生活', shopName:'演示生活店A', spuId:'2117483241846419461', spuName:'白茶屏障修护精华', categoryName:'面部精华', art:'serum',
+    detailDesc:'<p>会员专享白茶修护精华，温和修护与日常保湿兼顾。</p><ul><li>会员团限量 60 件</li><li>30ml / 50ml 双规格拼团</li></ul>',
+    images:['serum'], auditStatus:2, applyTime:'2026-11-03 21:40:00', auditTime:'2026-11-04 09:30:00', applyRemark:'会员专享团，计划限量 60 件。', auditRemark:'通过，质检资料齐全。',
+    skus:[mchGroupbuySku('30ml','SERUM-30',168,139,40),mchGroupbuySku('50ml','SERUM-50',238,199,20)] }
+];
+const MCH_GROUPBUY_PRODUCT_STATS_INITIAL = {
+  'mgap-1':{ sales:3, amount:1497 }, 'mgap-2':{ sales:0, amount:0 },
+  'mgap-3':{ sales:0, amount:0 }, 'mgap-4':{ sales:0, amount:0 },
+  'mgap-5':{ sales:2, amount:918 }, 'mgap-6':{ sales:3, amount:897 },
+  'mgap-7':{ sales:2, amount:278 }
+};
+const mchGroupbuyGroup = (id,groupNo,activityId,productName,art,leaderMemberName,minPeople,status,createTime,successTime,failedTime)=>({ id,groupNo,activityId,productName,art,leaderMemberName,minPeople,status,createTime,successTime:successTime||'',failedTime:failedTime||'' });
+const MCH_GROUPBUY_GROUPS_INITIAL = [
+  mchGroupbuyGroup('mgg-1','T20261116001','gb-1','弧光人体工学休闲椅','chair','林可',2,'3','2026-11-16 10:12:00','2026-11-16 11:02:00'),
+  mchGroupbuyGroup('mgg-2','T20261118002','gb-1','弧光人体工学休闲椅','chair','周予安',2,'2','2026-11-18 14:30:00'),
+  mchGroupbuyGroup('mgg-7','T20261117007','gb-1','弧光人体工学休闲椅','chair','李知夏',2,'5','2026-11-17 19:10:00','','2026-11-18 19:10:00'),
+  mchGroupbuyGroup('mgg-3','T20261120003','gb-5','弧光人体工学休闲椅','chair','陈一禾',2,'3','2026-11-20 10:40:00','2026-11-20 11:20:00'),
+  mchGroupbuyGroup('mgg-4','T20261120004','gb-5','云感降噪头戴耳机','headphone','沈亦舟',2,'4','2026-11-20 14:20:00','','2026-11-22 14:20:00'),
+  mchGroupbuyGroup('mgg-6','T20261121006','gb-5','云感降噪头戴耳机','headphone','赵启明',2,'5','2026-11-21 09:30:00','','2026-11-22 09:30:00'),
+  mchGroupbuyGroup('mgg-8','T20261121008','gb-5','云感降噪头戴耳机','headphone','苏晚',2,'4','2026-11-21 20:00:00','','2026-11-22 20:00:00'),
+  mchGroupbuyGroup('mgg-5','T20261117005','gb-8','白茶屏障修护精华','serum','吴星野',2,'3','2026-11-17 20:15:00','2026-11-17 21:00:00'),
+  mchGroupbuyGroup('mgg-9','T20261119009','gb-8','白茶屏障修护精华','serum','苏晚',2,'1','2026-11-19 09:12:00')
+];
+const mchGroupbuyOrder = (id,orderNo,groupId,groupNo,activityId,memberName,productName,art,groupPrice,actualAmount,isLeader,orderStatus,createTime,payTime)=>({ id,orderNo,groupId,groupNo,activityId,memberName,productName,art,groupPrice,actualAmount,isLeader,orderStatus,createTime,payTime:payTime||'' });
+const MCH_GROUPBUY_ORDERS_INITIAL = [
+  mchGroupbuyOrder('mgo-1','GB202611160001','mgg-1','T20261116001','gb-1','林可','弧光人体工学休闲椅','chair',499,499,true,2,'2026-11-16 10:12:00','2026-11-16 10:13:20'),
+  mchGroupbuyOrder('mgo-2','GB202611160002','mgg-1','T20261116001','gb-1','苏晚','弧光人体工学休闲椅','chair',499,499,false,2,'2026-11-16 10:58:00','2026-11-16 11:02:00'),
+  mchGroupbuyOrder('mgo-3','GB202611180003','mgg-2','T20261118002','gb-1','周予安','弧光人体工学休闲椅','chair',499,499,true,2,'2026-11-18 14:30:00','2026-11-18 14:31:10'),
+  mchGroupbuyOrder('mgo-4','GB202611190004','mgg-2','T20261118002','gb-1','郑南','弧光人体工学休闲椅','chair',499,499,false,1,'2026-11-19 08:40:00'),
+  mchGroupbuyOrder('mgo-5','GB202611170005','mgg-7','T20261117007','gb-1','李知夏','弧光人体工学休闲椅','chair',499,499,true,3,'2026-11-17 19:10:00'),
+  mchGroupbuyOrder('mgo-6','GB202611200006','mgg-3','T20261120003','gb-5','陈一禾','弧光人体工学休闲椅','chair',459,459,true,2,'2026-11-20 10:40:00','2026-11-20 10:41:00'),
+  mchGroupbuyOrder('mgo-7','GB202611200007','mgg-3','T20261120003','gb-5','何知遥','弧光人体工学休闲椅','chair',459,439,false,2,'2026-11-20 11:10:00','2026-11-20 11:20:00'),
+  mchGroupbuyOrder('mgo-8','GB202611200008','mgg-4','T20261120004','gb-5','沈亦舟','云感降噪头戴耳机','headphone',299,299,true,4,'2026-11-20 14:20:00','2026-11-20 14:21:00'),
+  mchGroupbuyOrder('mgo-9','GB202611210009','mgg-6','T20261121006','gb-5','赵启明','云感降噪头戴耳机','headphone',299,299,true,5,'2026-11-21 09:30:00','2026-11-21 09:31:00'),
+  mchGroupbuyOrder('mgo-10','GB202611210010','mgg-8','T20261121008','gb-5','苏晚','云感降噪头戴耳机','headphone',299,299,true,6,'2026-11-21 20:00:00','2026-11-21 20:01:00'),
+  mchGroupbuyOrder('mgo-11','GB202611170011','mgg-5','T20261117005','gb-8','吴星野','白茶屏障修护精华','serum',139,139,true,2,'2026-11-17 20:15:00','2026-11-17 20:16:00'),
+  mchGroupbuyOrder('mgo-12','GB202611170012','mgg-5','T20261117005','gb-8','许清和','白茶屏障修护精华','serum',139,139,false,2,'2026-11-17 20:50:00','2026-11-17 21:00:00'),
+  mchGroupbuyOrder('mgo-13','GB202611190013','mgg-9','T20261119009','gb-8','苏晚','白茶屏障修护精华','serum',139,139,true,1,'2026-11-19 09:12:00')
+];
+const mchGroupbuyApplyBlockKey = (activityId,spuId)=>`${activityId}:${spuId}`;
+const mchGroupbuyCanApply = (activity)=>Boolean(activity && String(activity.status)==='3' && groupbuyApplyWindowState(activity).key==='open');
+function mchGroupbuyApplyActivityId(activities, applies) {
+  const pending = activities.find((activity)=>applies.some((apply)=>apply.activityId===activity.id && Number(apply.auditStatus)===1));
+  if (pending) return pending.id;
+  const open = activities.find((activity)=>mchGroupbuyCanApply(activity));
+  if (open) return open.id;
+  const withApply = activities.find((activity)=>applies.some((apply)=>apply.activityId===activity.id));
+  return (withApply || activities[0] || {}).id || '';
+}
+function mchGroupbuyInsightActivityId(activities, applies, orders) {
+  const ongoing = activities.find((activity)=>activity.enabled && groupbuyActivityState(activity).key==='ongoing' && orders.some((order)=>order.activityId===activity.id));
+  if (ongoing) return ongoing.id;
+  const withPassed = activities.find((activity)=>applies.some((apply)=>apply.activityId===activity.id && Number(apply.auditStatus)===2));
+  if (withPassed) return withPassed.id;
+  const withApply = activities.find((activity)=>applies.some((apply)=>apply.activityId===activity.id));
+  return (withApply || activities[0] || {}).id || '';
+}
+function mchGroupbuyAuditTab(route) {
+  const raw = String(routeParam(route,'auditStatus') || '').toLowerCase();
+  if (['1','pending','待审核'].includes(raw)) return 'pending';
+  if (['2','passed','审核通过'].includes(raw)) return 'passed';
+  if (['3','rejected','审核驳回'].includes(raw)) return 'rejected';
+  return 'all';
+}
+
+function MerchantGroupBuy({ notify, route, navigate }) {
+  const requested = routeParam(route,'tab');
+  const tab = ['活动列表','申请记录','拼团商品','拼团订单'].includes(requested) ? requested : '活动列表';
+  const [applies,setApplies] = useState(MCH_GROUPBUY_APPLIES_INITIAL);
+  const submitApplication = (payload)=>{
+    const stamp = Date.now();
+    const apply = {
+      ...payload,
+      id:`mgap-${stamp}`,
+      mchName:'演示生活',
+      shopName:'演示生活店A',
+      auditStatus:1,
+      applyTime:GROUPBUY_NOW,
+      auditTime:'',
+      applyRemark:payload.applyRemark || '',
+      auditRemark:''
+    };
+    setApplies((current)=>[apply,...current]);
+    notify('报名已提交，等待平台审核');
+  };
+  const pageClass = tab==='申请记录' ? 'groupbuy-audit-page'
+    : tab==='拼团商品' ? 'groupbuy-product-page'
+      : tab==='拼团订单' ? 'groupbuy-order-page' : '';
+  return <section className={`admin-page groupbuy-page merchant-groupbuy-page${pageClass?` ${pageClass}`:''}`} data-screen-label={`商家后台-拼团管理-${tab}`}>
+    {tab==='活动列表'&&<MerchantGroupBuyActivities activities={MCH_GROUPBUY_ACTIVITIES} applies={applies} groups={MCH_GROUPBUY_GROUPS_INITIAL} orders={MCH_GROUPBUY_ORDERS_INITIAL} navigate={navigate} notify={notify} onSubmit={submitApplication}/>}
+    {tab==='申请记录'&&<MerchantGroupBuyApplyRecords activities={MCH_GROUPBUY_ACTIVITIES} applies={applies} route={route} navigate={navigate} notify={notify}/>}
+    {tab==='拼团商品'&&<MerchantGroupBuyProducts activities={MCH_GROUPBUY_ACTIVITIES} applies={applies} productStats={MCH_GROUPBUY_PRODUCT_STATS_INITIAL} route={route} navigate={navigate} notify={notify}/>}
+    {tab==='拼团订单'&&<MerchantGroupBuyOrders activities={MCH_GROUPBUY_ACTIVITIES} applies={applies} groups={MCH_GROUPBUY_GROUPS_INITIAL} orders={MCH_GROUPBUY_ORDERS_INITIAL} route={route} navigate={navigate} notify={notify}/>}
+  </section>;
+}
+
+function MerchantGroupBuyActivities({ activities, applies, groups, orders, navigate, notify, onSubmit }) {
+  const [draft,setDraft] = useState({ keyword:'', status:'全部状态' });
+  const [query,setQuery] = useState({ keyword:'', status:'全部状态' });
+  const [detailId,setDetailId] = useState('');
+  const [applying,setApplying] = useState(null);
+  const statusOptions = ['已发布','报名中','报名结束','进行中'];
+  const filtered = activities.filter((activity)=>{
+    const keyword = query.keyword.trim();
+    const keywordMatch = !keyword || `${activity.name}${activity.description}`.includes(keyword);
+    const statusMatch = query.status==='全部状态' || GROUPBUY_STATUS_META[String(activity.status)].label===query.status;
+    return keywordMatch && statusMatch;
+  }).sort((a,b)=>a.sort-b.sort);
+  const detail = activities.find((activity)=>activity.id===detailId);
+  const openApply = (activity)=>{
+    if (!mchGroupbuyCanApply(activity)) return notify(`当前活动${groupbuyApplyWindowState(activity).label}`);
+    setDetailId('');
+    setApplying(activity);
+  };
+  const goRecords = (activityId)=>navigate(`merchant/groupbuy?tab=${encodeURIComponent('申请记录')}&activityId=${activityId}`);
+  const goProducts = (activityId)=>navigate(`merchant/groupbuy?tab=${encodeURIComponent('拼团商品')}&activityId=${activityId}`);
+  const goOrders = (activityId)=>navigate(`merchant/groupbuy?tab=${encodeURIComponent('拼团订单')}&activityId=${activityId}`);
+  const openCount = activities.filter((activity)=>mchGroupbuyCanApply(activity)).length;
+  return <>
+    <FilterBar onReset={()=>{const empty={keyword:'',status:'全部状态'};setDraft(empty);setQuery(empty);}} onSearch={()=>setQuery({...draft})}>
+      <label><span>活动名称</span><input value={draft.keyword} onChange={(event)=>setDraft({...draft,keyword:event.target.value})} onKeyDown={(event)=>event.key==='Enter'&&setQuery({...draft})} placeholder="搜索活动名称或说明"/></label>
+      <label><span>活动状态</span><select value={draft.status} onChange={(event)=>setDraft({...draft,status:event.target.value})}><option>全部状态</option>{statusOptions.map((label)=><option key={label}>{label}</option>)}</select></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <div className="ms-table-intro">
+        <span><AdminIcon name="Connection" size={15}/>平台已发布的拼团活动展示在此处，报名中的活动可提交店铺商品参加。</span>
+        <div className="ms-intro-right"><span className="ms-open-chip"><i></i>{openCount} 个活动正在报名</span><b>共 {filtered.length} 个活动</b></div>
+      </div>
+      <table data-align-table="t61" className="admin-table mgb-activity-table">
+        <thead><tr><th>活动</th><th>报名时间</th><th>活动时间</th><th>成团规则</th><th>我的报名</th><th>活动状态</th><th className="actions">操作</th></tr></thead>
+        <tbody>{filtered.map((activity)=>{
+          const meta = GROUPBUY_STATUS_META[String(activity.status)];
+          const myApplies = applies.filter((apply)=>apply.activityId===activity.id);
+          const pending = myApplies.filter((apply)=>Number(apply.auditStatus)===1).length;
+          const passed = myApplies.filter((apply)=>Number(apply.auditStatus)===2).length;
+          const rejected = myApplies.filter((apply)=>Number(apply.auditStatus)===3).length;
+          const applyHint = pending ? `${pending} 个待审核` : passed ? `${passed} 个已通过` : rejected ? `${rejected} 个已驳回` : '';
+          const canApply = mchGroupbuyCanApply(activity);
+          return <tr key={activity.id}>
+            <td><div className="cb"><div className="ms-activity-cell"><span className="ms-thumb"><ProductArt type={activity.art}/></span><span className="ms-activity-copy"><b>{activity.name}</b><small>{activity.description}</small></span></div></div></td>
+            <td><div className="cb"><div className="ms-range-cell"><b>{msShortTime(activity.applyBeginTime)}</b><small>至 {msShortTime(activity.applyEndTime)}</small></div></div></td>
+            <td><div className="cb"><div className="ms-range-cell"><b>{msShortTime(activity.activityBeginTime)}</b><small>至 {msShortTime(activity.activityEndTime)}</small></div></div></td>
+            <td><div className="cb"><div className="ms-session-summary"><b>{activity.minPeople} 人成团</b><small>开团上限 {groupbuyLimitText(activity.groupLimit)}</small></div></div></td>
+            <td><div className="cb"><div className="ms-apply-count"><b className={myApplies.length?'':'is-muted'}>{myApplies.length?`${myApplies.length} 个商品`:'未报名'}</b>{applyHint&&<small>{applyHint}</small>}</div></div></td>
+            <td><div className="cb"><StatusTicket tone={meta.tone} title={meta.hint}>{meta.label}</StatusTicket></div></td>
+            <td className="actions"><div className="cb ms-actions"><button className="table-link" onClick={()=>setDetailId(activity.id)}>详情</button>{canApply?<button className="table-link" onClick={()=>openApply(activity)}>申请参加</button>:<span className="ms-action-hint">{groupbuyApplyWindowState(activity).label}</span>}</div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="Connection" size={28}/><b>没有匹配的拼团活动</b><span>调整活动名称或状态后重新查询</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+
+    {detail&&(()=>{
+      const meta = GROUPBUY_STATUS_META[String(detail.status)];
+      const windowState = groupbuyApplyWindowState(detail);
+      const myApplies = applies.filter((apply)=>apply.activityId===detail.id);
+      const myOrders = orders.filter((order)=>order.activityId===detail.id);
+      const myGroups = groups.filter((group)=>group.activityId===detail.id);
+      return <div className="drawer-mask" onClick={()=>setDetailId('')}><aside className="admin-drawer ms-activity-drawer" onClick={(event)=>event.stopPropagation()}>
+        <div className="drawer-head"><div><span className="drawer-kicker">GROUP BUY ACTIVITY</span><h2>活动详情</h2></div><button onClick={()=>setDetailId('')}>×</button></div>
+        <div className="ms-drawer-hero">
+          <span className="ms-drawer-cover"><ProductArt type={detail.art}/></span>
+          <div className="ms-drawer-hero-copy"><div className="ms-drawer-title"><h3>{detail.name}</h3><StatusTicket tone={meta.tone}>{meta.label}</StatusTicket></div><p>{detail.description}</p><span className="ms-drawer-meta"><AdminIcon name="Calendar" size={13}/>{windowState.label} · 活动编号 {detail.id}</span></div>
+        </div>
+        <div className="description-grid">
+          <div className="wide"><span>报名时间</span><b>{detail.applyBeginTime.slice(0,16)} 至 {detail.applyEndTime.slice(0,16)}</b></div>
+          <div className="wide"><span>活动时间</span><b>{detail.activityBeginTime.slice(0,16)} 至 {detail.activityEndTime.slice(0,16)}</b></div>
+          <div><span>成团人数</span><b>{detail.minPeople} 人</b></div>
+          <div><span>开团上限</span><b>{groupbuyLimitText(detail.groupLimit)}</b></div>
+          <div><span>我的报名</span><b>{myApplies.length} 个商品</b></div>
+          <div><span>拼团数据</span><b>{myOrders.length} 单 · {myGroups.length} 团</b></div>
+        </div>
+        <div className="gb-play-note"><AdminIcon name="users" size={14}/><span>团长支付后开团，满 {detail.minPeople} 人成团；活动结束统一结算——满团待发货、未满团退款并释放预留库存。</span></div>
+        <div className="drawer-section"><h3>我的报名</h3>
+          {myApplies.length?<div className="ms-mini-apply-list">{myApplies.map((apply)=>{const audit=groupbuyApplyStatus(apply.auditStatus);const summary=groupbuyApplySummary(apply);return <button key={apply.id} onClick={()=>goRecords(detail.id)}><span className="ms-mini-art"><ProductArt type={apply.art}/></span><span className="ms-mini-copy"><b>{apply.spuName}</b><small>{seckillApplyRange(summary.minGroup,summary.maxGroup)} · {apply.applyTime.slice(5,16)}</small></span><StatusTicket tone={audit.tone} small>{audit.label}</StatusTicket><AdminIcon name="chevron" size={14}/></button>;})}</div>:<div className="admin-empty is-compact"><AdminIcon name="DocumentChecked" size={24}/><b>尚未报名本活动</b><span>{mchGroupbuyCanApply(detail)?'可提交店铺商品参加拼团':'当前不在报名期'}</span></div>}
+        </div>
+        <div className="drawer-actions"><button onClick={()=>setDetailId('')}>关闭</button>{myApplies.length>0&&<button onClick={()=>goRecords(detail.id)}>查看申请记录</button>}{myApplies.length>0&&<button onClick={()=>goProducts(detail.id)}>查看拼团商品</button>}{myOrders.length>0&&<button onClick={()=>goOrders(detail.id)}>查看拼团订单</button>}{mchGroupbuyCanApply(detail)&&<button className="primary" onClick={()=>openApply(detail)}>申请参加</button>}</div>
+      </aside></div>;
+    })()}
+
+    {applying&&<MerchantGroupBuyApplyDialog activity={applying} applies={applies} notify={notify} onClose={()=>setApplying(null)} onSubmit={(payload)=>{onSubmit(payload);setApplying(null);}}/>}
+  </>;
+}
+
+function MerchantGroupBuyApplyDialog({ activity, applies, notify, onClose, onSubmit }) {
+  const [spu,setSpu] = useState(null);
+  const [spuName,setSpuName] = useState('');
+  const [detailDesc,setDetailDesc] = useState('');
+  const [images,setImages] = useState([]);
+  const [skuDrafts,setSkuDrafts] = useState({});
+  const [chosenSkuIds,setChosenSkuIds] = useState([]);
+  const [applyRemark,setApplyRemark] = useState('');
+  const [error,setError] = useState('');
+  const [pickerOpen,setPickerOpen] = useState(false);
+  const [pickerKeyword,setPickerKeyword] = useState('');
+  const [pickerCandidate,setPickerCandidate] = useState('');
+  const skus = spu ? MERCHANT_SKUS.filter((sku)=>sku.spuId===spu.id) : [];
+  const blockedKeys = new Set(applies.filter((apply)=>Number(apply.auditStatus)===1||Number(apply.auditStatus)===2).map((apply)=>mchGroupbuyApplyBlockKey(apply.activityId,apply.spuId)));
+  const blockedNow = Boolean(spu && blockedKeys.has(mchGroupbuyApplyBlockKey(activity.id,spu.id)));
+  const selectableSkus = skus.filter((sku)=>sku.stock>0);
+  const allChecked = selectableSkus.length>0 && selectableSkus.every((sku)=>chosenSkuIds.includes(sku.id));
+  const chosenRows = skus.filter((sku)=>chosenSkuIds.includes(sku.id)).map((sku)=>({ sku, draft:skuDrafts[sku.id]||{} }));
+  const totalStock = chosenRows.reduce((sum,row)=>sum+Number(row.draft.stock||0),0);
+  const priceValues = chosenRows.map((row)=>Number(row.draft.groupPrice||0)).filter((value)=>value>0);
+  const minPrice = priceValues.length ? Math.min(...priceValues) : 0;
+  const maxPrice = priceValues.length ? Math.max(...priceValues) : 0;
+  const pickerProducts = MERCHANT_PRODUCTS.filter((product)=>product.isEnabled).filter((product)=>!pickerKeyword.trim() || `${product.name}${product.subtitle}`.includes(pickerKeyword.trim()));
+  const pickerCandidateProduct = pickerProducts.find((product)=>product.id===pickerCandidate);
+  const pickerCandidateSkus = pickerCandidateProduct ? MERCHANT_SKUS.filter((sku)=>sku.spuId===pickerCandidateProduct.id) : [];
+  const pickerCandidateAvailable = pickerCandidateSkus.reduce((sum,sku)=>sum+sku.stock,0);
+  const pickerCandidateBlocked = Boolean(pickerCandidateProduct && blockedKeys.has(mchGroupbuyApplyBlockKey(activity.id,pickerCandidateProduct.id)));
+  const updateDraft = (id,patch)=>setSkuDrafts((current)=>({ ...current,[id]:{ ...(current[id]||{}),...patch } }));
+  const toggleSku = (id)=>setChosenSkuIds((current)=>current.includes(id)?current.filter((item)=>item!==id):[...current,id]);
+  const toggleAll = ()=>setChosenSkuIds(allChecked?[]:selectableSkus.map((sku)=>sku.id));
+  const openPicker = ()=>{
+    setPickerKeyword('');
+    setPickerCandidate(spu?.id||'');
+    setPickerOpen(true);
+  };
+  const chooseProduct = (product)=>{
+    const productSkus = MERCHANT_SKUS.filter((sku)=>sku.spuId===product.id);
+    const drafts = {};
+    productSkus.forEach((sku)=>{ drafts[sku.id]={ specCode:sku.specCode, originPrice:sku.price, groupPrice:(Number(sku.price)*0.8).toFixed(2), stock:Math.min(sku.stock,20) }; });
+    setSpu(product);
+    setSpuName(product.name);
+    setDetailDesc(String(product.detailDesc||'').replace(/<[^>]+>/g,''));
+    setImages([product.art]);
+    setSkuDrafts(drafts);
+    setChosenSkuIds(productSkus.filter((sku)=>sku.stock>0).map((sku)=>sku.id));
+    setPickerOpen(false);
+    setError('');
+  };
+  const submit = ()=>{
+    if (!spu) return setError('请选择要报名的店铺商品');
+    if (blockedNow) return setError('该商品在当前活动已报名且正在审核或已通过，请更换商品');
+    if (!spuName.trim()) return setError('请输入报名商品名称');
+    if (!detailDesc.trim()) return setError('请输入报名商品描述');
+    if (!images.length) return setError('请至少保留 1 张轮播图');
+    if (!chosenSkuIds.length) return setError('请至少选择 1 个参与拼团的 SKU');
+    for (const { sku,draft } of chosenRows) {
+      const origin = Number(draft.originPrice);
+      const price = Number(draft.groupPrice);
+      const stock = Number(draft.stock);
+      if (!(price>0)) return setError(`请填写「${sku.name}」的有效拼团价`);
+      if (price>origin) return setError(`「${sku.name}」的拼团价不可高于原价`);
+      if (!Number.isInteger(stock) || stock<1) return setError(`「${sku.name}」的拼团库存需为正整数`);
+      if (stock>sku.stock) return setError(`「${sku.name}」的拼团库存不可超过当前可售 ${sku.stock} 件`);
+    }
+    onSubmit({
+      activityId:activity.id,
+      spuId:spu.id,
+      spuName:spuName.trim(),
+      categoryName:spu.categoryName,
+      art:spu.art,
+      detailDesc:detailDesc.trim(),
+      images:[...images],
+      applyRemark:applyRemark.trim(),
+      skus:chosenRows.map(({ sku,draft },index)=>({
+        id:`mgsku-${Date.now()}-${index}`,
+        skuId:sku.id,
+        name:sku.name,
+        specCode:sku.specCode,
+        originPrice:Number(draft.originPrice).toFixed(2),
+        groupPrice:Number(draft.groupPrice).toFixed(2),
+        stock:Number(draft.stock)
+      }))
+    });
+  };
+  return <div className="dialog-mask" onClick={onClose}><section className="admin-dialog ms-apply-dialog mgb-apply-dialog" onClick={(event)=>event.stopPropagation()}>
+    <div className="dialog-head"><div><span className="drawer-kicker">GROUP BUY APPLICATION</span><h2>申请参加「{activity.name}」</h2></div><button onClick={onClose}>×</button></div>
+    <div className="ms-apply-layout">
+      <div className="ms-apply-main">
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>01</span><div><b>选择报名商品</b><small>仅可选择当前店铺已上架且存在可售 SKU 的商品</small></div></div>
+          {spu?<div className="ms-picked-product"><span className="ms-picked-art"><ProductArt type={spu.art}/></span><div className="ms-picked-copy"><b>{spu.name}</b><small>{spu.categoryName} · {skus.length} 个 SKU · 可售 {skus.reduce((sum,sku)=>sum+sku.stock,0)} 件</small>{blockedNow&&<em>该商品在当前活动已报名</em>}</div><button onClick={openPicker}>更换商品</button></div>:<button type="button" className="ms-pick-empty" onClick={openPicker}><AdminIcon name="plus" size={18}/><span><b>选择店铺商品</b><small>从当前店铺已上架商品中选择一个 SPU</small></span></button>}
+        </section>
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>02</span><div><b>报名商品信息</b><small>买家将在拼团活动页看到以下内容</small></div></div>
+          <div className="ms-form-grid">
+            <label className="dialog-field wide"><span>报名商品名称 <i className="ms-required">*</i></span><input value={spuName} disabled={!spu} onChange={(event)=>setSpuName(event.target.value)} placeholder="选择商品后自动带入，可修改"/></label>
+            <div className="dialog-field wide"><span>商品主图</span><div className="ms-cover-row"><span className="ms-cover-preview">{spu?<ProductArt type={spu.art}/>:<AdminIcon name="image" size={22}/>}</span><div><b>沿用店铺商品主图</b><small>提交报名时会一并标记图片为已使用，避免被清理任务回收。</small></div></div></div>
+            <label className="dialog-field wide"><span>商品描述 <i className="ms-required">*</i></span><textarea value={detailDesc} disabled={!spu} onChange={(event)=>setDetailDesc(event.target.value)} placeholder="请输入拼团商品描述"/></label>
+            <div className="dialog-field wide"><span>轮播图 <i className="ms-required">*</i><small>至少 1 张，最多 5 张</small></span><div className="ms-image-list">{images.map((art,index)=><span className="ms-image-chip" key={`${art}-${index}`}><ProductArt type={art}/><button type="button" onClick={()=>setImages(images.filter((_,itemIndex)=>itemIndex!==index))}>×</button></span>)}{spu&&images.length<5&&<button type="button" className="ms-image-add" onClick={()=>setImages([...images,spu.art])}><AdminIcon name="plus" size={18}/><span>添加</span></button>}</div></div>
+          </div>
+        </section>
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>03</span><div><b>选择参与拼团的 SKU</b><small>拼团价不可高于原价，拼团库存不可超过当前可售库存</small></div></div>
+          {spu?<div className="ms-sku-editor-wrap"><table className="ms-sku-editor"><thead><tr><th className="ms-check"><input type="checkbox" checked={allChecked} onChange={toggleAll}/></th><th>SKU 名称</th><th>规格编码</th><th>原价</th><th>拼团价</th><th>拼团库存</th></tr></thead><tbody>{skus.map((sku)=>{const draft=skuDrafts[sku.id]||{};const checked=chosenSkuIds.includes(sku.id);const soldOut=sku.stock<=0;return <tr key={sku.id} className={`${checked?'is-checked':''}${soldOut?' is-soldout':''}`}><td className="ms-check"><div className="cb"><input type="checkbox" checked={checked} disabled={soldOut} onChange={()=>toggleSku(sku.id)}/></div></td><td><div className="cb"><b>{sku.name}</b><small className="cell-sub">可售 {sku.stock} 件{soldOut?' · 已售罄':''}</small></div></td><td><div className="cb"><input className="ms-sku-input" value={draft.specCode||''} disabled={!checked} onChange={(event)=>updateDraft(sku.id,{ specCode:event.target.value })}/></div></td><td><div className="cb"><span className="ms-price-input"><i>¥</i><input value={draft.originPrice||''} disabled onChange={()=>{}}/></span></div></td><td><div className="cb"><span className="ms-price-input is-dark"><i>¥</i><input value={draft.groupPrice||''} disabled={!checked} onChange={(event)=>updateDraft(sku.id,{ groupPrice:event.target.value })}/></span></div></td><td><div className="cb"><input type="number" min="1" max={sku.stock} className="ms-stock-input" value={draft.stock??''} disabled={!checked} onChange={(event)=>updateDraft(sku.id,{ stock:Number(event.target.value) })}/><small className="cell-sub">上限 {sku.stock}</small></div></td></tr>;})}</tbody></table>{!skus.length&&<div className="admin-empty is-compact"><b>该商品暂无 SKU</b><span>请先在商品管理中配置 SKU 后再报名</span></div>}</div>:<div className="ms-sku-placeholder"><AdminIcon name="Goods" size={26}/><b>请先选择报名商品</b><span>选择商品后可勾选参与拼团的 SKU 并设置拼团价与库存</span></div>}
+        </section>
+        <section className="ms-form-section">
+          <div className="ms-section-head"><span>04</span><div><b>申请备注</b><small>选填，可向平台说明活动准备情况</small></div></div>
+          <label className="dialog-field"><span>备注内容 <small>{applyRemark.length}/200</small></span><textarea maxLength={200} value={applyRemark} onChange={(event)=>setApplyRemark(event.target.value)} placeholder="例如：活动库存已备货完成，希望主推标准版"/></label>
+        </section>
+      </div>
+      <aside className="ms-apply-aside">
+        <div className="ms-summary-panel">
+          <span className="ms-summary-kicker">APPLICATION SUMMARY</span>
+          <h3>报名确认</h3>
+          <div className="ms-summary-product">{spu?<><span className="ms-summary-art"><ProductArt type={spu.art}/></span><div><b>{spuName||spu.name}</b><small>{spu.categoryName} · {chosenSkuIds.length}/{skus.length} 个 SKU</small></div></>:<div className="ms-summary-empty">尚未选择商品</div>}</div>
+          <div className="ms-summary-rows">
+            <div><span>活动</span><b>{activity.name}</b></div>
+            <div><span>报名截止</span><b>{activity.applyEndTime.slice(0,16)}</b></div>
+            <div><span>成团规则</span><b>{activity.minPeople} 人 · 上限 {groupbuyLimitText(activity.groupLimit)}</b></div>
+            <div><span>拼团价</span><b>{minPrice?msPriceRange(minPrice,maxPrice):'待设置'}</b></div>
+            <div><span>拼团库存</span><b>{totalStock} 件</b></div>
+          </div>
+          <div className="ms-summary-notice"><AdminIcon name="warning" size={14}/><span>提交后由平台审核，审核通过后商品才会进入拼团商品池。同一活动同一商品仅可存在一条待审核或已通过的报名。</span></div>
+        </div>
+      </aside>
+    </div>
+    {error&&<div className="ms-dialog-error"><AdminIcon name="warning" size={15}/><span>{error}</span></div>}
+    <div className="dialog-actions"><button onClick={onClose}>取消</button><button className="primary" onClick={submit}>提交报名</button></div>
+
+    {pickerOpen&&<div className="dialog-mask mc-nested-mask" onClick={()=>setPickerOpen(false)}><section className="admin-dialog ms-picker-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">SELECT PRODUCT</span><h2>选择报名商品</h2></div><button onClick={()=>setPickerOpen(false)}>×</button></div>
+      <div className="ms-picker-toolbar"><label><AdminIcon name="search" size={16}/><input value={pickerKeyword} onChange={(event)=>setPickerKeyword(event.target.value)} placeholder="搜索商品名称"/></label><span>仅展示当前店铺已上架商品</span></div>
+      <div className="admin-table-frame ms-picker-frame"><table data-align-table="t66" className="admin-table ms-picker-table"><thead><tr><th className="ms-check"></th><th>商品</th><th>分类</th><th>SKU / 可售库存</th><th>状态</th></tr></thead><tbody>{pickerProducts.map((product)=>{const productSkus=MERCHANT_SKUS.filter((sku)=>sku.spuId===product.id);const available=productSkus.reduce((sum,sku)=>sum+sku.stock,0);const blocked=blockedKeys.has(mchGroupbuyApplyBlockKey(activity.id,product.id));const disabled=blocked||available<=0;return <tr key={product.id} className={disabled?'is-disabled':''} onClick={()=>!disabled&&setPickerCandidate(product.id)}><td className="ms-check"><div className="cb"><input type="radio" name="mgb-picker-product" checked={pickerCandidate===product.id} disabled={disabled} onChange={()=>setPickerCandidate(product.id)}/></div></td><td><div className="cb"><div className="ms-picker-product"><span className="ms-picker-thumb"><ProductArt type={product.art}/></span><span><b>{product.name}</b><small>{product.subtitle}</small>{blocked&&<em>当前活动已报名</em>}</span></div></div></td><td><div className="cb">{product.categoryName}</div></td><td><div className="cb"><b>{productSkus.length} 个 SKU</b><small className="cell-sub">可售 {available} 件</small></div></td><td><div className="cb">{disabled?<StatusTicket tone="neutral" small>{blocked?'当前活动已报名':'暂无可售 SKU'}</StatusTicket>:<StatusTicket tone="success" small>可报名</StatusTicket>}</div></td></tr>;})}</tbody></table>{!pickerProducts.length&&<div className="admin-empty"><AdminIcon name="Goods" size={26}/><b>没有匹配的商品</b><span>调整商品名称后重新搜索</span></div>}</div>
+      <div className="dialog-actions"><button onClick={()=>setPickerOpen(false)}>取消</button><button className="primary" disabled={!pickerCandidateProduct||pickerCandidateBlocked||pickerCandidateAvailable<=0} onClick={()=>{if(pickerCandidateProduct)chooseProduct(pickerCandidateProduct);}}>确认选择</button></div>
+    </section></div>}
+  </section></div>;
+}
+
+function MerchantGroupBuyApplyRecords({ activities, applies, route, navigate, notify }) {
+  const routeActivityId = routeParam(route,'activityId');
+  const initialActivityId = activities.some((item)=>item.id===routeActivityId) ? routeActivityId : mchGroupbuyApplyActivityId(activities,applies);
+  const [activityId,setActivityId] = useState(initialActivityId);
+  const [tab,setTab] = useState(()=>mchGroupbuyAuditTab(route));
+  const emptyFilters = { keyword:'' };
+  const [filters,setFilters] = useState(emptyFilters);
+  const [applied,setApplied] = useState(emptyFilters);
+  const [detail,setDetail] = useState(null);
+  useEffect(()=>{
+    if (routeActivityId && activities.some((item)=>item.id===routeActivityId)) setActivityId(routeActivityId);
+    setTab(mchGroupbuyAuditTab(route));
+  },[route]);
+  useEffect(()=>{
+    setFilters(emptyFilters);
+    setApplied(emptyFilters);
+    setDetail(null);
+  },[activityId]);
+  const activity = activities.find((item)=>item.id===activityId) || activities[0] || { id:'', name:'暂无活动', minPeople:2, groupLimit:-1 };
+  const applyState = groupbuyApplyWindowState(activity);
+  const activityApplies = applies.filter((row)=>row.activityId===activity.id);
+  const baseRows = activityApplies.filter((row)=>{
+    const keyword = applied.keyword.trim().toLowerCase();
+    return !keyword || `${row.spuName}${row.id}${row.applyRemark}`.toLowerCase().includes(keyword);
+  }).sort((a,b)=>String(b.applyTime).localeCompare(String(a.applyTime)));
+  const counts = { all:baseRows.length, pending:0, passed:0, rejected:0 };
+  baseRows.forEach((row)=>{ counts[groupbuyApplyStatus(row.auditStatus).key] += 1; });
+  const filtered = baseRows.filter((row)=>tab==='all'||groupbuyApplyStatus(row.auditStatus).key===tab);
+  const pendingInActivity = activityApplies.filter((row)=>Number(row.auditStatus)===1).length;
+  const processed = counts.passed+counts.rejected;
+  const passRate = processed ? Math.round((counts.passed/processed)*100) : null;
+  const introText = applyState.key==='open'
+    ? `报名进行中，截止 ${activity.applyEndTime.slice(0,16)}；待审核记录由平台审核，通过后商品进入拼团商品池。`
+    : applyState.key==='upcoming'
+      ? `报名将于 ${activity.applyBeginTime.slice(0,16)} 开始；当前可先核对活动规则。`
+      : pendingInActivity
+        ? `报名已于 ${activity.applyEndTime.slice(0,16)} 结束，仍有 ${pendingInActivity} 条待审核；未通过的申请不会进入拼团商品池。`
+        : `报名已于 ${activity.applyEndTime.slice(0,16)} 结束；历史报名与审核结果仅供查看。`;
+  const goProducts = (targetActivityId)=>navigate(`merchant/groupbuy?tab=${encodeURIComponent('拼团商品')}&activityId=${targetActivityId}`);
+  const switchActivity = (value)=>{ setActivityId(value); setTab('all'); };
+  return <>
+    <GroupBuyContextBar
+      icon="DocumentChecked"
+      activity={activity}
+      activities={activities}
+      activityId={activity.id}
+      onSwitch={switchActivity}
+      navigate={navigate}
+      backTarget="merchant/groupbuy?tab=活动列表"
+      backLabel="返回活动列表"
+      ticket={<StatusTicket tone={applyState.tone}><span className="ss-status-live">{applyState.key==='open'&&<i className="ss-live-dot"></i>}{applyState.label}</span></StatusTicket>}
+      meta={[
+        { icon:'Calendar', text:`报名 ${seckillFullRange(activity.applyBeginTime,activity.applyEndTime)}` },
+        { icon:'Lightning', text:`活动 ${seckillFullRange(activity.activityBeginTime,activity.activityEndTime)}` },
+        { icon:'users', text:`${activity.minPeople} 人成团 · 上限 ${groupbuyLimitText(activity.groupLimit)}` },
+        { icon:'DocumentChecked', text:`我的报名 ${activityApplies.length} 条` }
+      ]}
+    />
+    <div className="ss-queue">
+      <div className="ss-tabs">{GROUPBUY_APPLY_TABS.map((item)=><button key={item.key} data-status={item.key} className={tab===item.key?'active':''} onClick={()=>setTab(item.key)}>{item.label}<span className="ss-tab-count">{counts[item.key]}</span></button>)}</div>
+      <div className="ss-queue-summary">
+        <span className={counts.pending?'is-warning':''}>{counts.pending>0&&<i className="ss-live-dot"></i>}待审核 <b>{counts.pending}</b> 条</span>
+        <span><AdminIcon name="check" size={13}/>通过率 <b>{passRate===null?'—':`${passRate}%`}</b></span>
+      </div>
+    </div>
+    <FilterBar onReset={()=>{setFilters(emptyFilters);setApplied(emptyFilters);setTab('all');}} onSearch={()=>setApplied({...filters})}>
+      <label><span>商品名称 / 报名编号</span><input value={filters.keyword} onChange={(event)=>setFilters({...filters,keyword:event.target.value})} placeholder="搜索报名商品名称或报名编号" onKeyDown={(event)=>event.key==='Enter'&&setApplied({...filters})}/></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <div className={`ss-table-intro sa-table-intro${applyState.key==='closed'&&pendingInActivity?' is-warning':applyState.key==='open'?' is-open':''}`}>
+        <span><AdminIcon name={applyState.key==='open'?'clock':'DocumentChecked'} size={15}/>{introText}</span>
+        <div className="sa-intro-right"><b>筛选 {filtered.length} 条</b>{counts.pending>0&&<span className="sa-pending-chip">待审 {counts.pending}</span>}</div>
+      </div>
+      <table data-align-table="t62" className="admin-table mgb-apply-table">
+        <thead><tr><th>报名商品</th><th>拼团价</th><th>报名时间</th><th>审核状态</th><th>审核时间</th><th>申请备注</th><th>审核备注</th><th className="actions">操作</th></tr></thead>
+        <tbody>{filtered.map((row)=>{
+          const audit = groupbuyApplyStatus(row.auditStatus);
+          const summary = groupbuyApplySummary(row);
+          return <tr key={row.id}>
+            <td><div className="cb"><div className="sa-product-cell">
+              <span className="sa-product-art"><ProductArt type={row.art}/></span>
+              <div className="sa-product-copy"><b title={row.spuName}>{row.spuName}</b><small>{summary.skuCount} 个 SKU · 报名库存 {summary.stock} 件</small></div>
+            </div></div></td>
+            <td><div className="cb"><div className="skp-price-cell">
+              <b>{seckillApplyRange(summary.minGroup,summary.maxGroup)}</b>
+              <small><s>{seckillApplyRange(summary.minOrigin,summary.maxOrigin)}</s><em>{seckillDiscount(summary.minGroup,summary.minOrigin)}</em></small>
+            </div></div></td>
+            <td><div className="cb"><div className="sa-time-cell"><b>{row.applyTime.slice(0,10)}</b><small>{row.applyTime.slice(11,16)}</small></div></div></td>
+            <td><div className="cb"><StatusTicket tone={audit.tone}>{audit.label}</StatusTicket></div></td>
+            <td><div className="cb"><div className="sa-time-cell"><b>{row.auditTime?row.auditTime.slice(0,10):'—'}</b><small>{row.auditTime?row.auditTime.slice(11,16):'等待审核'}</small></div></div></td>
+            <td><div className="cb"><span className={`sa-remark${row.applyRemark?'':' is-empty'}`} title={row.applyRemark||'未填写申请备注'}>{row.applyRemark||'未填写'}</span></div></td>
+            <td><div className="cb"><span className={`sa-remark${row.auditRemark?'':' is-empty'}`} title={row.auditRemark||(audit.key==='pending'?'待平台审核':'未填写审核备注')}>{row.auditRemark||(audit.key==='pending'?'—':'未填写')}</span></div></td>
+            <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDetail(row)}>详情</button></div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="DocumentChecked" size={28}/><b>{activityApplies.length?'没有匹配的报名记录':'当前活动还没有报名记录'}</b><span>{activityApplies.length?'调整商品名称或报名编号后重试':'在活动列表选择商品提交报名后，记录会出现在这里'}</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+
+    {detail&&(()=>{
+      const audit = groupbuyApplyStatus(detail.auditStatus);
+      const summary = groupbuyApplySummary(detail);
+      return <div className="drawer-mask" onClick={()=>setDetail(null)}><aside className="admin-drawer ms-record-drawer" onClick={(event)=>event.stopPropagation()}>
+        <div className="drawer-head"><div><span className="drawer-kicker">GROUP BUY APPLICATION</span><h2>报名详情</h2></div><button onClick={()=>setDetail(null)}>×</button></div>
+        <div className="ms-drawer-hero">
+          <span className="ms-drawer-cover"><ProductArt type={detail.art}/></span>
+          <div className="ms-drawer-hero-copy"><div className="ms-drawer-title"><h3>{detail.spuName}</h3><StatusTicket tone={audit.tone}>{audit.label}</StatusTicket></div><p className="ms-hero-sub">报名编号 <CopyableText value={detail.id} label="报名编号" notify={notify}/></p><span className="ms-drawer-meta"><AdminIcon name="Calendar" size={13}/>{activity.name} · {activity.minPeople} 人成团</span></div>
+        </div>
+        {audit.key==='rejected'&&<div className="ms-audit-banner"><AdminIcon name="warning" size={16}/><div><b>审核驳回</b><span>{detail.auditRemark||'平台未填写驳回原因'}</span></div></div>}
+        <div className="description-grid">
+          <div><span>所属活动</span><b>{activity.name}</b></div>
+          <div><span>成团规则</span><b>{activity.minPeople} 人 · 上限 {groupbuyLimitText(activity.groupLimit)}</b></div>
+          <div><span>报名时间</span><b>{detail.applyTime.slice(0,16)}</b></div>
+          <div><span>审核时间</span><b>{detail.auditTime?detail.auditTime.slice(0,16):'—'}</b></div>
+          <div><span>拼团价</span><b>{seckillApplyRange(summary.minGroup,summary.maxGroup)}</b></div>
+          <div><span>报名库存</span><b>{summary.stock} 件</b></div>
+        </div>
+        <div className="drawer-section"><h3>报名商品</h3>
+          <div className="ms-detail-gallery">{(detail.images||[detail.art]).map((art,index)=><span key={`${art}-${index}`} className="ms-detail-shot"><ProductArt type={art}/></span>)}</div>
+          <div className="ms-detail-desc"><b>商品描述</b><p>{seckillRichPlain(detail.detailDesc)||'未填写商品描述'}</p></div>
+        </div>
+        <div className="drawer-section"><h3>SKU 明细</h3>
+          <table data-align-table="t67" className="admin-table ms-sku-table"><thead><tr><th>SKU 名称</th><th>规格编码</th><th className="numeric">原价</th><th className="numeric">拼团价</th><th className="numeric">报名库存</th></tr></thead><tbody>{detail.skus.map((sku,index)=><tr key={`${sku.specCode}-${index}`}><td><div className="cb">{sku.name}</div></td><td><div className="cb"><span className="mono">{sku.specCode}</span></div></td><td className="numeric"><div className="cb">{msMoney(sku.originPrice)}</div></td><td className="numeric"><div className="cb ms-price-text">{msMoney(sku.groupPrice)}</div></td><td className="numeric"><div className="cb">{sku.stock}</div></td></tr>)}</tbody></table>
+        </div>
+        <div className="drawer-section"><h3>备注信息</h3><div className="description-grid"><div className="wide"><span>申请备注</span><b>{detail.applyRemark||'未填写'}</b></div><div className="wide"><span>审核备注</span><b>{detail.auditRemark||'未填写'}</b></div></div></div>
+        <div className="drawer-actions"><button onClick={()=>setDetail(null)}>关闭</button>{audit.key==='passed'&&<button className="primary" onClick={()=>{setDetail(null);goProducts(activity.id);}}>查看拼团商品</button>}</div>
+      </aside></div>;
+    })()}
+  </>;
+}
+
+function MerchantGroupBuyProducts({ activities, applies, productStats, route, navigate, notify }) {
+  const routeActivityId = routeParam(route,'activityId');
+  const initialActivityId = activities.some((item)=>item.id===routeActivityId) ? routeActivityId : mchGroupbuyInsightActivityId(activities,applies,[]);
+  const [activityId,setActivityId] = useState(initialActivityId);
+  const [tab,setTab] = useState('all');
+  const emptyFilters = { keyword:'' };
+  const [filters,setFilters] = useState(emptyFilters);
+  const [applied,setApplied] = useState(emptyFilters);
+  const [detailId,setDetailId] = useState('');
+  useEffect(()=>{
+    if (routeActivityId && activities.some((item)=>item.id===routeActivityId)) setActivityId(routeActivityId);
+  },[route]);
+  useEffect(()=>{
+    setTab('all');
+    setFilters(emptyFilters);
+    setApplied(emptyFilters);
+    setDetailId('');
+  },[activityId]);
+  const activity = activities.find((item)=>item.id===activityId) || activities[0] || { id:'', name:'暂无活动', minPeople:2, groupLimit:-1 };
+  const state = groupbuyActivityState(activity);
+  const pool = groupbuyProductPool(applies,activity,productStats);
+  const baseRows = pool.filter((row)=>{
+    const keyword = applied.keyword.trim().toLowerCase();
+    return !keyword || row.spuName.toLowerCase().includes(keyword);
+  }).sort((a,b)=>String(b.applyTime).localeCompare(String(a.applyTime)));
+  const counts = { all:baseRows.length, pending:0, passed:0, rejected:0 };
+  baseRows.forEach((row)=>{ counts[groupbuyApplyStatus(row.auditStatus).key] += 1; });
+  const filtered = baseRows.filter((row)=>tab==='all'||groupbuyApplyStatus(row.auditStatus).key===tab);
+  const live = pool.filter((row)=>row.passed);
+  const stockTotal = live.reduce((total,row)=>total+row.stock,0);
+  const salesTotal = live.reduce((total,row)=>total+row.sales,0);
+  const detail = detailId ? pool.find((row)=>row.id===detailId)||null : null;
+  const detailMeta = detail ? groupbuyApplyStatus(detail.auditStatus) : null;
+  const introText = state.key==='ongoing'
+    ? `活动进行中，${live.length} 款审核通过商品正在拼团；销量与剩余库存按已支付订单累计，满团后于活动结束统一发货。`
+    : state.key==='upcoming'
+      ? `活动将于 ${activity.activityBeginTime?activity.activityBeginTime.slice(0,16):'待定'} 开始；审核通过的商品会在开始活动时预留拼团库存。`
+      : state.key==='ended'
+        ? '活动已结束并完成统一结算，商品池与成交表现仅供复盘。'
+        : '活动时间待设置，商品池仍可核对；商品由平台审核报名后生成。';
+  const switchActivity = (value)=>{ setActivityId(value); setTab('all'); };
+  const goRecords = (targetActivityId)=>navigate(`merchant/groupbuy?tab=${encodeURIComponent('申请记录')}&activityId=${targetActivityId}`);
+  return <>
+    <GroupBuyContextBar
+      icon="Goods"
+      activity={activity}
+      activities={activities}
+      activityId={activity.id}
+      onSwitch={switchActivity}
+      navigate={navigate}
+      backTarget="merchant/groupbuy?tab=活动列表"
+      backLabel="返回活动列表"
+      ticket={<StatusTicket tone={state.tone}><span className="ss-status-live">{state.key==='ongoing'&&<i className="ss-live-dot"></i>}{state.label}</span></StatusTicket>}
+      meta={[
+        { icon:'Lightning', text:`活动 ${seckillFullRange(activity.activityBeginTime,activity.activityEndTime)}` },
+        { icon:'users', text:`${activity.minPeople} 人成团 · 上限 ${groupbuyLimitText(activity.groupLimit)}` },
+        { icon:'Goods', text:`商品池 ${pool.length} 款 · 通过 ${live.length} 款` },
+        { icon:'Tickets', text:`预留库存 ${seckillNumber(stockTotal)} 件` }
+      ]}
+    />
+    <div className="ss-queue">
+      <div className="ss-tabs">{GROUPBUY_APPLY_TABS.map((item)=><button key={item.key} data-status={item.key} className={tab===item.key?'active':''} onClick={()=>setTab(item.key)}>{item.label}<span className="ss-tab-count">{counts[item.key]}</span></button>)}</div>
+      <div className="ss-queue-summary">
+        <span><AdminIcon name="Tickets" size={13}/>预留库存 <b>{seckillNumber(stockTotal)}</b> 件</span>
+        <span><AdminIcon name="check" size={13}/>累计销量 <b>{seckillNumber(salesTotal)}</b> 件</span>
+      </div>
+    </div>
+    <FilterBar onReset={()=>{setFilters(emptyFilters);setApplied(emptyFilters);setTab('all');}} onSearch={()=>setApplied({...filters})}>
+      <label><span>商品名称</span><input value={filters.keyword} onChange={(event)=>setFilters({...filters,keyword:event.target.value})} placeholder="搜索拼团商品名称" onKeyDown={(event)=>event.key==='Enter'&&setApplied({...filters})}/></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <div className="ss-table-intro">
+        <span><AdminIcon name={state.key==='ongoing'?'Lightning':'Goods'} size={15}/>{introText}</span>
+        <div className="sa-intro-right"><b>筛选 {filtered.length} 条</b>{counts.pending>0&&<span className="sa-pending-chip">待审 {counts.pending}</span>}</div>
+      </div>
+      <table data-align-table="t63" className="admin-table mgb-product-table">
+        <thead><tr><th>拼团商品</th><th>拼团价</th><th>拼团库存</th><th>销量</th><th>售罄率</th><th>审核状态</th><th>商品状态</th><th className="actions">操作</th></tr></thead>
+        <tbody>{filtered.map((row)=>{
+          const meta = groupbuyApplyStatus(row.auditStatus);
+          const stockState = row.passed ? groupbuyStockState(row,activity) : { label:'未入池', tone:'neutral' };
+          return <tr key={row.id}>
+            <td><div className="cb"><div className="sa-product-cell">
+              <span className="sa-product-art"><ProductArt type={row.art}/></span>
+              <div className="sa-product-copy"><b title={row.spuName}>{row.spuName}</b><small>{row.summary.skuCount} 个 SKU · 报名 {row.applyTime.slice(0,10)}</small></div>
+            </div></div></td>
+            <td><div className="cb"><div className="skp-price-cell">
+              <b>{seckillApplyRange(row.summary.minGroup,row.summary.maxGroup)}</b>
+              <small><s>{seckillApplyRange(row.summary.minOrigin,row.summary.maxOrigin)}</s><em>{seckillDiscount(row.summary.minGroup,row.summary.minOrigin)}</em></small>
+            </div></div></td>
+            <td><div className="cb"><div className="skp-stock-cell"><b>{seckillNumber(row.stock)} 件</b><small>{row.passed?`剩余 ${seckillNumber(row.remaining)} 件`:'审核通过后预留'}</small></div></div></td>
+            <td><div className="cb"><div className="skp-sales-cell"><b>{row.passed?seckillNumber(row.sales):'—'}</b><small>{row.passed?(row.amount?seckillAmount(row.amount):'暂无成交'):'未进入商品池'}</small></div></div></td>
+            <td><div className="cb">{row.passed?seckillPercent(row.sellThrough):'—'}</div></td>
+            <td><div className="cb"><StatusTicket tone={meta.tone}>{meta.label}</StatusTicket></div></td>
+            <td><div className="cb"><StatusTicket tone={stockState.tone} small>{stockState.label}</StatusTicket></div></td>
+            <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDetailId(row.id)}>详情</button></div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="Goods" size={28}/><b>{pool.length?'没有匹配的拼团商品':'当前活动还没有拼团商品'}</b><span>{pool.length?'调整商品名称筛选后重试':'报名审核通过后，商品会进入这里'}</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+
+    {detail&&detailMeta&&<div className="dialog-mask" onClick={()=>setDetailId('')}>
+      <section className="admin-dialog sa-audit-dialog skp-detail-dialog" onClick={(event)=>event.stopPropagation()}>
+        <div className="dialog-head">
+          <div><span className="drawer-kicker">GROUP BUY PRODUCT</span><h2>拼团商品详情</h2></div>
+          <button onClick={()=>setDetailId('')}>×</button>
+        </div>
+        <div className="sa-dialog-scroll">
+          <div className="sa-apply-context">
+            <div className="sa-context-item"><span>活动 / 成团规则</span><b title={activity.name}>{activity.name}</b><small>{activity.minPeople} 人成团 · 上限 {groupbuyLimitText(activity.groupLimit)}</small></div>
+            <div className="sa-context-item"><span>活动时间</span><b>{activity.activityBeginTime.slice(0,16)}</b><small>至 {activity.activityEndTime.slice(0,16)}</small></div>
+            <div className="sa-context-item"><span>报名 / 审核时间</span><b>{detail.applyTime.slice(0,16)}</b><small>{detail.auditTime?`审核 ${detail.auditTime.slice(0,16)}`:'等待平台审核'}</small></div>
+            <div className="sa-context-item"><span>审核状态</span><StatusTicket tone={detailMeta.tone}>{detailMeta.label}</StatusTicket><small>{detail.passed?'已进入拼团商品池':'未进入拼团商品池'}</small></div>
+          </div>
+          <div className="sa-product-panel">
+            <span className="sa-product-art large"><ProductArt type={detail.art}/></span>
+            <div className="sa-product-info">
+              <h3>{detail.spuName}</h3>
+              <p>{seckillRichPlain(detail.detailDesc)||'暂无商品描述'}</p>
+              <div className="sa-product-tags">
+                <span><AdminIcon name="Goods" size={13}/>{detail.summary.skuCount} 个 SKU</span>
+                <span><AdminIcon name="Tickets" size={13}/>预留库存 {seckillNumber(detail.stock)} 件</span>
+                <span><AdminIcon name="Coin" size={13}/>{seckillDiscount(detail.summary.minGroup,detail.summary.minOrigin)}</span>
+              </div>
+            </div>
+            <div className="sa-price-panel"><span>拼团价</span><b>{seckillApplyRange(detail.summary.minGroup,detail.summary.maxGroup)}</b><small>原价 {seckillApplyRange(detail.summary.minOrigin,detail.summary.maxOrigin)}</small></div>
+          </div>
+          <div className="sa-section">
+            <div className="sa-section-head"><b>成交表现</b><small>{detail.passed?'仅统计已支付且未关闭的拼团订单':'商品未审核通过，暂无成交数据'}</small></div>
+            {detail.passed?<div className="skp-stat-grid">
+              <div className="skp-stat"><span>累计销量</span><b>{seckillNumber(detail.sales)} 件</b></div>
+              <div className="skp-stat"><span>成交金额</span><b className="is-price">{seckillAmount(detail.amount)}</b></div>
+              <div className="skp-stat"><span>剩余库存</span><b className={detail.remaining?'':'is-danger'}>{seckillNumber(detail.remaining)} 件</b></div>
+              <div className="skp-stat"><span>售罄率</span><b>{seckillPercent(detail.sellThrough)}</b><i className="skp-stat-bar"><em style={{width:seckillPercent(detail.sellThrough)}}></em></i></div>
+            </div>:<div className="sa-empty-sku">审核通过后商品才会预留库存并产生成交数据</div>}
+          </div>
+          {(detail.applyRemark||detail.auditRemark)&&<div className="sa-apply-note"><AdminIcon name="message" size={15}/><div><b>申请与审核备注</b><p>{detail.applyRemark||'未填写申请备注'}</p>{detail.auditRemark&&<p className="skp-audit-remark">平台审核：{detail.auditRemark}</p>}</div></div>}
+          <div className="sa-section">
+            <div className="sa-section-head"><b>SKU 信息</b><small>共 {detail.summary.skuCount} 个规格 · 预留库存 {seckillNumber(detail.stock)} 件</small></div>
+            {detail.summary.skuCount?<table data-align-table="t68" className="sa-sku-table">
+              <thead><tr><th>SKU 名称</th><th>规格编码</th><th>原价</th><th>拼团价</th><th>库存</th></tr></thead>
+              <tbody>{detail.skus.map((sku,index)=><tr key={`${sku.specCode}-${index}`}>
+                <td><div className="cb"><b className="sa-sku-name" title={sku.name}>{sku.name}</b></div></td>
+                <td><div className="cb"><span className="mono">{sku.specCode}</span></div></td>
+                <td><div className="cb"><span className="sa-sku-origin">{seckillApplyMoney(sku.originPrice)}</span></div></td>
+                <td><div className="cb"><span className="sa-sku-price">{seckillApplyMoney(sku.groupPrice)}</span></div></td>
+                <td><div className="cb">{sku.stock} 件</div></td>
+              </tr>)}</tbody>
+            </table>:<div className="sa-empty-sku">暂无 SKU 信息</div>}
+          </div>
+          <div className="sa-section">
+            <div className="sa-section-head"><b>商品详情</b><small>提交的报名内容 · 只读预览</small></div>
+            {seckillRichHasContent(detail.detailDesc)
+              ?<div className="sa-richtext" dangerouslySetInnerHTML={{__html:detail.detailDesc}}/>
+              :<div className="sa-empty-sku">未提交商品详情</div>}
+          </div>
+        </div>
+        <div className="dialog-actions">
+          <button onClick={()=>{setDetailId('');goRecords(activity.id);}}>查看申请记录</button>
+          <button className="primary" onClick={()=>setDetailId('')}>关闭</button>
+        </div>
+      </section>
+    </div>}
+  </>;
+}
+
+function MerchantGroupBuyOrders({ activities, applies, groups, orders, route, navigate, notify }) {
+  const routeActivityId = routeParam(route,'activityId');
+  const initialActivityId = activities.some((item)=>item.id===routeActivityId) ? routeActivityId : mchGroupbuyInsightActivityId(activities,applies,orders);
+  const emptyFilters = { keyword:'', secondary:'' };
+  const [activityId,setActivityId] = useState(initialActivityId);
+  const [view,setView] = useState('orders');
+  const [orderTab,setOrderTab] = useState('all');
+  const [groupTab,setGroupTab] = useState('all');
+  const [filters,setFilters] = useState(emptyFilters);
+  const [applied,setApplied] = useState(emptyFilters);
+  const [orderDetail,setOrderDetail] = useState(null);
+  const [groupDetail,setGroupDetail] = useState(null);
+  useEffect(()=>{
+    if (routeActivityId && activities.some((item)=>item.id===routeActivityId)) setActivityId(routeActivityId);
+  },[route]);
+  useEffect(()=>{
+    setOrderTab('all');
+    setGroupTab('all');
+    setFilters(emptyFilters);
+    setApplied(emptyFilters);
+    setOrderDetail(null);
+    setGroupDetail(null);
+  },[activityId]);
+  const activity = activities.find((item)=>item.id===activityId) || activities[0] || { id:'', name:'暂无活动', minPeople:2, groupLimit:-1 };
+  const state = groupbuyActivityState(activity);
+  const activityOrders = orders.filter((item)=>item.activityId===activity.id);
+  const activityGroups = groups.filter((item)=>item.activityId===activity.id);
+  const switchView = (next)=>{ setView(next); setFilters(emptyFilters); setApplied(emptyFilters); };
+  const search = ()=>setApplied({ ...filters });
+  const reset = ()=>{ setFilters(emptyFilters); setApplied(emptyFilters); setOrderTab('all'); setGroupTab('all'); };
+  const orderBase = activityOrders.filter((row)=>{
+    const keyword = applied.keyword.trim().toLowerCase();
+    const secondary = applied.secondary.trim().toLowerCase();
+    return (!keyword || `${row.orderNo}${row.memberName}`.toLowerCase().includes(keyword))
+      && (!secondary || row.groupNo.toLowerCase().includes(secondary));
+  }).sort((a,b)=>String(b.createTime).localeCompare(String(a.createTime)));
+  const orderCounts = { all:orderBase.length, waitpay:0, paid:0, closed:0, refunding:0, refunded:0, refundfail:0 };
+  orderBase.forEach((row)=>{ orderCounts[groupbuyOrderStatus(row.orderStatus).key] += 1; });
+  const filteredOrders = orderBase.filter((row)=>orderTab==='all'||groupbuyOrderStatus(row.orderStatus).key===orderTab);
+  const groupBase = activityGroups.filter((row)=>{
+    const keyword = applied.keyword.trim().toLowerCase();
+    const secondary = applied.secondary.trim().toLowerCase();
+    return (!keyword || `${row.groupNo}${row.leaderMemberName}`.toLowerCase().includes(keyword))
+      && (!secondary || row.productName.toLowerCase().includes(secondary));
+  }).sort((a,b)=>String(b.createTime).localeCompare(String(a.createTime)));
+  const groupCounts = { all:groupBase.length, waitpay:0, forming:0, success:0, failed:0, closed:0 };
+  groupBase.forEach((row)=>{ groupCounts[groupbuyGroupStatus(row.status).key] += 1; });
+  const filteredGroups = groupBase.filter((row)=>groupTab==='all'||groupbuyGroupStatus(row.status).key===groupTab);
+  const waitpayOrders = activityOrders.filter((row)=>Number(row.orderStatus)===1).length;
+  const formingGroups = activityGroups.filter((row)=>Number(row.status)===2).length;
+  const successGroups = activityGroups.filter((row)=>Number(row.status)===3).length;
+  const openGroupOrders = (group)=>{
+    setGroupDetail(null);
+    setView('orders');
+    setOrderTab('all');
+    const next = { keyword:'', secondary:group.groupNo };
+    setFilters(next);
+    setApplied(next);
+  };
+  const orderGroup = orderDetail ? groups.find((item)=>item.id===orderDetail.groupId) || null : null;
+  const detailGroupOrders = groupDetail ? orders.filter((item)=>item.groupId===groupDetail.id) : [];
+  const detailGroupCounts = groupDetail ? groupbuyGroupCounts(groupDetail,orders) : { reserved:0, member:0 };
+  const groupMemberCount = detailGroupCounts.member;
+  const groupReservedCount = detailGroupCounts.reserved;
+  const progressInfo = (group)=>{
+    const counts = groupbuyGroupCounts(group,orders);
+    const gs = Number(group.status);
+    const percent = Math.min(100, Math.round(counts.member/group.minPeople*100));
+    const full = counts.member>=group.minPeople;
+    const fail = gs===4||gs===5;
+    let text = '拼团中';
+    if (gs===3) text = '已成团';
+    else if (gs===4) text = '拼团失败';
+    else if (gs===5) text = '已关闭';
+    else if (gs===1) text = '待团长支付';
+    else text = `还差 ${Math.max(0,group.minPeople-counts.member)} 人`;
+    return { counts, percent, full, fail, text };
+  };
+  const orderGroupProgress = orderGroup ? progressInfo(orderGroup) : null;
+  const groupProgress = groupDetail ? progressInfo(groupDetail) : null;
+  const orderTimeline = (order,group)=>{
+    const paid = [2,4,5,6].includes(Number(order.orderStatus));
+    const steps = [
+      { label:'提交订单', time:order.createTime.slice(0,16), done:true },
+      { label:'支付订单', time:paid?(order.payTime?order.payTime.slice(0,16):'已支付'):'等待支付', done:paid, muted:!paid }
+    ];
+    if (group) {
+      const gs = Number(group.status);
+      if (gs===3) steps.push({ label:'拼团成功', time:group.successTime?group.successTime.slice(0,16):'已成团', done:true });
+      else if (gs===4) steps.push({ label:'拼团失败', time:group.failedTime?group.failedTime.slice(0,16):'未成团', done:true, fail:true });
+      else if (gs===5) steps.push({ label:'团已关闭', time:group.failedTime?group.failedTime.slice(0,16):'已关闭', done:true });
+      else if (gs===2) steps.push({ label:'等待成团', time:`还差 ${Math.max(0,group.minPeople-groupbuyPaidCount(groupbuyGroupOrders(orders,group.id)))} 人`, done:false, muted:true });
+      else steps.push({ label:'等待团长支付', time:'待支付', done:false, muted:true });
+    }
+    const os = Number(order.orderStatus);
+    if (os===5) steps.push({ label:'退款完成', time:'已退款', done:true });
+    else if (os===4) steps.push({ label:'退款处理中', time:'退款中', done:false });
+    else if (os===6) steps.push({ label:'退款失败', time:'需人工处理', done:false, fail:true });
+    else if (os===3) steps.push({ label:'订单已关闭', time:'已关闭', done:true });
+    else if (group && Number(group.status)===3 && paid) steps.push({ label:'待发货', time:'活动结束统一结算发货', done:false, muted:true });
+    return steps;
+  };
+  const groupTimeline = (group)=>{
+    const list = groupbuyGroupOrders(orders,group.id);
+    const leader = list.find((item)=>item.isLeader);
+    const leaderPaid = leader ? [2,4,5,6].includes(Number(leader.orderStatus)) : false;
+    const member = groupbuyPaidCount(list);
+    const gs = Number(group.status);
+    const steps = [
+      { label:'发起开团', time:group.createTime.slice(0,16), done:true },
+      { label:'团长支付', time:leaderPaid?(leader.payTime?leader.payTime.slice(0,16):'已支付'):'等待团长支付', done:leaderPaid, muted:!leaderPaid }
+    ];
+    if (gs===3) steps.push({ label:'满员成团', time:group.successTime?group.successTime.slice(0,16):`${member}/${group.minPeople} 人`, done:true });
+    else if (gs===4) steps.push({ label:'拼团失败', time:group.failedTime?group.failedTime.slice(0,16):'超时未成团', done:true, fail:true });
+    else if (gs===5) steps.push({ label:'团已关闭', time:group.failedTime?group.failedTime.slice(0,16):'活动结束关闭', done:true });
+    else steps.push({ label:'等待参团', time:`${member}/${group.minPeople} 人 · 还差 ${Math.max(0,group.minPeople-member)} 人`, done:false, muted:true });
+    if (gs===3) steps.push({ label:'统一结算', time:state.key==='ended'?'满团订单进入待发货':'活动结束统一结算发货', done:state.key==='ended', muted:state.key!=='ended' });
+    else if (gs===4||gs===5) steps.push({ label:'退款 / 释放库存', time:'未满团自动退款并释放预留库存', done:true });
+    return steps;
+  };
+  return <>
+    <GroupBuyContextBar
+      icon="Tickets"
+      activity={activity}
+      activities={activities}
+      activityId={activity.id}
+      onSwitch={setActivityId}
+      navigate={navigate}
+      backTarget="merchant/groupbuy?tab=活动列表"
+      backLabel="返回活动列表"
+      ticket={<StatusTicket tone={state.tone}><span className="ss-status-live">{state.key==='ongoing'&&<i className="ss-live-dot"></i>}{state.label}</span></StatusTicket>}
+      meta={[
+        { icon:'Lightning', text:`活动 ${seckillFullRange(activity.activityBeginTime,activity.activityEndTime)}` },
+        { icon:'users', text:`${activity.minPeople} 人成团 · 上限 ${groupbuyLimitText(activity.groupLimit)}` },
+        { icon:'Tickets', text:`订单 ${activityOrders.length} 单` },
+        { icon:'order', text:`开团 ${activityGroups.length} 个` }
+      ]}
+    />
+    <div className="gb-view-bar">
+      <div className="gb-view-toggle" role="tablist" aria-label="拼团订单视图">
+        <button className={view==='orders'?'active':''} onClick={()=>switchView('orders')}><AdminIcon name="Tickets" size={14}/>订单列表</button>
+        <button className={view==='groups'?'active':''} onClick={()=>switchView('groups')}><AdminIcon name="users" size={14}/>团概览</button>
+      </div>
+      <span className="gb-view-hint"><AdminIcon name="users" size={13}/>{view==='orders'?'按订单维度查看本店铺支付与退款状态，点击详情可查看所属团与结算时间线。':'按团维度查看本店铺成团进度与成员，满团后于活动结束统一结算发货。'}</span>
+    </div>
+
+    {view==='orders'?<>
+      <div className="ss-queue">
+        <div className="ss-tabs">{GROUPBUY_ORDER_TABS.map((item)=><button key={item.key} data-status={item.key} className={orderTab===item.key?'active':''} onClick={()=>setOrderTab(item.key)}>{item.label}<span className="ss-tab-count">{orderCounts[item.key]}</span></button>)}</div>
+        <div className="ss-queue-summary">
+          <span className={waitpayOrders?'is-warning':''}>{waitpayOrders>0&&<i className="ss-live-dot"></i>}待支付 <b>{waitpayOrders}</b> 单</span>
+          <span><AdminIcon name="users" size={13}/>拼团中 <b>{formingGroups}</b> 团</span>
+        </div>
+      </div>
+      <FilterBar onReset={reset} onSearch={search}>
+        <label><span>订单号 / 会员</span><input value={filters.keyword} onChange={(event)=>setFilters({...filters,keyword:event.target.value})} placeholder="搜索订单编号或会员名" onKeyDown={(event)=>event.key==='Enter'&&search()}/></label>
+        <label><span>团编号</span><input value={filters.secondary} onChange={(event)=>setFilters({...filters,secondary:event.target.value})} placeholder="搜索所属团编号" onKeyDown={(event)=>event.key==='Enter'&&search()}/></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <div className="ss-table-intro">
+          <span><AdminIcon name="Tickets" size={15}/>仅展示当前店铺订单；拼团订单每人限购 1 件，团长支付后开团，满 {activity.minPeople} 人成团，活动结束统一结算。</span>
+          <div className="sa-intro-right"><b>筛选 {filteredOrders.length} 单</b>{waitpayOrders>0&&<span className="sa-pending-chip">待支付 {waitpayOrders}</span>}</div>
+        </div>
+        <table data-align-table="t64" className="admin-table gb-order-table">
+          <thead><tr><th>订单编号</th><th>会员</th><th>拼团商品</th><th>拼团价</th><th>团编号</th><th>订单状态</th><th>团状态</th><th>下单时间</th><th className="actions">操作</th></tr></thead>
+          <tbody>{filteredOrders.map((row)=>{
+            const om = groupbuyOrderStatus(row.orderStatus);
+            const group = groups.find((item)=>item.id===row.groupId);
+            const gm = group ? groupbuyGroupStatus(group.status) : { label:'—', tone:'neutral' };
+            return <tr key={row.id}>
+              <td><div className="cb"><span className="mono"><CopyableText value={row.orderNo} label="订单编号" notify={notify}/></span></div></td>
+              <td><div className="cb"><div className="gb-member-cell">
+                <Avatar name={row.memberName} size={30}/>
+                <div className="gb-member-copy"><b title={row.memberName}>{row.memberName}</b><small className={row.isLeader?'is-leader':''}>{row.isLeader?'团长':'团员'}</small></div>
+              </div></div></td>
+              <td><div className="cb"><div className="sa-product-cell">
+                <span className="sa-product-art"><ProductArt type={row.art}/></span>
+                <div className="sa-product-copy"><b title={row.productName}>{row.productName}</b><small>{row.groupNo}</small></div>
+              </div></div></td>
+              <td><div className="cb"><div className="skp-price-cell"><b>{seckillApplyMoney(row.groupPrice)}</b><small>实付 {seckillApplyMoney(row.actualAmount)}</small></div></div></td>
+              <td><div className="cb"><span className="mono"><CopyableText value={row.groupNo} label="团编号" notify={notify}/></span></div></td>
+              <td><div className="cb"><StatusTicket tone={om.tone}>{om.label}</StatusTicket></div></td>
+              <td><div className="cb"><StatusTicket tone={gm.tone} small>{gm.label}</StatusTicket></div></td>
+              <td><div className="cb"><div className="sa-time-cell"><b>{row.createTime.slice(0,10)}</b><small>{row.createTime.slice(11,16)}</small></div></div></td>
+              <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setOrderDetail(row)}>详情</button></div></td>
+            </tr>;
+          })}</tbody>
+        </table>
+        {!filteredOrders.length&&<div className="admin-empty"><AdminIcon name="Tickets" size={28}/><b>{activityOrders.length?'没有匹配的拼团订单':'当前活动还没有拼团订单'}</b><span>{activityOrders.length?'调整订单号、会员或团编号筛选后重试':'活动开始并有人开团后，订单会出现在这里'}</span></div>}
+        <AdminPagination count={filteredOrders.length}/>
+      </div>
+    </>:<>
+      <div className="ss-queue">
+        <div className="ss-tabs">{GROUPBUY_GROUP_TABS.map((item)=><button key={item.key} data-status={item.key} className={groupTab===item.key?'active':''} onClick={()=>setGroupTab(item.key)}>{item.label}<span className="ss-tab-count">{groupCounts[item.key]}</span></button>)}</div>
+        <div className="ss-queue-summary">
+          <span className={formingGroups?'is-warning':''}>{formingGroups>0&&<i className="ss-live-dot"></i>}拼团中 <b>{formingGroups}</b> 团</span>
+          <span><AdminIcon name="check" size={13}/>已成团 <b>{successGroups}</b> 团</span>
+        </div>
+      </div>
+      <FilterBar onReset={reset} onSearch={search}>
+        <label><span>团编号 / 团长</span><input value={filters.keyword} onChange={(event)=>setFilters({...filters,keyword:event.target.value})} placeholder="搜索团编号或团长名" onKeyDown={(event)=>event.key==='Enter'&&search()}/></label>
+        <label><span>商品名称</span><input value={filters.secondary} onChange={(event)=>setFilters({...filters,secondary:event.target.value})} placeholder="搜索拼团商品名称" onKeyDown={(event)=>event.key==='Enter'&&search()}/></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <div className="ss-table-intro">
+          <span><AdminIcon name="users" size={15}/>仅展示本店铺开团；每团满 {activity.minPeople} 人即成团，开团上限 {groupbuyLimitText(activity.groupLimit)}。点击详情可查看成员名单与成团时间线。</span>
+          <div className="sa-intro-right"><b>筛选 {filteredGroups.length} 团</b>{formingGroups>0&&<span className="sa-pending-chip">拼团中 {formingGroups}</span>}</div>
+        </div>
+        <table data-align-table="t65" className="admin-table gb-group-table">
+          <thead><tr><th>团编号</th><th>拼团商品</th><th>团长</th><th>成团人数</th><th>已参团</th><th>成团进度</th><th>团状态</th><th>开团时间</th><th className="actions">操作</th></tr></thead>
+          <tbody>{filteredGroups.map((row)=>{
+            const gm = groupbuyGroupStatus(row.status);
+            const info = progressInfo(row);
+            return <tr key={row.id}>
+              <td><div className="cb"><span className="mono"><CopyableText value={row.groupNo} label="团编号" notify={notify}/></span></div></td>
+              <td><div className="cb"><div className="sa-product-cell">
+                <span className="sa-product-art"><ProductArt type={row.art}/></span>
+                <div className="sa-product-copy"><b title={row.productName}>{row.productName}</b><small>团长 {row.leaderMemberName}</small></div>
+              </div></div></td>
+              <td><div className="cb"><div className="gb-member-cell">
+                <Avatar name={row.leaderMemberName} size={30}/>
+                <div className="gb-member-copy"><b title={row.leaderMemberName}>{row.leaderMemberName}</b><small className="is-leader">团长</small></div>
+              </div></div></td>
+              <td><div className="cb">{row.minPeople} 人</div></td>
+              <td><div className="cb">{info.counts.member} / {info.counts.reserved}</div></td>
+              <td><div className="cb"><div className={`gb-progress${info.full?' is-full':''}${info.fail?' is-fail':''}`}>
+                <span className="gb-progress-track"><em style={{width:`${info.percent}%`}}></em></span>
+                <span className="gb-progress-label"><b className={info.full?'is-full':''}>{info.counts.member}/{row.minPeople}</b><span>{info.text}</span></span>
+              </div></div></td>
+              <td><div className="cb"><StatusTicket tone={gm.tone}>{gm.label}</StatusTicket></div></td>
+              <td><div className="cb"><div className="sa-time-cell"><b>{row.createTime.slice(0,10)}</b><small>{row.createTime.slice(11,16)}</small></div></div></td>
+              <td className="actions"><div className="cb"><button className="table-link" onClick={()=>setGroupDetail(row)}>详情</button></div></td>
+            </tr>;
+          })}</tbody>
+        </table>
+        {!filteredGroups.length&&<div className="admin-empty"><AdminIcon name="users" size={28}/><b>{activityGroups.length?'没有匹配的团':'当前活动店铺还没有开团'}</b><span>{activityGroups.length?'调整团编号、团长或商品筛选后重试':'活动开始后用户开团，团会出现在这里'}</span></div>}
+        <AdminPagination count={filteredGroups.length}/>
+      </div>
+    </>}
+
+    {orderDetail&&<div className="drawer-mask" onClick={()=>setOrderDetail(null)}><aside className="admin-drawer gb-order-drawer" onClick={(event)=>event.stopPropagation()}>
+      <div className="drawer-head"><div><span className="drawer-kicker">GROUP BUY ORDER</span><h2>拼团订单详情</h2></div><button onClick={()=>setOrderDetail(null)}>×</button></div>
+      <div className="sk-detail-meta">
+        <div><span>订单编号</span><b className="mono"><CopyableText value={orderDetail.orderNo} label="订单编号" notify={notify}/></b></div>
+        <div><span>订单状态</span><b><StatusTicket tone={groupbuyOrderStatus(orderDetail.orderStatus).tone}>{groupbuyOrderStatus(orderDetail.orderStatus).label}</StatusTicket></b></div>
+        <div><span>会员</span><b>{orderDetail.memberName}{orderDetail.isLeader?'（团长）':'（团员）'}</b></div>
+        <div><span>拼团商品</span><b>{orderDetail.productName}</b></div>
+        <div><span>拼团价 / 实付</span><b>{seckillApplyMoney(orderDetail.groupPrice)} / {seckillApplyMoney(orderDetail.actualAmount)}</b></div>
+        <div><span>下单时间</span><b>{orderDetail.createTime.slice(0,16)}</b></div>
+      </div>
+      {orderGroup&&<div className="gb-group-card">
+        <div className="gb-group-card-head"><b>{orderGroup.groupNo}</b><StatusTicket tone={groupbuyGroupStatus(orderGroup.status).tone}>{groupbuyGroupStatus(orderGroup.status).label}</StatusTicket></div>
+        <div className="gb-group-card-meta">
+          <span><AdminIcon name="users" size={13}/>团长 {orderGroup.leaderMemberName}</span>
+          <span><AdminIcon name="Goods" size={13}/>{orderGroup.productName}</span>
+          <span><AdminIcon name="clock" size={13}/>开团 {orderGroup.createTime.slice(0,16)}</span>
+        </div>
+        <div className={`gb-progress${orderGroupProgress.full?' is-full':''}${orderGroupProgress.fail?' is-fail':''}`}>
+          <span className="gb-progress-track"><em style={{width:`${orderGroupProgress.percent}%`}}></em></span>
+          <span className="gb-progress-label"><b className={orderGroupProgress.full?'is-full':''}>{orderGroupProgress.counts.member}/{orderGroup.minPeople} 人</b><span>{orderGroupProgress.text}</span></span>
+        </div>
+      </div>}
+      <div className="drawer-section"><h3>订单时间线</h3><div className="gb-timeline">
+        {orderTimeline(orderDetail,orderGroup).map((step,index)=><div key={index} className={`gb-timeline-step${step.done?' is-done':''}${step.muted?' is-muted':''}`}>
+          <span className="gb-timeline-dot"></span>
+          <div className="gb-timeline-copy"><b>{step.label}</b><small>{step.time}</small></div>
+        </div>)}
+      </div></div>
+      <div className="drawer-actions">
+        <button onClick={()=>setOrderDetail(null)}>关闭</button>
+        {orderGroup&&<button className="primary" onClick={()=>{setOrderDetail(null);setGroupDetail(orderGroup);}}>查看团详情</button>}
+      </div>
+    </aside></div>}
+
+    {groupDetail&&groupProgress&&<div className="drawer-mask" onClick={()=>setGroupDetail(null)}><aside className="admin-drawer gb-group-drawer" onClick={(event)=>event.stopPropagation()}>
+      <div className="drawer-head"><div><span className="drawer-kicker">GROUP BUY TEAM</span><h2>团详情</h2></div><button onClick={()=>setGroupDetail(null)}>×</button></div>
+      <div className="gb-group-card">
+        <div className="gb-group-card-head"><b>{groupDetail.groupNo}</b><StatusTicket tone={groupbuyGroupStatus(groupDetail.status).tone}>{groupbuyGroupStatus(groupDetail.status).label}</StatusTicket></div>
+        <div className="gb-group-card-meta">
+          <span><AdminIcon name="Goods" size={13}/>{groupDetail.productName}</span>
+          <span><AdminIcon name="users" size={13}/>团长 {groupDetail.leaderMemberName}</span>
+          <span><AdminIcon name="clock" size={13}/>开团 {groupDetail.createTime.slice(0,16)}</span>
+        </div>
+        <div className={`gb-progress${groupProgress.full?' is-full':''}${groupProgress.fail?' is-fail':''}`}>
+          <span className="gb-progress-track"><em style={{width:`${groupProgress.percent}%`}}></em></span>
+          <span className="gb-progress-label"><b className={groupProgress.full?'is-full':''}>{groupProgress.counts.member}/{groupDetail.minPeople} 人成团</b><span>{groupProgress.text}</span></span>
+        </div>
+      </div>
+      <div className="drawer-section"><h3>成员名单 <small>已参团 {groupMemberCount} 人 · 含待支付共 {groupReservedCount} 人</small></h3>
+        <div className="gb-member-list">
+          {detailGroupOrders.map((order)=><div key={order.id} className="gb-member-row">
+            <Avatar name={order.memberName} size={34}/>
+            <div className="gb-member-row-copy">
+              <b>{order.memberName}{order.isLeader&&<span className="gb-leader-chip">团长</span>}</b>
+              <small>下单 {order.createTime.slice(0,16)}{order.payTime?` · 支付 ${order.payTime.slice(11,16)}`:''}</small>
+            </div>
+            <span className="gb-member-row-amount">{seckillApplyMoney(order.actualAmount)}</span>
+            <StatusTicket tone={groupbuyOrderStatus(order.orderStatus).tone} small>{groupbuyOrderStatus(order.orderStatus).label}</StatusTicket>
+          </div>)}
+          {!detailGroupOrders.length&&<div className="sa-empty-sku">暂无成员订单</div>}
+        </div>
+      </div>
+      <div className="drawer-section"><h3>成团时间线</h3><div className="gb-timeline">
+        {groupTimeline(groupDetail).map((step,index)=><div key={index} className={`gb-timeline-step${step.done?' is-done':''}${step.muted?' is-muted':''}`}>
+          <span className="gb-timeline-dot"></span>
+          <div className="gb-timeline-copy"><b>{step.label}</b><small>{step.time}</small></div>
+        </div>)}
+      </div></div>
+      <div className="drawer-actions">
+        <button onClick={()=>setGroupDetail(null)}>关闭</button>
+        <button className="primary" onClick={()=>openGroupOrders(groupDetail)}>查看该团订单</button>
+      </div>
+    </aside></div>}
+  </>;
+}
+
 function MerchantSettingsPage({ notify }) {
   const [open,setOpen] = useState(true);
   const [name,setName] = useState('演示生活店A');
@@ -8457,6 +9428,7 @@ function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   else if (surface === 'merchant' && page === 'reviews') content = <MerchantReviews notify={notify} route={route}/>;
   else if (surface === 'merchant' && page === 'coupons') content = <MerchantCoupons notify={notify} route={route} navigate={navigate}/>;
   else if (surface === 'merchant' && page === 'seckill') content = <MerchantSeckill notify={notify} route={route} navigate={navigate}/>;
+  else if (surface === 'merchant' && page === 'groupbuy') content = <MerchantGroupBuy notify={notify} route={route} navigate={navigate}/>;
   else if (surface === 'merchant' && page === 'products') content = <MerchantProducts notify={notify} navigate={navigate}/>;
   else if (surface === 'merchant' && page === 'sku') content = <MerchantSku notify={notify} navigate={navigate} route={route}/>;
   else if (surface === 'merchant' && page === 'categories') content = <MerchantCategories notify={notify}/>;

@@ -181,7 +181,8 @@ public class MchGroupBuyActivityService {
             groupBuySku.setGroupBuySpuId(groupBuySpu.getId());
             groupBuySku.setActivityId(activity.getId());
             groupBuySku.setName(sourceSku.getName());
-            groupBuySku.setSpecCode(sourceSku.getSpecCode());
+            groupBuySku.setSpecCode(StrUtil.isNotBlank(item.getSpecCode())
+                    ? item.getSpecCode().trim() : sourceSku.getSpecCode());
             groupBuySku.setOriginPrice(sourceSku.getPrice());
             groupBuySku.setGroupPrice(item.getGroupPrice());
             groupBuySku.setStock(item.getStock());

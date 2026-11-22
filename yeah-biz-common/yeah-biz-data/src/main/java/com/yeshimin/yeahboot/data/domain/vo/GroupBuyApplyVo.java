@@ -100,6 +100,11 @@ public class GroupBuyApplyVo extends BaseDomain {
     private Integer groupStock;
 
     /**
+     * SKU 数量
+     */
+    private Long skuCount;
+
+    /**
      * 审核状态
      */
     private Integer auditStatus;
