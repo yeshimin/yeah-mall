@@ -1,0 +1,698 @@
+/* Admin color variants (prototype review layer).
+   Activated by html[data-admin-theme="clay|amber|olive|teal"].
+   Scoped to .surface-admin so App screens keep the original palette. */
+
+/* ---------- shared plumbing ---------- */
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) {
+  color: var(--ink);
+  background: var(--warm-shell);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .prototype-toolbar {
+  background: var(--warm-toolbar);
+  border-bottom-color: var(--warm-toolbar-line);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .surface-switch,
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .scenario-switch { background: var(--warm-switch); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .surface-switch button.active,
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .scenario-switch button.active { background: #fff; }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .admin-table thead th {
+  color: var(--warm-thead-ink);
+  background: var(--warm-thead-bg);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .admin-table td { border-bottom-color: var(--warm-row-line); }
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .admin-table tbody tr:hover { background: var(--warm-row-hover); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .overview-tasks > button { border-bottom-color: var(--warm-row-line); }
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .overview-tasks > button:hover { background: var(--warm-row-hover); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .settings-save-bar { background: var(--surface-2); }
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .service-console > main { background: var(--warm-chat-stage); }
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .service-console > aside > button { border-bottom-color: var(--warm-row-line); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .fake-chart {
+  background-image: linear-gradient(
+    to bottom,
+    transparent 24%, var(--warm-chart-grid) 25%, transparent 26%,
+    transparent 49%, var(--warm-chart-grid) 50%, transparent 51%,
+    transparent 74%, var(--warm-chart-grid) 75%, transparent 76%
+  );
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .fake-chart > span {
+  background: linear-gradient(to top, var(--brand), var(--warm-bar-top));
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .spec-chip-row button.active { border-color: var(--line-strong); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) :is(button, input, select, textarea):focus-visible {
+  outline-color: var(--warm-focus);
+}
+
+/* shared warm replacements for hard-coded green tints */
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .business-primary:disabled {
+  border-color: var(--warm-disabled);
+  background: var(--warm-disabled);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .settlement-batch-guide { color: var(--muted); }
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .settlement-batch-guide .icon { color: var(--warning); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .admin-tabs-track > button.active {
+  border-color: var(--warm-tab-line);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) :is(.status-ticket.tone-success, .order-money .total, .balance-preview) {
+  border-color: var(--warm-line-soft);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) :is(.gb-play-note, .sk-dialog-note, .sa-apply-note, .ss-table-intro.is-open) {
+  border-color: var(--line-strong);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) :is(.gb-progress-track em, .skp-stat-bar em, .skm-progress em, .ska-sub-bar em, .skm-session-bar em) {
+  background: var(--warm-bar);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .skm-kpi::after { background: var(--warm-bar); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) :is(.skm-kpi-icon, .skm-rank.is-top, .ss-activity-icon) {
+  background: var(--warm-icon-grad);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .skm-session.is-ended .skm-session-bar em {
+  background: var(--warm-bar-off);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .avatar {
+  color: var(--brand-2);
+  background: var(--brand-soft);
+}
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .sidebar-group-toggle .icon { color: var(--muted); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .sidebar-group-toggle { color: var(--muted); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) .business-danger:disabled { color: var(--muted); }
+
+html[data-admin-theme] :is(.surface-platform, .surface-merchant) :is(input, select, textarea) { color: var(--ink-2); }
+
+/* ---------- A. 暖木陶土 ---------- */
+html[data-admin-theme="clay"] :is(.surface-platform, .surface-merchant) {
+  --ink: #2E2018;
+  --ink-2: #4F3A2C;
+  --brand: #A9552F;
+  --brand-2: #843E20;
+  --brand-soft: #F7E8DF;
+  --price: #B03A2E;
+  --price-soft: #F9E7E2;
+  --paper: #FAF5EF;
+  --surface: #FFFFFF;
+  --surface-2: #FCF8F3;
+  --line: #E9DDD2;
+  --line-strong: #D9C7B8;
+  --muted: #85654C;
+  --muted-2: #82624A;
+  --warning: #9A6215;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #4C6A78;
+  --info-soft: #E9F0F3;
+  --violet: #6B5578;
+  --violet-soft: #F0EAF3;
+  --shadow-float: 0 20px 55px rgba(62, 40, 26, .18);
+  --warm-shell: #EFE7DE;
+  --warm-toolbar: rgba(252, 247, 242, .94);
+  --warm-toolbar-line: rgba(74, 51, 36, .12);
+  --warm-switch: #F0E6DB;
+  --warm-thead-bg: #F6EFE8;
+  --warm-thead-ink: #7F644E;
+  --warm-row-line: #F1E7DD;
+  --warm-row-hover: #FDF9F4;
+  --warm-chat-stage: #F6F0E8;
+  --warm-chart-grid: #EFE6DC;
+  --warm-focus: rgba(169, 85, 47, .28);
+  --warm-disabled: #C9A392;
+  --warm-tab-line: #E3C7B6;
+  --warm-line-soft: #E5C3B4;
+  --warm-bar: linear-gradient(90deg, #A9552F, #D79A78);
+  --warm-icon-grad: linear-gradient(135deg, #A9552F, #7A3A20);
+  --warm-bar-off: linear-gradient(90deg, #B9AE9F, #D8CFC2);
+  --warm-bar-top: #D79A78;
+}
+
+/* ---------- B. 焦糖琥珀 ---------- */
+html[data-admin-theme="amber"] :is(.surface-platform, .surface-merchant) {
+  --ink: #2F2416;
+  --ink-2: #513D27;
+  --brand: #9A661B;
+  --brand-2: #7A4E11;
+  --brand-soft: #F8EEDB;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #FBF6EC;
+  --surface: #FFFFFF;
+  --surface-2: #FDF9F1;
+  --line: #EADCC4;
+  --line-strong: #DBC7A8;
+  --muted: #82663D;
+  --muted-2: #7D6038;
+  --warning: #8F5A0D;
+  --warning-soft: #FBEFD9;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #4C6A78;
+  --info-soft: #E9F0F3;
+  --violet: #6B5578;
+  --violet-soft: #F0EAF3;
+  --shadow-float: 0 20px 55px rgba(62, 44, 22, .18);
+  --warm-shell: #F0E7D6;
+  --warm-toolbar: rgba(253, 249, 242, .94);
+  --warm-toolbar-line: rgba(80, 58, 26, .12);
+  --warm-switch: #F2E8D5;
+  --warm-thead-bg: #F7F0E1;
+  --warm-thead-ink: #7F6644;
+  --warm-row-line: #F2E9D9;
+  --warm-row-hover: #FDF9F0;
+  --warm-chat-stage: #F8F2E6;
+  --warm-chart-grid: #F0E7D6;
+  --warm-focus: rgba(154, 102, 27, .28);
+  --warm-disabled: #C6B083;
+  --warm-tab-line: #E6D2AE;
+  --warm-line-soft: #E6D0AE;
+  --warm-bar: linear-gradient(90deg, #9A661B, #D6AE6B);
+  --warm-icon-grad: linear-gradient(135deg, #9A661B, #6F490F);
+  --warm-bar-off: linear-gradient(90deg, #BEB098, #DDD2BC);
+  --warm-bar-top: #D6AE6B;
+}
+
+/* ---------- C. 橄榄暖绿 ---------- */
+html[data-admin-theme="olive"] :is(.surface-platform, .surface-merchant) {
+  --ink: #23291B;
+  --ink-2: #41492F;
+  --brand: #4E6B3A;
+  --brand-2: #3B5229;
+  --brand-soft: #EDF2E2;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #F7F5EB;
+  --surface: #FFFFFF;
+  --surface-2: #FBF9F1;
+  --line: #E1E2D1;
+  --line-strong: #CFD3B9;
+  --muted: #6C6C45;
+  --muted-2: #65653F;
+  --warning: #8A5C12;
+  --warning-soft: #FBF0D9;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #4A6A6E;
+  --info-soft: #E8F0EF;
+  --violet: #655A78;
+  --violet-soft: #EFEDF3;
+  --shadow-float: 0 20px 55px rgba(40, 48, 28, .18);
+  --warm-shell: #E9E8DB;
+  --warm-toolbar: rgba(250, 249, 243, .94);
+  --warm-toolbar-line: rgba(46, 56, 34, .12);
+  --warm-switch: #EDEBDD;
+  --warm-thead-bg: #F3F2E5;
+  --warm-thead-ink: #6F704B;
+  --warm-row-line: #EAEBDA;
+  --warm-row-hover: #FBFBF3;
+  --warm-chat-stage: #F6F4EA;
+  --warm-chart-grid: #E9E8DB;
+  --warm-focus: rgba(78, 107, 58, .26);
+  --warm-disabled: #A8B394;
+  --warm-tab-line: #D6DCC6;
+  --warm-line-soft: #D5DDC4;
+  --warm-bar: linear-gradient(90deg, #4E6B3A, #93AC72);
+  --warm-icon-grad: linear-gradient(135deg, #4E6B3A, #34481F);
+  --warm-bar-off: linear-gradient(90deg, #B3B5A0, #D8D8C6);
+  --warm-bar-top: #93AC72;
+}
+
+/* ---------- D. 墨青暖纸 ---------- */
+html[data-admin-theme="teal"] :is(.surface-platform, .surface-merchant) {
+  --ink: #1E292A;
+  --ink-2: #3B4A47;
+  --brand: #2F5D62;
+  --brand-2: #23474B;
+  --brand-soft: #E6F0F0;
+  --price: #B23C2C;
+  --price-soft: #F9E8E2;
+  --paper: #F7F4EE;
+  --surface: #FFFFFF;
+  --surface-2: #FBF9F4;
+  --line: #E1DED4;
+  --line-strong: #CFC9BC;
+  --muted: #686A57;
+  --muted-2: #62644F;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #3C6577;
+  --info-soft: #E8F0F3;
+  --violet: #655A78;
+  --violet-soft: #EFEDF3;
+  --shadow-float: 0 20px 55px rgba(30, 44, 48, .18);
+  --warm-shell: #E9E7E0;
+  --warm-toolbar: rgba(250, 248, 243, .94);
+  --warm-toolbar-line: rgba(34, 48, 52, .12);
+  --warm-switch: #EDEAE1;
+  --warm-thead-bg: #F3F0E8;
+  --warm-thead-ink: #6D705C;
+  --warm-row-line: #ECE8DE;
+  --warm-row-hover: #FBF9F3;
+  --warm-chat-stage: #F5F2EB;
+  --warm-chart-grid: #E9E7E0;
+  --warm-focus: rgba(47, 93, 98, .26);
+  --warm-disabled: #93ABAD;
+  --warm-tab-line: #C7D9D9;
+  --warm-line-soft: #C6D9D9;
+  --warm-bar: linear-gradient(90deg, #2F5D62, #7FA6A5);
+  --warm-icon-grad: linear-gradient(135deg, #2F5D62, #1E4044);
+  --warm-bar-off: linear-gradient(90deg, #A9B0AA, #D3D6CE);
+  --warm-bar-top: #7FA6A5;
+}
+
+/* ---------- E. 咖啡棕 ---------- */
+html[data-admin-theme="coffee"] :is(.surface-platform, .surface-merchant) {
+  --ink: #2A211B;
+  --ink-2: #4C3A2C;
+  --brand: #6B4A32;
+  --brand-2: #513522;
+  --brand-soft: #F1E8DE;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #FAF6F0;
+  --surface: #FFFFFF;
+  --surface-2: #FCF9F4;
+  --line: #E8DCCD;
+  --line-strong: #D6C3AC;
+  --muted: #806A55;
+  --muted-2: #7D6550;
+  --warning: #98601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #4C6A78;
+  --info-soft: #E9F0F3;
+  --violet: #6B5578;
+  --violet-soft: #F0EAF3;
+  --shadow-float: 0 20px 55px rgba(56, 38, 24, .18);
+  --warm-shell: #EFE7DC;
+  --warm-toolbar: rgba(252, 247, 241, .94);
+  --warm-toolbar-line: rgba(62, 44, 28, .12);
+  --warm-switch: #F0E6D8;
+  --warm-thead-bg: #F6EFE5;
+  --warm-thead-ink: #7E6851;
+  --warm-row-line: #F1E8DC;
+  --warm-row-hover: #FDF9F3;
+  --warm-chat-stage: #F7F1E8;
+  --warm-chart-grid: #EFE7DC;
+  --warm-focus: rgba(107, 74, 50, .26);
+  --warm-disabled: #BCA894;
+  --warm-tab-line: #DCC8B2;
+  --warm-line-soft: #DCC8B2;
+  --warm-bar: linear-gradient(90deg, #6B4A32, #B08B68);
+  --warm-icon-grad: linear-gradient(135deg, #6B4A32, #46301F);
+  --warm-bar-off: linear-gradient(90deg, #B3A594, #D8CDBE);
+  --warm-bar-top: #B08B68;
+}
+
+/* ---------- F. 靛蓝 ---------- */
+html[data-admin-theme="indigo"] :is(.surface-platform, .surface-merchant) {
+  --ink: #1C2233;
+  --ink-2: #3A4358;
+  --brand: #3D4F8A;
+  --brand-2: #2C3B6B;
+  --brand-soft: #E8EBF5;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #F7F5EF;
+  --surface: #FFFFFF;
+  --surface-2: #FBFAF5;
+  --line: #E0DDD2;
+  --line-strong: #CEC9BA;
+  --muted: #6E6A5C;
+  --muted-2: #6A6657;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #3C5F7A;
+  --info-soft: #E8F0F3;
+  --violet: #5D4E86;
+  --violet-soft: #EDEAF5;
+  --shadow-float: 0 20px 55px rgba(30, 38, 56, .18);
+  --warm-shell: #E9E6DD;
+  --warm-toolbar: rgba(250, 248, 243, .94);
+  --warm-toolbar-line: rgba(34, 40, 58, .12);
+  --warm-switch: #ECE9E0;
+  --warm-thead-bg: #F2EFE7;
+  --warm-thead-ink: #6E6A5D;
+  --warm-row-line: #EBE8DE;
+  --warm-row-hover: #FBF9F3;
+  --warm-chat-stage: #F5F2EA;
+  --warm-chart-grid: #E9E6DD;
+  --warm-focus: rgba(61, 79, 138, .26);
+  --warm-disabled: #A3A8BC;
+  --warm-tab-line: #C9CEDF;
+  --warm-line-soft: #C9CEDF;
+  --warm-bar: linear-gradient(90deg, #3D4F8A, #8D99C4);
+  --warm-icon-grad: linear-gradient(135deg, #3D4F8A, #27345C);
+  --warm-bar-off: linear-gradient(90deg, #AAAEB8, #D3D5DB);
+  --warm-bar-top: #8D99C4;
+}
+
+/* ---------- G. 梅紫 ---------- */
+html[data-admin-theme="plum"] :is(.surface-platform, .surface-merchant) {
+  --ink: #291E2A;
+  --ink-2: #4A3A4C;
+  --brand: #7A4A72;
+  --brand-2: #5E3658;
+  --brand-soft: #F3E9F1;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #FAF5F7;
+  --surface: #FFFFFF;
+  --surface-2: #FCF8FA;
+  --line: #E8DAE4;
+  --line-strong: #D7C3D2;
+  --muted: #7F6478;
+  --muted-2: #7C6175;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #4C6A78;
+  --info-soft: #E9F0F3;
+  --violet: #65538D;
+  --violet-soft: #EFEDF5;
+  --shadow-float: 0 20px 55px rgba(58, 36, 52, .18);
+  --warm-shell: #EFE7EC;
+  --warm-toolbar: rgba(252, 248, 250, .94);
+  --warm-toolbar-line: rgba(58, 36, 52, .12);
+  --warm-switch: #F0E5EC;
+  --warm-thead-bg: #F6EDF3;
+  --warm-thead-ink: #7C6075;
+  --warm-row-line: #F1E7EE;
+  --warm-row-hover: #FDF9FB;
+  --warm-chat-stage: #F7F0F4;
+  --warm-chart-grid: #EFE7EC;
+  --warm-focus: rgba(122, 74, 114, .26);
+  --warm-disabled: #C4A6BC;
+  --warm-tab-line: #E1C9DC;
+  --warm-line-soft: #E1C9DC;
+  --warm-bar: linear-gradient(90deg, #7A4A72, #BE93B5);
+  --warm-icon-grad: linear-gradient(135deg, #7A4A72, #4D2A47);
+  --warm-bar-off: linear-gradient(90deg, #B3A4AE, #D8CCD3);
+  --warm-bar-top: #BE93B5;
+}
+
+/* ---------- H. 雾蓝 ---------- */
+html[data-admin-theme="dusty"] :is(.surface-platform, .surface-merchant) {
+  --ink: #1F2830;
+  --ink-2: #3C4A54;
+  --brand: #4A6B85;
+  --brand-2: #38536A;
+  --brand-soft: #E9F0F4;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #F6F4EF;
+  --surface: #FFFFFF;
+  --surface-2: #FAF9F5;
+  --line: #DFDDD5;
+  --line-strong: #CCC8BD;
+  --muted: #6B6E68;
+  --muted-2: #676A63;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #3C6577;
+  --info-soft: #E8F0F3;
+  --violet: #655A78;
+  --violet-soft: #EFEDF3;
+  --shadow-float: 0 20px 55px rgba(30, 40, 46, .18);
+  --warm-shell: #E8E7E1;
+  --warm-toolbar: rgba(249, 248, 244, .94);
+  --warm-toolbar-line: rgba(30, 40, 46, .12);
+  --warm-switch: #EBEAE4;
+  --warm-thead-bg: #F1EFE9;
+  --warm-thead-ink: #6C6F68;
+  --warm-row-line: #EAE8E1;
+  --warm-row-hover: #FAF9F5;
+  --warm-chat-stage: #F4F3EE;
+  --warm-chart-grid: #E8E7E1;
+  --warm-focus: rgba(74, 107, 133, .26);
+  --warm-disabled: #A2AFB8;
+  --warm-tab-line: #CBD6DE;
+  --warm-line-soft: #CBD6DE;
+  --warm-bar: linear-gradient(90deg, #4A6B85, #93AFC2);
+  --warm-icon-grad: linear-gradient(135deg, #4A6B85, #324B5E);
+  --warm-bar-off: linear-gradient(90deg, #A9AEB0, #D2D5D4);
+  --warm-bar-top: #93AFC2;
+}
+
+/* ---------- I. 玫瑰 ---------- */
+html[data-admin-theme="rose"] :is(.surface-platform, .surface-merchant) {
+  --ink: #2C1E22;
+  --ink-2: #4F373D;
+  --brand: #A64E63;
+  --brand-2: #853A4C;
+  --brand-soft: #F7E9ED;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #FBF5F6;
+  --surface: #FFFFFF;
+  --surface-2: #FDF8F9;
+  --line: #EADADD;
+  --line-strong: #D9C2C7;
+  --muted: #86626A;
+  --muted-2: #846068;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #A82E38;
+  --danger-soft: #F8E5E7;
+  --info: #4C6A78;
+  --info-soft: #E9F0F3;
+  --violet: #6B4A7A;
+  --violet-soft: #F0EAF3;
+  --shadow-float: 0 20px 55px rgba(60, 34, 40, .18);
+  --warm-shell: #F1E7E9;
+  --warm-toolbar: rgba(252, 247, 248, .94);
+  --warm-toolbar-line: rgba(60, 34, 40, .12);
+  --warm-switch: #F2E5E8;
+  --warm-thead-bg: #F7EEF0;
+  --warm-thead-ink: #806069;
+  --warm-row-line: #F2E8EA;
+  --warm-row-hover: #FDF9FA;
+  --warm-chat-stage: #F8F1F3;
+  --warm-chart-grid: #F1E7E9;
+  --warm-focus: rgba(166, 78, 99, .26);
+  --warm-disabled: #C9A3AC;
+  --warm-tab-line: #E4C8CE;
+  --warm-line-soft: #E4C8CE;
+  --warm-bar: linear-gradient(90deg, #A64E63, #D494A3);
+  --warm-icon-grad: linear-gradient(135deg, #A64E63, #733343);
+  --warm-bar-off: linear-gradient(90deg, #B7A6A9, #DACFD1);
+  --warm-bar-top: #D494A3;
+}
+
+/* ---------- J. 湖蓝 ---------- */
+html[data-admin-theme="ocean"] :is(.surface-platform, .surface-merchant) {
+  --ink: #1C2830;
+  --ink-2: #374A55;
+  --brand: #2F6F86;
+  --brand-2: #22576B;
+  --brand-soft: #E7F1F4;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #F5F5F0;
+  --surface: #FFFFFF;
+  --surface-2: #F9F9F5;
+  --line: #DDDFD7;
+  --line-strong: #C9CDBF;
+  --muted: #676E68;
+  --muted-2: #636A63;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #5A6B7E;
+  --info-soft: #E9EEF2;
+  --violet: #655A78;
+  --violet-soft: #EFEDF3;
+  --shadow-float: 0 20px 55px rgba(28, 40, 46, .18);
+  --warm-shell: #E7E8E2;
+  --warm-toolbar: rgba(248, 249, 245, .94);
+  --warm-toolbar-line: rgba(28, 40, 46, .12);
+  --warm-switch: #EAEBE5;
+  --warm-thead-bg: #F0F1EB;
+  --warm-thead-ink: #676E68;
+  --warm-row-line: #E9EAE4;
+  --warm-row-hover: #F9FAF6;
+  --warm-chat-stage: #F3F4EF;
+  --warm-chart-grid: #E7E8E2;
+  --warm-focus: rgba(47, 111, 134, .26);
+  --warm-disabled: #9FB2B9;
+  --warm-tab-line: #C7D8DE;
+  --warm-line-soft: #C7D8DE;
+  --warm-bar: linear-gradient(90deg, #2F6F86, #83AEBF);
+  --warm-icon-grad: linear-gradient(135deg, #2F6F86, #1E4E60);
+  --warm-bar-off: linear-gradient(90deg, #A6ACA8, #D0D3CC);
+  --warm-bar-top: #83AEBF;
+}
+
+/* ---------- K. 薰紫 ---------- */
+html[data-admin-theme="lavender"] :is(.surface-platform, .surface-merchant) {
+  --ink: #262232;
+  --ink-2: #453F57;
+  --brand: #6E5A8A;
+  --brand-2: #55446E;
+  --brand-soft: #EEEAF5;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #F7F5FA;
+  --surface: #FFFFFF;
+  --surface-2: #FBF9FC;
+  --line: #E4DEEA;
+  --line-strong: #D1C8DC;
+  --muted: #746C82;
+  --muted-2: #70687E;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #4C6A78;
+  --info-soft: #E9F0F3;
+  --violet: #7A4A72;
+  --violet-soft: #F2EAF0;
+  --shadow-float: 0 20px 55px rgba(38, 34, 50, .18);
+  --warm-shell: #ECE9F0;
+  --warm-toolbar: rgba(250, 248, 252, .94);
+  --warm-toolbar-line: rgba(38, 34, 50, .12);
+  --warm-switch: #EDEAF2;
+  --warm-thead-bg: #F3F0F7;
+  --warm-thead-ink: #726A80;
+  --warm-row-line: #ECE8F2;
+  --warm-row-hover: #FCFAFD;
+  --warm-chat-stage: #F6F3F9;
+  --warm-chart-grid: #ECE9F0;
+  --warm-focus: rgba(110, 90, 138, .26);
+  --warm-disabled: #B3A9C1;
+  --warm-tab-line: #D5CCE2;
+  --warm-line-soft: #D5CCE2;
+  --warm-bar: linear-gradient(90deg, #6E5A8A, #A896BE);
+  --warm-icon-grad: linear-gradient(135deg, #6E5A8A, #4A3B5F);
+  --warm-bar-off: linear-gradient(90deg, #ADA7B5, #D6D2DC);
+  --warm-bar-top: #A896BE;
+}
+
+/* ---------- L. 石墨 ---------- */
+html[data-admin-theme="graphite"] :is(.surface-platform, .surface-merchant) {
+  --ink: #1E2324;
+  --ink-2: #3A4142;
+  --brand: #46565A;
+  --brand-2: #334144;
+  --brand-soft: #E9EEEE;
+  --price: #B23A2A;
+  --price-soft: #F9E8E2;
+  --paper: #F6F4EF;
+  --surface: #FFFFFF;
+  --surface-2: #FAF9F5;
+  --line: #DFDCD3;
+  --line-strong: #CCC7BC;
+  --muted: #6A6C64;
+  --muted-2: #66685F;
+  --warning: #96601A;
+  --warning-soft: #FBF0DB;
+  --danger: #B23A2E;
+  --danger-soft: #F9E6E2;
+  --info: #4C6577;
+  --info-soft: #E8EFF2;
+  --violet: #655A78;
+  --violet-soft: #EFEDF3;
+  --shadow-float: 0 20px 55px rgba(30, 36, 38, .18);
+  --warm-shell: #E8E6E0;
+  --warm-toolbar: rgba(249, 248, 244, .94);
+  --warm-toolbar-line: rgba(30, 36, 38, .12);
+  --warm-switch: #EBE9E3;
+  --warm-thead-bg: #F1EFE9;
+  --warm-thead-ink: #6B6D65;
+  --warm-row-line: #EAE7E0;
+  --warm-row-hover: #FAF9F5;
+  --warm-chat-stage: #F4F2EC;
+  --warm-chart-grid: #E8E6E0;
+  --warm-focus: rgba(70, 86, 90, .26);
+  --warm-disabled: #A3ADAF;
+  --warm-tab-line: #CBD3D4;
+  --warm-line-soft: #CBD3D4;
+  --warm-bar: linear-gradient(90deg, #46565A, #8A9B9E);
+  --warm-icon-grad: linear-gradient(135deg, #46565A, #2E3A3D);
+  --warm-bar-off: linear-gradient(90deg, #AAADAA, #D3D4CF);
+  --warm-bar-top: #8A9B9E;
+}
+
+/* ---------- review switcher ---------- */
+#ym-admin-theme-switch {
+  position: fixed;
+  z-index: 2600;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: min(660px, calc(100vw - 32px));
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(24, 32, 28, .9);
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(12, 20, 16, .28);
+  backdrop-filter: blur(10px);
+  font: 500 11px/1 var(--font-body);
+}
+
+#ym-admin-theme-switch .ym-theme-label {
+  padding: 0 6px 0 2px;
+  color: rgba(255, 255, 255, .62);
+  font-size: 10px;
+  letter-spacing: .04em;
+}
+
+#ym-admin-theme-switch button {
+  display: flex;
+  height: 24px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, .82);
+  background: transparent;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+#ym-admin-theme-switch button i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .28) inset;
+}
+
+#ym-admin-theme-switch button:hover { background: rgba(255, 255, 255, .12); }
+#ym-admin-theme-switch button.is-active {
+  color: #1d2722;
+  background: #fff;
+  font-weight: 600;
+}
