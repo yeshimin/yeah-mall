@@ -14,6 +14,7 @@ import com.yeshimin.yeahboot.data.domain.dto.SettlementLedgerQueryDto;
 import com.yeshimin.yeahboot.data.domain.dto.PaymentChannelSaveDto;
 import com.yeshimin.yeahboot.data.domain.entity.ShopSettlementLedgerEntity;
 import com.yeshimin.yeahboot.data.domain.vo.SettlementPreviewVo;
+import com.yeshimin.yeahboot.data.domain.vo.SettlementStatsVo;
 import com.yeshimin.yeahboot.data.domain.vo.SettlementAccountVo;
 import com.yeshimin.yeahboot.data.domain.vo.PaymentChannelVo;
 import com.yeshimin.yeahboot.data.domain.entity.ShopSettlementAccountEntity;
@@ -53,6 +54,15 @@ public class AdminSettlementController {
     }
 
     /**
+     * 统计结算台账
+     */
+    @GetMapping("/stats")
+    @PreAuthorize("@pms.hasPermission('mall:settlement:query')")
+    public R<SettlementStatsVo> stats(@Validated SettlementLedgerQueryDto query) {
+        return R.ok(service.stats(query));
+    }
+
+    /**
      * 预览线下结算金额
      */
     @PostMapping("/preview")
@@ -79,8 +89,9 @@ public class AdminSettlementController {
     public R<IPage<SettlementAccountVo>> queryAccount(
             Page<ShopSettlementAccountEntity> page,
             @RequestParam(required = false) Long shopId,
-            @RequestParam(required = false) String status) {
-        return R.ok(accountService.query(page, shopId, status));
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword) {
+        return R.ok(accountService.query(page, shopId, status, keyword));
     }
 
     /**

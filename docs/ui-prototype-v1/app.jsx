@@ -9463,44 +9463,446 @@ function FrameworkReferencePage({ route, notify }) {
   return <section className="admin-page framework-reference-page" data-screen-label={`平台后台系统管理-${title}`}><div className="framework-preserved-note"><AdminIcon name="settings" size={18}/><span className="framework-note-copy"><b>{title}沿用 YeahBoot 页面能力</b><small>仅接入统一主题、紧凑密度和布局外壳，不改变框架接口、权限与交互契约。</small></span><StatusTicket>FRAMEWORK</StatusTicket></div><FilterBar onReset={()=>notify('筛选条件已重置')} onSearch={()=>notify(`找到 ${rows.length} 条记录`)}><label><span>关键词</span><input placeholder={`搜索${title}`}/></label><label><span>状态</span><select defaultValue="全部状态"><option>全部状态</option><option>正常</option><option>停用</option></select></label></FilterBar><div className="admin-table-frame"><table data-align-table="t24" className="admin-table"><thead><tr>{columns.map((col)=><th key={col}>{col}</th>)}<th className="actions">操作</th></tr></thead><tbody>{rows.map((row,index)=><tr key={index}>{row.map((cell,cellIndex)=><td key={`${cell}-${cellIndex}`}><div className="cb">{isCopyableAdminColumn(columns[cellIndex])?<CopyableText value={cell} label={columns[cellIndex]} notify={notify}/>:cell}</div></td>)}<td className="actions"><div className="cb"><button className="table-link" onClick={()=>setSelected(row)}>查看</button></div></td></tr>)}</tbody></table><AdminPagination count={rows.length}/></div>{selected&&<div className="drawer-mask" onClick={()=>setSelected(null)}><aside className="admin-drawer framework-detail-drawer" onClick={(event)=>event.stopPropagation()}><div className="drawer-head"><div><span className="drawer-kicker">YEAHBOOT DETAIL</span><h2>{title}详情</h2></div><button onClick={()=>setSelected(null)}>×</button></div><div className="description-grid">{columns.map((column,index)=><div className={index===0?'wide':''} key={column}><span>{column}</span><b>{isCopyableAdminColumn(column)?<CopyableText value={selected[index]} label={column} notify={notify}/>:selected[index]}</b></div>)}</div><div className="drawer-section"><h3>维护说明</h3><p className="framework-detail-note">该页面沿用 YeahBoot 的权限和数据契约，YeahMall 仅统一视觉主题与内容密度。</p></div><div className="drawer-actions"><button onClick={()=>setSelected(null)}>关闭</button><button className="primary" onClick={()=>{setSelected(null);notify(`${title}记录已更新`);}}>编辑记录</button></div></aside></div>}</section>;
 }
 
+const GB_SETTLEMENT_SHOPS = [
+  { id:'10021', no:'SH10021', name:'演示生活店A' },
+  { id:'10086', no:'SH10086', name:'演示数码生活馆' },
+  { id:'10033', no:'SH10033', name:'演示茶居生活馆' }
+];
 const GB_SETTLEMENT_LEDGER = [
-  { no:'YM202611020018', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:'299.00', commission:'14.95', rate:5, amount:'+284.05', available:'2026-11-03 10:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
-  { no:'YM202611010086', shopId:'10086', shop:'演示数码生活馆', biz:'订单收入', gross:'1299.00', commission:'64.95', rate:5, amount:'+1234.05', available:'2026-11-02 09:30', status:'已结算', batch:'JS20261101001', txn:'BK20261101088', proof:true, settled:'2026-11-01 16:42' },
-  { no:'YM202610290032', shopId:'10033', shop:'演示茶居生活馆', biz:'退款冲减', gross:'139.00', commission:'0.00', rate:0, amount:'-139.00', available:'2026-10-30 11:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
-  { no:'YM202610280119', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:'459.00', commission:'22.95', rate:5, amount:'+436.05', available:'2026-10-29 10:00', status:'已取消', batch:'-', txn:'-', proof:false, settled:'-' }
+  { id:'1', no:'YM202611220018', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:299, commission:14.95, rate:5, amount:284.05, createTime:'2026-11-22 10:00', available:'2026-11-22 10:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { id:'2', no:'YM202611220021', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:459, commission:22.95, rate:5, amount:436.05, createTime:'2026-11-22 11:30', available:'2026-11-22 11:30', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { id:'3', no:'YM202611210063', shopId:'10021', shop:'演示生活店A', biz:'退款冲减', gross:-71.58, commission:3.58, rate:5, amount:-68, createTime:'2026-11-21 15:20', available:'2026-11-22 15:20', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { id:'4', no:'YM202611230008', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:54.74, commission:2.74, rate:5, amount:52, createTime:'2026-11-23 10:00', available:'2026-12-05 10:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { id:'5', no:'YM202611010086', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:1299, commission:64.95, rate:5, amount:1234.05, createTime:'2026-11-01 09:30', available:'2026-11-02 09:30', status:'已结算', batch:'JS20261101001', txn:'BK20261101088', proof:true, settled:'2026-11-02 16:42' },
+  { id:'6', no:'YM202610280119', shopId:'10021', shop:'演示生活店A', biz:'订单收入', gross:459, commission:22.95, rate:5, amount:436.05, createTime:'2026-10-28 10:00', available:'2026-10-29 10:00', status:'已取消', batch:'-', txn:'-', proof:false, settled:'-' },
+  { id:'7', no:'YM202611120032', shopId:'10086', shop:'演示数码生活馆', biz:'订单收入', gross:499, commission:24.95, rate:5, amount:474.05, createTime:'2026-11-12 10:00', available:'2026-11-13 10:00', status:'已结算', batch:'JS20261113002', txn:'BK20261113032', proof:true, settled:'2026-11-13 14:20' },
+  { id:'8', no:'YM202611200051', shopId:'10086', shop:'演示数码生活馆', biz:'订单收入', gross:336.84, commission:16.84, rate:5, amount:320, createTime:'2026-11-20 10:00', available:'2026-11-22 10:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { id:'9', no:'YM202610290032', shopId:'10033', shop:'演示茶居生活馆', biz:'退款冲减', gross:-139, commission:0, rate:0, amount:-139, createTime:'2026-10-29 11:00', available:'2026-10-30 11:00', status:'待结算', batch:'-', txn:'-', proof:false, settled:'-' },
+  { id:'10', no:'YM202611080016', shopId:'10033', shop:'演示茶居生活馆', biz:'人工调整', gross:88, commission:0, rate:0, amount:88, createTime:'2026-11-08 09:00', available:'2026-11-09 09:00', status:'已取消', batch:'-', txn:'-', proof:false, settled:'-' }
 ];
 const GB_SETTLEMENT_ACCOUNTS = [
-  { id:'1', shopId:'10021', shop:'演示生活店A', type:'银行卡', name:'演示生活（杭州）有限公司', no:'**** 8862', bank:'招商银行杭州分行', status:'待审核', time:'2026-11-01 15:20' },
-  { id:'2', shopId:'10086', shop:'演示数码生活馆', type:'支付宝', name:'演示数科（杭州）有限公司', no:'pay***@mail.com', bank:'-', status:'已通过', time:'2026-10-28 09:36' },
-  { id:'3', shopId:'10033', shop:'演示茶居生活馆', type:'银行卡', name:'演示茶居（杭州）贸易行', no:'**** 2041', bank:'工商银行杭州支行', status:'已拒绝', time:'2026-10-26 10:12' }
+  { id:'1', shopId:'10021', shop:'演示生活店A', type:'银行卡', name:'演示生活（杭州）有限公司', no:'**** 8862', noFull:'6225 8800 1234 8862', bank:'招商银行杭州分行', status:'已通过', remark:'账户信息已核验，可接收线下打款', createTime:'2026-11-01 15:20', auditTime:'2026-11-02 09:30' },
+  { id:'2', shopId:'10086', shop:'演示数码生活馆', type:'支付宝', name:'演示数科（杭州）有限公司', no:'pay***@mail.com', noFull:'pay@shuye-mall.cn', bank:'-', status:'待审核', remark:'', createTime:'2026-11-20 09:36', auditTime:'-' },
+  { id:'3', shopId:'10033', shop:'演示茶居生活馆', type:'银行卡', name:'演示茶居（杭州）贸易行', no:'**** 2041', noFull:'6217 0045 6789 2041', bank:'工商银行杭州支行', status:'已拒绝', remark:'开户支行信息不完整，请补充后重新提交', createTime:'2026-10-26 10:12', auditTime:'2026-10-27 08:50' }
 ];
 const GB_SETTLEMENT_CHANNELS = [
-  { name:'平台普通商户主通道', scope:'平台主通道', mode:'平台普通商户直收', app:'platform', appId:'wx9a21e3b5c7d9f01', mch:'1900001234', subMch:'-', enabled:true },
-  { name:'服务商代收主通道', scope:'平台主通道', mode:'服务商代子商户收款', app:'platform', appId:'wx8b17c2d4e6f8a02', mch:'1900005678', subMch:'-', enabled:false },
-  { name:'数码馆子商户路由', scope:'演示数码生活馆', mode:'服务商代子商户收款', app:'platform', appId:'wx8b17c2d4e6f8a02', mch:'1900005678', subMch:'1900009821', enabled:true },
-  { name:'演示独立 App 支付', scope:'演示生活店A', mode:'独立店铺普通商户直收', app:'shan-ye-app', appId:'wx7c11d2e4f6a8b03', mch:'1900004321', subMch:'-', enabled:true }
+  { id:'c1', name:'平台普通商户主通道', shopId:'0', scope:'平台主通道', mode:'1', appTarget:'platform', parentId:'', appId:'wx9a21e3b5c7d9f01', mch:'1900001234', subMch:'', certificateSerialNo:'5F9D2A3B7C1E4D8A', wechatPayPublicKeyId:'PUB_KEY_9F2A1C7B', payNotifyUrl:'https://api.shanye.cn/pay/notify', refundNotifyUrl:'https://api.shanye.cn/pay/refund', enabled:true, hasAppSecret:true, hasApiV3Key:true, hasPrivateKey:true, hasWechatPayPublicKey:true, hasSubAppSecret:false },
+  { id:'c2', name:'服务商代收主通道', shopId:'0', scope:'平台主通道', mode:'2', appTarget:'platform', parentId:'', appId:'wx9a21e3b5c7d9f01', mch:'1900005678', subMch:'', certificateSerialNo:'7B1E4C9A2D6F8B05', wechatPayPublicKeyId:'PUB_KEY_3C8D5E1A', payNotifyUrl:'https://api.shanye.cn/pay/notify', refundNotifyUrl:'https://api.shanye.cn/pay/refund', enabled:true, hasAppSecret:true, hasApiV3Key:true, hasPrivateKey:true, hasWechatPayPublicKey:true, hasSubAppSecret:false },
+  { id:'c3', name:'演示生活店普通商户路由', shopId:'10021', scope:'演示生活店A', mode:'1', appTarget:'platform', parentId:'c1', appId:'', mch:'', subMch:'', certificateSerialNo:'', wechatPayPublicKeyId:'', payNotifyUrl:'', refundNotifyUrl:'', enabled:true, hasAppSecret:false, hasApiV3Key:false, hasPrivateKey:false, hasWechatPayPublicKey:false, hasSubAppSecret:false },
+  { id:'c4', name:'演示数码馆服务商路由', shopId:'10086', scope:'演示数码生活馆', mode:'2', appTarget:'platform', parentId:'c2', appId:'', mch:'', subMch:'1900006201', certificateSerialNo:'', wechatPayPublicKeyId:'', payNotifyUrl:'', refundNotifyUrl:'', enabled:true, hasAppSecret:false, hasApiV3Key:false, hasPrivateKey:false, hasWechatPayPublicKey:false, hasSubAppSecret:false },
+  { id:'c5', name:'演示茶居独立App支付', shopId:'10033', scope:'演示茶居生活馆', mode:'3', appTarget:'SH10033', parentId:'', appId:'wx7c11d2e4f6a8b03', mch:'1900004321', subMch:'', certificateSerialNo:'9A3F6C2E8D4B1F70', wechatPayPublicKeyId:'PUB_KEY_7A2E9C4F', payNotifyUrl:'https://api.shanye.cn/pay/notify', refundNotifyUrl:'https://api.shanye.cn/pay/refund', enabled:false, hasAppSecret:true, hasApiV3Key:true, hasPrivateKey:true, hasWechatPayPublicKey:true, hasSubAppSecret:false }
 ];
-function AdminSettlementPage({ surface, route, navigate, notify }) {
-  const platform=surface==='platform';
-  const tabs=platform?['结算台账','账户审核','支付通道']:['结算记录','收款账户','独立App支付'];
-  const requested=routeParam(route,'tab');
-  const active=tabs.includes(requested)?requested:tabs[0];
-  const [keyword,setKeyword]=useState('');
-  const [status,setStatus]=useState('全部状态');
-  const [selected,setSelected]=useState([]);
-  const [dialog,setDialog]=useState(null);
-  useEffect(()=>{setKeyword('');setStatus('全部状态');setSelected([]);setDialog(null);},[active,surface]);
-  const ledgerRows=GB_SETTLEMENT_LEDGER.filter((row)=>(status==='全部状态'||row.status===status)&&(!keyword||Object.values(row).join('').includes(keyword)));
-  const accountRows=GB_SETTLEMENT_ACCOUNTS.filter((row)=>(status==='全部状态'||row.status===status)&&(!keyword||Object.values(row).join('').includes(keyword)));
-  const changeTab=(tab)=>navigate(`${surface}/settlement?tab=${encodeURIComponent(tab)}`);
-  const toggleRow=(no)=>setSelected(selected.includes(no)?selected.filter((item)=>item!==no):[...selected,no]);
-  const renderLedger=()=> <><FilterBar onReset={()=>{setKeyword('');setStatus('全部状态');}} onSearch={()=>notify(`找到 ${ledgerRows.length} 条结算记录`)} actions={platform&&<button className="business-primary" disabled={!selected.length} onClick={()=>setDialog({type:'settle'})}><AdminIcon name="check" size={16}/>确认线下打款</button>}><label><span>{platform?'店铺或订单':'订单编号'}</span><input value={keyword} onChange={(e)=>setKeyword(e.target.value)} placeholder={platform?'店铺 ID、名称或订单号':'请输入订单编号'}/></label><label><span>结算状态</span><select value={status} onChange={(e)=>setStatus(e.target.value)}><option>全部状态</option><option>待结算</option><option>已结算</option><option>已取消</option></select></label><label><span>结算批次</span><input placeholder="请输入结算批次编号"/></label></FilterBar><div className="admin-table-frame"><table data-align-table="t25" className="admin-table"><thead><tr>{platform&&<th className="selection-cell"></th>}<th>订单编号</th>{platform&&<th>店铺ID</th>}<th>业务类型</th><th className="numeric">实际支付</th><th className="numeric">平台佣金</th><th className="numeric">结算变动</th><th>可结算时间</th><th>状态</th><th>结算批次</th><th>转账流水号</th><th>打款凭证</th><th>结算时间</th></tr></thead><tbody>{ledgerRows.map((row)=><tr key={row.no}>{platform&&<td className="selection-cell"><input type="checkbox" checked={selected.includes(row.no)} disabled={row.status!=='待结算'} onChange={()=>toggleRow(row.no)}/></td>}<td><div className="cb"><b className="mono"><CopyableText value={row.no} label="订单编号" notify={notify}/></b></div></td>{platform&&<td><div className="cb"><CopyableText value={row.shopId} label="店铺ID" notify={notify}/></div></td>}<td><div className="cb">{row.biz}</div></td><td className="numeric"><div className="cb">¥{row.gross}</div></td><td className="numeric"><div className="cb">¥{row.commission}（{row.rate}%）</div></td><td className={`numeric ${row.amount.startsWith('-')?'negative-amount':'positive-amount'}`}><div className="cb">{row.amount}</div></td><td><div className="cb"><span>{row.available.slice(0,10)}</span><small className="cell-sub">{row.available.slice(11)}</small></div></td><td><div className="cb"><StatusTicket tone={row.status==='已结算'?'success':row.status==='已取消'?'neutral':'warning'}>{row.status}</StatusTicket></div></td><td className="mono"><div className="cb">{row.batch==='-'?'-':<CopyableText value={row.batch} label="结算批次" notify={notify}/>}</div></td><td className="mono"><div className="cb">{row.txn==='-'?'-':row.txn}</div></td><td><div className="cb">{row.proof?<span className="gb-proof-thumb">凭证</span>:'-'}</div></td><td><div className="cb">{row.settled==='-'?'-':row.settled}</div></td></tr>)}</tbody></table><AdminPagination count={ledgerRows.length}/></div></>;
-  const renderAccounts=()=> <><FilterBar onReset={()=>{setKeyword('');setStatus('全部状态');}} onSearch={()=>notify(`找到 ${accountRows.length} 个账户`)}><label><span>店铺</span><input value={keyword} onChange={(event)=>setKeyword(event.target.value)} placeholder="店铺 ID 或名称"/></label><label><span>审核状态</span><select value={status} onChange={(event)=>setStatus(event.target.value)}><option>全部状态</option><option>待审核</option><option>已通过</option><option>已拒绝</option></select></label></FilterBar><div className="admin-table-frame"><table data-align-table="t26" className="admin-table"><thead><tr><th>店铺ID</th><th>账户类型</th><th>收款名称</th><th>收款账号</th><th>开户银行</th><th>审核状态</th><th>提交时间</th><th className="actions">操作</th></tr></thead><tbody>{accountRows.map((row)=><tr key={row.id}><td><div className="cb"><CopyableText value={row.shopId} label="店铺ID" notify={notify}/></div></td><td><div className="cb">{row.type}</div></td><td><div className="cb"><CopyableText value={row.name} label="收款名称" notify={notify}/></div></td><td className="mono"><div className="cb"><CopyableText value={row.no} label="收款账号" notify={notify}/></div></td><td><div className="cb">{row.bank}</div></td><td><div className="cb"><StatusTicket tone={row.status==='已通过'?'success':row.status==='已拒绝'?'danger':'warning'}>{row.status}</StatusTicket></div></td><td><div className="cb">{row.time}</div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDialog({type:'audit',row})}>{row.status==='待审核'?'审核':'查看'}</button></div></td></tr>)}</tbody></table><AdminPagination count={accountRows.length}/></div></>;
-  const renderChannels=()=> <><div className="settlement-channel-actions"><button className="business-primary" onClick={()=>setDialog({type:'channel',mode:'平台普通商户直收'})}>新增平台普通商户通道</button><button onClick={()=>setDialog({type:'channel',mode:'服务商代子商户收款'})}>新增服务商主通道</button><button onClick={()=>setDialog({type:'channel',mode:'子商户路由'})}>新增子商户路由</button></div><div className="admin-table-frame"><table data-align-table="t27" className="admin-table"><thead><tr><th>通道名称</th><th>适用范围</th><th>收款模式</th><th>App 目标</th><th>AppID</th><th>商户号</th><th>子商户号</th><th>状态</th><th className="actions">操作</th></tr></thead><tbody>{GB_SETTLEMENT_CHANNELS.map((row)=><tr key={row.name}><td><div className="cb"><CopyableText value={row.name} label="通道名称" notify={notify}/></div></td><td><div className="cb"><CopyableText value={row.scope} label="适用范围" notify={notify}/></div></td><td><div className="cb">{row.mode}</div></td><td><div className="cb"><CopyableText value={row.app} label="App目标" notify={notify}/></div></td><td className="mono"><div className="cb"><CopyableText value={row.appId} label="AppID" notify={notify}/></div></td><td className="mono"><div className="cb">{row.mch}</div></td><td className="mono"><div className="cb">{row.subMch}</div></td><td><div className="cb"><StatusTicket tone={row.enabled?'success':'neutral'}>{row.enabled?'启用':'停用'}</StatusTicket></div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>setDialog({type:'channel',mode:row.mode,editing:true})}>编辑</button></div></td></tr>)}</tbody></table><AdminPagination count={GB_SETTLEMENT_CHANNELS.length}/></div></>;
-  const renderMerchantForm=(payment=false)=> <section className="settlement-editor"><div className="settlement-editor-head"><div><b>{payment?'独立 App 支付通道':'收款账户'}</b><span>{payment?'配置当前店铺独立 App 的微信支付信息':'平台线下结算将打款到审核通过的账户'}</span></div><StatusTicket tone={payment?'success':'warning'}>{payment?'已启用':'待审核'}</StatusTicket></div><div className="settlement-form-grid">{payment?<><label><span>通道名称</span><input defaultValue="演示独立 App 支付"/></label><label><span>小程序 AppID</span><input defaultValue="wx7c11d2e4f6a8b03"/></label><label><span>小程序 AppSecret</span><input type="password" placeholder="已配置，留空表示保持不变"/></label><label><span>商户号</span><input defaultValue="1900004321"/></label><label><span>商户 API 证书序列号</span><input defaultValue="5F9D2A3B7C1E4D8A"/></label><label><span>微信支付公钥 ID</span><input defaultValue="PUB_KEY_9F2A1C7B"/></label><label><span>APIv3 密钥</span><input type="password" placeholder="已配置，留空表示保持不变"/></label><label className="wide"><span>商户 API 私钥</span><textarea defaultValue="已配置，留空表示保持不变"/></label><label className="wide"><span>微信支付公钥</span><textarea defaultValue="已配置，留空表示保持不变"/></label><label className="wide"><span>支付回调地址</span><input defaultValue="https://api.shanye.cn/pay/notify"/></label><label className="wide"><span>退款回调地址</span><input defaultValue="https://api.shanye.cn/pay/refund"/></label></>:<><label><span>账户类型</span><select defaultValue="银行卡"><option>银行卡</option><option>支付宝</option></select></label><label><span>收款人 / 账户名称</span><input defaultValue="演示生活（杭州）有限公司"/></label><label><span>收款账号</span><input defaultValue="**** 8862"/></label><label><span>开户银行</span><input defaultValue="招商银行杭州分行"/></label></>}</div><div className="settlement-save-bar"><span>{payment?'敏感凭据仅在保存时提交，页面不回显明文':'审核通过前可继续修改账户信息'}</span><button onClick={()=>notify(payment?'支付配置已保存':'收款账户已提交审核')}>保存设置</button></div></section>;
-  return <section className="admin-page settlement-admin-page" data-screen-label={`${platform?'平台':'商家'}结算管理-${active}`}><div className="module-tabs">{tabs.map((tab)=><button className={active===tab?'active':''} key={tab} onClick={()=>changeTab(tab)}>{tab}</button>)}</div>{platform?(active==='结算台账'?renderLedger():active==='账户审核'?renderAccounts():renderChannels()):(active==='结算记录'?renderLedger():renderMerchantForm(active==='独立App支付'))}{dialog?.type==='settle'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">OFFLINE SETTLEMENT</span><h2>确认线下打款</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-summary"><span>本次结算 {selected.length} 条记录</span><b>净额 ¥284.06</b></div><div className="settlement-auto-include"><AdminIcon name="warning" size={14}/><span>已自动纳入 1 条到期退款 / 冲减记录，最终净额以系统预览为准。</span></div><div className="description-grid"><div><span>收款方式</span><b>银行卡</b></div><div><span>收款名称</span><b>演示生活（杭州）有限公司</b></div><div className="wide"><span>收款账号</span><b>6222 **** **** 8862</b></div><div className="wide"><span>开户银行</span><b>招商银行杭州分行</b></div></div><label className="dialog-field"><span>转账流水号</span><input placeholder="请输入银行或第三方转账流水号"/></label><label className="dialog-field"><span>打款凭证</span><button className="upload-placeholder"><AdminIcon name="image" size={18}/>上传图片</button></label><label className="dialog-field"><span>备注 <small>选填</small></span><textarea placeholder="补充本次结算说明"></textarea></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('结算已确认');}}>确认已打款</button></div></section></div>}{dialog?.type==='audit'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">ACCOUNT AUDIT</span><h2>结算账户审核</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="description-grid">{[['店铺ID',dialog.row.shopId],['账户类型',dialog.row.type],['收款名称',dialog.row.name],['收款账号',dialog.row.no],['开户银行',dialog.row.bank]].map(([label,value])=><div key={label}><span>{label}</span><b>{value}</b></div>)}</div><label className="dialog-field"><span>审核备注 <small>拒绝时必填</small></span><textarea placeholder="填写审核说明或拒绝原因"/></label><div className="dialog-actions"><button onClick={()=>setDialog(null)}>关闭</button><button className="danger" onClick={()=>{setDialog(null);notify('账户已拒绝');}}>拒绝</button><button className="primary" onClick={()=>{setDialog(null);notify('账户审核通过');}}>通过</button></div></section></div>}{dialog?.type==='channel'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog channel-dialog" onClick={(event)=>event.stopPropagation()}><div className="dialog-head"><div><span className="drawer-kicker">PAYMENT CHANNEL</span><h2>{dialog.editing?'编辑支付通道':'新增支付通道'}</h2></div><button onClick={()=>setDialog(null)}>×</button></div><div className="settlement-form-grid"><label><span>通道名称</span><input placeholder="请输入通道名称"/></label><label><span>收款模式</span><select defaultValue={dialog.mode}><option>平台普通商户直收</option><option>服务商代子商户收款</option><option>独立店铺普通商户直收</option></select></label><label><span>适用店铺</span><select defaultValue={dialog.mode==='子商户路由'?'演示数码生活馆':'平台主通道'}><option>平台主通道</option><option>演示生活店A</option><option>演示数码生活馆</option></select></label><label><span>App 目标</span><input defaultValue={dialog.mode==='独立店铺普通商户直收'?'shan-ye-app':'platform'}/></label>{dialog.mode==='子商户路由'&&<label><span>服务商主通道</span><select><option>服务商代收主通道</option></select></label>}<label><span>启用通道</span><select><option>启用</option><option>停用</option></select></label></div>{dialog.mode==='子商户路由'&&<><div className="settlement-form-section-title">子商户配置</div><div className="settlement-form-grid"><label><span>子商户号</span><input placeholder="请输入子商户号"/></label><label><span>子商户应用 AppID <small>选填</small></span><input placeholder="留空使用服务商 AppID"/></label></div></>}<div className="settlement-form-section-title">微信支付凭据</div><div className="settlement-form-grid"><label><span>应用 AppID</span><input placeholder="请输入应用 AppID"/></label><label><span>应用 AppSecret</span><input type="password" placeholder="敏感信息不回显"/></label><label><span>商户号</span><input placeholder="请输入商户号"/></label><label><span>商户 API 证书序列号</span><input placeholder="请输入证书序列号"/></label><label><span>微信支付公钥 ID</span><input placeholder="请输入公钥 ID"/></label><label><span>APIv3 密钥</span><input type="password" placeholder="敏感信息不回显"/></label></div><label className="dialog-field wide"><span>商户 API 私钥</span><textarea placeholder="请输入商户 API 私钥"/></label><label className="dialog-field wide"><span>微信支付公钥</span><textarea placeholder="请输入微信支付公钥"/></label><div className="settlement-form-grid"><label><span>支付回调地址</span><input placeholder="https://"/></label><label><span>退款回调地址</span><input placeholder="https://"/></label></div><div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" onClick={()=>{setDialog(null);notify('支付通道已保存');}}>保存</button></div></section></div>}</section>;
-}
+const GB_SETTLEMENT_BIZ_TYPES = ['订单收入','退款冲减','人工调整'];
+const gbSettlementMoney = (value)=>`¥${Number(value || 0).toFixed(2)}`;
+const gbSettlementSigned = (value)=>`${Number(value) > 0 ? '+' : ''}${gbSettlementMoney(value)}`;
+const gbSettlementDue = (row)=>!row.available || new Date(row.available.replace(/-/g, '/')).getTime() <= Date.now();
+const gbSettlementAccountId = (row)=>row.settlementNo && row.status === '已结算' ? row.batch : '-';
+const gbEmptyChannelForm = ()=>({ id:'', name:'', mode:'1', shopId:'0', appTarget:'platform', parentId:'', subMchId:'', subAppId:'', subAppSecret:'', appId:'', appSecret:'', mchId:'', certificateSerialNo:'', wechatPayPublicKeyId:'', apiV3Key:'', privateKeyRaw:'', wechatPayPublicKeyRaw:'', payNotifyUrl:'', refundNotifyUrl:'', enabled:true, hasAppSecret:false, hasApiV3Key:false, hasPrivateKey:false, hasWechatPayPublicKey:false, hasSubAppSecret:false });
 
+function AdminSettlementPage({ surface, route, navigate, notify, currentShopName }) {
+  const platform = surface === 'platform';
+  const tabs = platform ? ['结算台账','账户审核','支付通道'] : ['结算记录','收款账户','独立App支付'];
+  const requested = routeParam(route, 'tab');
+  const active = tabs.includes(requested) ? requested : tabs[0];
+  const merchantShop = currentShopName || GB_SETTLEMENT_SHOPS[0].name;
+  const [ledgerData,setLedgerData] = useState(GB_SETTLEMENT_LEDGER);
+  const [accountData,setAccountData] = useState(GB_SETTLEMENT_ACCOUNTS);
+  const [channelRows,setChannelRows] = useState(GB_SETTLEMENT_CHANNELS);
+  const [shopFilter,setShopFilter] = useState('全部店铺');
+  const [bizFilter,setBizFilter] = useState('全部业务');
+  const [status,setStatus] = useState('全部状态');
+  const [keyword,setKeyword] = useState('');
+  const [batchNo,setBatchNo] = useState('');
+  const [accountKeyword,setAccountKeyword] = useState('');
+  const [accountShopFilter,setAccountShopFilter] = useState('全部店铺');
+  const [accountStatus,setAccountStatus] = useState('全部状态');
+  const [selected,setSelected] = useState([]);
+  const [dialog,setDialog] = useState(null);
+  const [settleForm,setSettleForm] = useState({ transactionNo:'', remark:'', proof:false });
+  const [channelForm,setChannelForm] = useState(null);
+  const [merchantAccount,setMerchantAccount] = useState({ type:'银行卡', status:'已通过', accountNo:'**** 8862', auditTime:'2026-11-02 09:30', remark:'账户信息已核验，可接收线下打款' });
+  const [merchantAccountForm,setMerchantAccountForm] = useState({ type:'银行卡', name:'演示生活（杭州）有限公司', accountNo:'', bank:'招商银行杭州分行' });
+  const [merchantPayForm,setMerchantPayForm] = useState({ channelName:'演示生活店独立App支付', appId:'wx7c11d2e4f6a8b03', appSecret:'', mchId:'1900004321', certificateSerialNo:'5F9D2A3B7C1E4D8A', wechatPayPublicKeyId:'PUB_KEY_9F2A1C7B', apiV3Key:'', privateKeyRaw:'', wechatPayPublicKeyRaw:'', payNotifyUrl:'https://api.shanye.cn/pay/notify', refundNotifyUrl:'https://api.shanye.cn/pay/refund', enabled:true });
+
+  useEffect(()=>{
+    setShopFilter('全部店铺'); setBizFilter('全部业务'); setStatus('全部状态'); setKeyword(''); setBatchNo('');
+    setAccountKeyword(''); setAccountShopFilter('全部店铺'); setAccountStatus('全部状态');
+    setSelected([]); setDialog(null); setChannelForm(null);
+  },[active,surface]);
+  useEffect(()=>{ setSelected([]); },[shopFilter,bizFilter,status,keyword,batchNo]);
+
+  const changeTab = (tab)=>navigate(`${surface}/settlement?tab=${encodeURIComponent(tab)}`);
+  const shopName = (id)=>GB_SETTLEMENT_SHOPS.find((shop)=>shop.id===id)?.name || '未知店铺';
+  const shopNo = (id)=>GB_SETTLEMENT_SHOPS.find((shop)=>shop.id===id)?.no || '';
+  const scopedBase = (platform ? ledgerData : ledgerData.filter((row)=>row.shop===merchantShop))
+    .filter((row)=>(shopFilter==='全部店铺'||row.shopId===shopFilter)
+      && (bizFilter==='全部业务'||row.biz===bizFilter)
+      && (!keyword||row.no.toLowerCase().includes(keyword.toLowerCase()))
+      && (!batchNo||(row.batch||'').toLowerCase().includes(batchNo.toLowerCase())));
+  const ledgerRows = scopedBase
+    .filter((row)=>status==='全部状态'||row.status===status)
+    .sort((left,right)=>right.createTime.localeCompare(left.createTime));
+  const pendingRows = scopedBase.filter((row)=>row.status==='待结算');
+  const availableRows = pendingRows.filter((row)=>gbSettlementDue(row));
+  const settledRows = scopedBase.filter((row)=>row.status==='已结算');
+  const canceledRows = scopedBase.filter((row)=>row.status==='已取消');
+  const pendingAmount = pendingRows.reduce((total,row)=>total+Number(row.amount),0);
+  const availableAmount = availableRows.reduce((total,row)=>total+Number(row.amount),0);
+  const settledAmount = settledRows.reduce((total,row)=>total+Number(row.amount),0);
+  const selectedRows = ledgerData.filter((row)=>selected.includes(row.id));
+  const selectedShopId = selectedRows[0]?.shopId || '';
+  const autoNegativeRows = selectedShopId ? ledgerData.filter((row)=>row.shopId===selectedShopId&&row.status==='待结算'&&Number(row.amount)<0&&gbSettlementDue(row)&&!selected.includes(row.id)) : [];
+  const settleRecordCount = selectedRows.length + autoNegativeRows.length;
+  const settleNet = [...selectedRows,...autoNegativeRows].reduce((total,row)=>total+Number(row.amount),0);
+  const settleAccount = accountData.find((row)=>row.shopId===selectedShopId&&row.status==='已通过');
+  const accountRows = [...accountData]
+    .filter((row)=>(accountShopFilter==='全部店铺'||row.shopId===accountShopFilter)
+      && (accountStatus==='全部状态'||row.status===accountStatus)
+      && (!accountKeyword||`${row.shop}${row.shopId}${row.name}${row.no}${row.noFull||''}${row.bank}`.toLowerCase().includes(accountKeyword.toLowerCase())))
+    .sort((left,right)=>({'待审核':0,'已通过':1,'已拒绝':2}[left.status]-{'待审核':0,'已通过':1,'已拒绝':2}[right.status]) || right.createTime.localeCompare(left.createTime));
+
+  const resetLedgerFilters = ()=>{ setShopFilter('全部店铺'); setBizFilter('全部业务'); setStatus('全部状态'); setKeyword(''); setBatchNo(''); };
+  const resetAccountFilters = ()=>{ setAccountKeyword(''); setAccountShopFilter('全部店铺'); setAccountStatus('全部状态'); };
+  const toggleRow = (row)=>{
+    if (row.status!=='待结算'||!gbSettlementDue(row)) return;
+    if (selectedShopId&&row.shopId!==selectedShopId) { notify('一次只能结算同一家店铺的记录，请先取消其他店铺的选择'); return; }
+    setSelected(selected.includes(row.id)?selected.filter((id)=>id!==row.id):[...selected,row.id]);
+  };
+  const openSettle = ()=>{
+    if (!selected.length) return;
+    if (!settleAccount) { notify('店铺尚未配置已审核通过的结算账户'); return; }
+    if (settleNet<=0) { notify('当前店铺结算净额必须大于 0'); return; }
+    setSettleForm({ transactionNo:'', remark:'', proof:false });
+    setDialog({ type:'settle' });
+  };
+  const confirmSettle = ()=>{
+    if (!settleForm.transactionNo.trim()) { notify('请输入转账流水号'); return; }
+    if (!settleAccount) { notify('店铺尚未配置已审核通过的结算账户'); return; }
+    if (settleNet<=0) { notify('当前店铺结算净额必须大于 0'); return; }
+    const settledIds = [...selectedRows,...autoNegativeRows].map((row)=>row.id);
+    const batch = `JS${Date.now().toString().slice(-11)}`;
+    setLedgerData((rows)=>rows.map((row)=>settledIds.includes(row.id)?{...row,status:'已结算',batch,txn:settleForm.transactionNo.trim(),proof:settleForm.proof,settled:'2026-11-23 16:40'}:row));
+    setSelected([]);
+    setDialog(null);
+    notify(`结算已确认，批次号 ${batch}`);
+  };
+  const openAudit = (row)=>{ setDialog({ type:'audit', row, remark:row.remark || '' }); };
+  const updateAuditRemark = (value)=>setDialog((current)=>({...current,remark:value}));
+  const submitAudit = (approved)=>{
+    if (!approved&&!dialog.remark.trim()) { notify('拒绝时必须填写审核备注'); return; }
+    setAccountData((rows)=>rows.map((row)=>row.id===dialog.row.id?{...row,status:approved?'已通过':'已拒绝',remark:approved?(dialog.remark.trim()||'审核通过'):dialog.remark.trim(),auditTime:'2026-11-23 16:40'}:row));
+    setDialog(null);
+    notify(approved?'账户审核通过':'账户已拒绝');
+  };
+
+  const openCreateChannel = (kind)=>{
+    const directMaster = channelRows.find((row)=>row.shopId==='0'&&row.mode==='1');
+    const partnerMaster = channelRows.find((row)=>row.shopId==='0'&&row.mode==='2');
+    if (kind==='direct-route'&&!directMaster) { notify('请先创建并启用平台普通商户主通道'); return; }
+    if (kind==='partner-route'&&!partnerMaster) { notify('请先创建并启用服务商主通道'); return; }
+    const shop = GB_SETTLEMENT_SHOPS[0];
+    const form = gbEmptyChannelForm();
+    if (kind==='direct-master') Object.assign(form,{ name:'', mode:'1', shopId:'0', appTarget:'platform' });
+    if (kind==='partner-master') Object.assign(form,{ name:'', mode:'2', shopId:'0', appTarget:'platform' });
+    if (kind==='direct-route') Object.assign(form,{ name:'', mode:'1', shopId:shop.id, appTarget:'platform', parentId:directMaster.id });
+    if (kind==='partner-route') Object.assign(form,{ name:'', mode:'2', shopId:shop.id, appTarget:'platform', parentId:partnerMaster.id });
+    setChannelForm(form);
+  };
+  const openEditChannel = (row)=>setChannelForm({...gbEmptyChannelForm(),...row,name:row.name,mode:row.mode,shopId:row.shopId,appTarget:row.appTarget,parentId:row.parentId||'',subMchId:row.subMch||'',appId:row.appId||'',mchId:row.mch||'',appSecret:'',subAppSecret:'',privateKeyRaw:'',wechatPayPublicKeyRaw:'',apiV3Key:''});
+  const updateChannelField = (field,value)=>setChannelForm((form)=>({...form,[field]:value}));
+  const changeChannelShop = (value)=>{
+    const shop = GB_SETTLEMENT_SHOPS.find((item)=>item.id===value);
+    setChannelForm((form)=>({...form,shopId:value,appTarget:form.mode==='3'?(shop?.no||''):form.appTarget,parentId:form.mode==='3'?'':form.parentId}));
+  };
+  const saveChannel = ()=>{
+    if (!channelForm) return;
+    if (!channelForm.name.trim()||!channelForm.shopId) { notify('请填写通道名称并选择适用范围'); return; }
+    const shopRoute = channelForm.shopId!=='0'&&channelForm.mode!=='3';
+    const partnerRoute = channelForm.mode==='2'&&channelForm.shopId!=='0';
+    const credential = channelForm.shopId==='0'||channelForm.mode==='3';
+    if (shopRoute&&!channelForm.parentId) { notify('店铺路由必须关联对应的平台主通道'); return; }
+    if (partnerRoute&&!channelForm.subMchId.trim()) { notify('请输入子商户号'); return; }
+    if (partnerRoute&&channelForm.appTarget!=='platform'&&!channelForm.subAppId.trim()) { notify('独立App路由必须填写子商户应用 AppID'); return; }
+    if (partnerRoute&&channelForm.appTarget!=='platform'&&!channelForm.subAppSecret.trim()&&!channelForm.hasSubAppSecret) { notify('请输入子商户应用 AppSecret'); return; }
+    if (credential) {
+      if (!channelForm.appId.trim()||!channelForm.mchId.trim()||!channelForm.certificateSerialNo.trim()||!channelForm.wechatPayPublicKeyId.trim()||!channelForm.payNotifyUrl.trim()||!channelForm.refundNotifyUrl.trim()) { notify('请完整填写微信支付凭据与回调地址'); return; }
+      if (!channelForm.appSecret.trim()&&!channelForm.hasAppSecret) { notify('请输入应用 AppSecret'); return; }
+      if (!channelForm.apiV3Key.trim()&&!channelForm.hasApiV3Key) { notify('请输入 APIv3 密钥'); return; }
+      if (!channelForm.privateKeyRaw.trim()&&!channelForm.hasPrivateKey) { notify('请输入商户 API 私钥'); return; }
+      if (!channelForm.wechatPayPublicKeyRaw.trim()&&!channelForm.hasWechatPayPublicKey) { notify('请输入微信支付公钥'); return; }
+    }
+    const parent = channelRows.find((row)=>row.id===channelForm.parentId);
+    const row = {
+      id: channelForm.id || `c${Date.now()}`,
+      name: channelForm.name.trim(),
+      shopId: channelForm.shopId,
+      scope: channelForm.shopId==='0'?'平台主通道':(GB_SETTLEMENT_SHOPS.find((item)=>item.id===channelForm.shopId)?.name||'未知店铺'),
+      mode: channelForm.mode,
+      appTarget: channelForm.mode==='3'?(GB_SETTLEMENT_SHOPS.find((item)=>item.id===channelForm.shopId)?.no||''):channelForm.appTarget.trim(),
+      parentId: shopRoute?channelForm.parentId:'',
+      appId: credential?channelForm.appId.trim():(parent?.appId||''),
+      mch: credential?channelForm.mchId.trim():(parent?.mch||''),
+      subMch: partnerRoute?channelForm.subMchId.trim():'',
+      subAppId: partnerRoute&&channelForm.appTarget!=='platform'?channelForm.subAppId.trim():'',
+      certificateSerialNo: credential?channelForm.certificateSerialNo.trim():'',
+      wechatPayPublicKeyId: credential?channelForm.wechatPayPublicKeyId.trim():'',
+      payNotifyUrl: credential?channelForm.payNotifyUrl.trim():'',
+      refundNotifyUrl: credential?channelForm.refundNotifyUrl.trim():'',
+      enabled: channelForm.enabled,
+      hasAppSecret: credential?Boolean(channelForm.appSecret.trim()||channelForm.hasAppSecret):false,
+      hasApiV3Key: credential?Boolean(channelForm.apiV3Key.trim()||channelForm.hasApiV3Key):false,
+      hasPrivateKey: credential?Boolean(channelForm.privateKeyRaw.trim()||channelForm.hasPrivateKey):false,
+      hasWechatPayPublicKey: credential?Boolean(channelForm.wechatPayPublicKeyRaw.trim()||channelForm.hasWechatPayPublicKey):false,
+      hasSubAppSecret: partnerRoute?Boolean(channelForm.subAppSecret.trim()||channelForm.hasSubAppSecret):false
+    };
+    setChannelRows((rows)=>channelForm.id?rows.map((item)=>item.id===channelForm.id?row:item):[...rows,row]);
+    setChannelForm(null);
+    notify('支付通道已保存');
+  };
+  const toggleChannel = (row)=>{
+    if (!row.enabled) {
+      const parent = channelRows.find((item)=>item.id===row.parentId);
+      if (parent&&!parent.enabled) { notify('父通道已停用，请先启用父通道'); return; }
+    }
+    setChannelRows((rows)=>rows.map((item)=>{
+      if (item.id===row.id) return {...item,enabled:!row.enabled};
+      if (row.shopId==='0'&&row.enabled&&item.parentId===row.id) return {...item,enabled:false};
+      return item;
+    }));
+    notify(row.enabled?'支付通道已停用，关联路由同步停用':'支付通道已启用');
+  };
+  const saveMerchantAccount = ()=>{
+    if (!merchantAccountForm.name.trim()) { notify('请输入收款人 / 账户名称'); return; }
+    if (!merchantAccountForm.accountNo.trim()) { notify('请重新输入完整收款账号'); return; }
+    if (merchantAccountForm.type==='银行卡'&&!merchantAccountForm.bank.trim()) { notify('请输入开户银行'); return; }
+    const no = merchantAccountForm.accountNo.trim();
+    setMerchantAccount({ type:merchantAccountForm.type, status:'待审核', accountNo:`**** ${no.slice(-4)}`, auditTime:'-', remark:'账户资料已重新提交，等待平台审核' });
+    setMerchantAccountForm((form)=>({...form,accountNo:''}));
+    notify('收款账户已提交审核');
+  };
+  const saveMerchantPayment = ()=>{
+    if (!merchantPayForm.channelName.trim()||!merchantPayForm.appId.trim()||!merchantPayForm.mchId.trim()) { notify('请完整填写支付通道基础信息'); return; }
+    if (!merchantPayForm.payNotifyUrl.trim()||!merchantPayForm.refundNotifyUrl.trim()) { notify('请填写支付与退款回调地址'); return; }
+    notify('支付配置已保存');
+  };
+
+  const renderLedger = ()=> <>
+    <div className="settlement-kpis">
+      <article className="settlement-kpi is-pending"><span>待结算净额</span><b>{gbSettlementMoney(pendingAmount)}</b><small>{pendingRows.length} 笔 · {availableRows.length} 笔已到可结算时间</small></article>
+      <article className="settlement-kpi is-available"><span>到期可结算</span><b>{gbSettlementMoney(availableAmount)}</b><small>按店铺分别发起，自动纳入到期负记录</small></article>
+      <article className="settlement-kpi is-settled"><span>累计已结算</span><b>{gbSettlementMoney(settledAmount)}</b><small>{settledRows.length} 笔已完成线下打款</small></article>
+      <article className="settlement-kpi is-canceled"><span>已取消记录</span><b>{canceledRows.length} 笔</b><small>已取消记录不可参与线下结算</small></article>
+    </div>
+    <FilterBar onReset={resetLedgerFilters} onSearch={()=>notify(`找到 ${ledgerRows.length} 条结算记录`)} actions={platform?<button className="business-primary" disabled={!selected.length} onClick={openSettle}><AdminIcon name="check" size={16}/>确认线下打款</button>:<span className="settlement-scope-note">当前店铺 · {merchantShop}</span>}>
+      {platform&&<label><span>店铺</span><select value={shopFilter} onChange={(event)=>setShopFilter(event.target.value)}><option>全部店铺</option>{GB_SETTLEMENT_SHOPS.map((shop)=><option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>}
+      <label><span>订单编号</span><input value={keyword} onChange={(event)=>setKeyword(event.target.value)} placeholder="搜索订单编号"/></label>
+      <label><span>业务类型</span><select value={bizFilter} onChange={(event)=>setBizFilter(event.target.value)}><option>全部业务</option>{GB_SETTLEMENT_BIZ_TYPES.map((item)=><option key={item}>{item}</option>)}</select></label>
+      <label><span>结算状态</span><select value={status} onChange={(event)=>setStatus(event.target.value)}><option>全部状态</option><option>待结算</option><option>已结算</option><option>已取消</option></select></label>
+      <label><span>结算批次</span><input value={batchNo} onChange={(event)=>setBatchNo(event.target.value)} placeholder="请输入结算批次编号"/></label>
+    </FilterBar>
+    {platform&&<div className="settlement-batch-guide"><AdminIcon name="warning" size={14}/><span>一次只能结算同一家店铺；选中收入记录后，系统会自动纳入该店铺已到期的退款冲减记录，最终净额以结算预览为准。</span></div>}
+    <div className="admin-table-frame">
+      <table data-align-table="t25" className="admin-table settlement-ledger-table">
+        <thead><tr>{platform&&<th className="selection-cell"></th>}<th className="col-order">订单编号</th>{platform&&<th className="col-shop">店铺</th>}<th className="col-biz">业务类型</th><th className="numeric col-amount">实际支付</th><th className="numeric col-rate">平台佣金</th><th className="numeric col-change">结算变动</th><th className="col-time">可结算时间</th><th className="col-status">状态</th><th className="col-settle">结算信息</th></tr></thead>
+        <tbody>{ledgerRows.map((row)=>{
+          const selectedShop = selectedRows[0]?.shopId;
+          const disabled = row.status!=='待结算'||!gbSettlementDue(row)||Boolean(selectedShop&&row.shopId!==selectedShop);
+          return <tr key={row.id}>{platform&&<td className="selection-cell"><input type="checkbox" checked={selected.includes(row.id)} disabled={disabled} title={row.status!=='待结算'?'仅待结算记录可勾选':(!gbSettlementDue(row)?'尚未到可结算时间':(selectedShop&&row.shopId!==selectedShop?'仅支持同店铺批量结算':''))} onChange={()=>toggleRow(row)}/></td>}
+            <td className="col-order"><div className="cb"><b className="mono"><CopyableText value={row.no} label="订单编号" notify={notify}/></b></div></td>
+            {platform&&<td className="col-shop"><div className="cb"><span className="settlement-shop-cell"><b>{row.shop}</b><small>ID {row.shopId}</small></span></div></td>}
+            <td className="col-biz"><div className="cb">{row.biz}</div></td>
+            <td className="numeric col-amount"><div className="cb">{gbSettlementMoney(row.gross)}</div></td>
+            <td className="numeric col-rate"><div className="cb"><span>{gbSettlementMoney(row.commission)}</span><small className="cell-sub">费率 {row.rate}%</small></div></td>
+            <td className={`numeric col-change ${Number(row.amount)<0?'negative-amount':'positive-amount'}`}><div className="cb">{gbSettlementSigned(row.amount)}</div></td>
+            <td className="col-time"><div className="cb"><span>{row.available.slice(0,10)}</span><small className="cell-sub">{row.available.slice(11)}</small></div></td>
+            <td className="col-status"><div className="cb"><StatusTicket tone={row.status==='已结算'?'success':row.status==='已取消'?'neutral':'warning'}>{row.status}</StatusTicket>{row.settled!=='-'&&<small className="cell-sub">{row.settled.slice(0,10)}</small>}</div></td>
+            <td className="col-settle"><div className="cb settlement-info">{row.batch==='-'?<span>-</span>:<><span className="mono"><CopyableText value={row.batch} label="结算批次" notify={notify}/></span><small>流水 {row.txn}</small>{row.proof&&<span className="gb-proof-thumb">凭证</span>}</>}</div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!ledgerRows.length&&<div className="admin-empty"><AdminIcon name="filter" size={28}/><b>没有匹配的结算记录</b><span>调整店铺、业务类型或状态筛选后重试</span></div>}
+      <AdminPagination count={ledgerRows.length}/>
+    </div>
+  </>;
+
+  const renderAccounts = ()=> <>
+    <FilterBar onReset={resetAccountFilters} onSearch={()=>notify(`找到 ${accountRows.length} 个账户`)}>
+      <label><span>店铺</span><select value={accountShopFilter} onChange={(event)=>setAccountShopFilter(event.target.value)}><option>全部店铺</option>{GB_SETTLEMENT_SHOPS.map((shop)=><option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>
+      <label><span>账户关键词</span><input value={accountKeyword} onChange={(event)=>setAccountKeyword(event.target.value)} placeholder="收款名称、账号或开户银行"/></label>
+      <label><span>审核状态</span><select value={accountStatus} onChange={(event)=>setAccountStatus(event.target.value)}><option>全部状态</option><option>待审核</option><option>已通过</option><option>已拒绝</option></select></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <table data-align-table="t26" className="admin-table settlement-account-table">
+        <thead><tr><th className="col-shop">店铺</th><th className="col-type">账户类型</th><th className="col-name">收款名称</th><th className="col-account">收款账号</th><th className="col-bank">开户银行</th><th className="col-status">审核状态</th><th className="col-remark">审核备注</th><th className="col-time">提交时间</th><th className="col-time">审核时间</th><th className="actions">操作</th></tr></thead>
+        <tbody>{accountRows.map((row)=><tr key={row.id}>
+          <td><div className="cb"><span className="settlement-shop-cell"><b>{row.shop}</b><small>ID {row.shopId}</small></span></div></td>
+          <td><div className="cb">{row.type}</div></td>
+          <td><div className="cb"><CopyableText value={row.name} label="收款名称" notify={notify}/></div></td>
+          <td className="mono"><div className="cb"><CopyableText value={row.no} label="收款账号" notify={notify}/></div></td>
+          <td><div className="cb">{row.bank||'-'}</div></td>
+          <td><div className="cb"><StatusTicket tone={row.status==='已通过'?'success':row.status==='已拒绝'?'danger':'warning'}>{row.status}</StatusTicket></div></td>
+          <td><div className="cb">{row.remark||'-'}</div></td>
+          <td><div className="cb">{row.createTime==='-'?'-':<><span>{row.createTime.slice(0,10)}</span><small className="cell-sub">{row.createTime.slice(11)}</small></>}</div></td>
+          <td><div className="cb">{row.auditTime==='-'?'-':<><span>{row.auditTime.slice(0,10)}</span><small className="cell-sub">{row.auditTime.slice(11)}</small></>}</div></td>
+          <td className="actions"><div className="cb"><button className="table-link" onClick={()=>openAudit(row)}>{row.status==='待审核'?'审核':'查看'}</button></div></td>
+        </tr>)}</tbody>
+      </table>
+      {!accountRows.length&&<div className="admin-empty"><AdminIcon name="filter" size={28}/><b>没有匹配的结算账户</b><span>调整店铺或审核状态后重试</span></div>}
+      <AdminPagination count={accountRows.length}/>
+    </div>
+  </>;
+
+  const renderChannels = ()=> <>
+    <div className="settlement-channel-actions">
+      <button className="business-primary" onClick={()=>openCreateChannel('direct-master')}>新增平台普通商户通道</button>
+      <button onClick={()=>openCreateChannel('partner-master')}>新增服务商主通道</button>
+      <button onClick={()=>openCreateChannel('direct-route')}>新增普通商户路由</button>
+      <button onClick={()=>openCreateChannel('partner-route')}>新增子商户路由</button>
+    </div>
+    <div className="settlement-batch-guide"><AdminIcon name="warning" size={14}/><span>同一店铺在同一 App 目标下仅可启用一个通道；停用平台主通道时，其下店铺路由会同步停用。</span></div>
+    <div className="admin-table-frame">
+      <table data-align-table="t27" className="admin-table">
+        <thead><tr><th>通道名称</th><th>适用范围</th><th>收款模式</th><th>App 目标</th><th>AppID</th><th>商户号</th><th>子商户号</th><th>状态</th><th className="actions">操作</th></tr></thead>
+        <tbody>{channelRows.map((row)=>{
+          const parent = channelRows.find((item)=>item.id===row.parentId);
+          return <tr key={row.id}>
+            <td><div className="cb"><CopyableText value={row.name} label="通道名称" notify={notify}/></div></td>
+            <td><div className="cb">{row.scope}</div></td>
+            <td><div className="cb"><span>{row.mode==='1'?'平台普通商户直收':row.mode==='2'?'服务商代子商户收款':'独立店铺普通商户直收'}</span>{parent&&<small className="cell-sub">继承：{parent.name}</small>}</div></td>
+            <td><div className="cb"><CopyableText value={row.appTarget} label="App目标" notify={notify}/></div></td>
+            <td className="mono"><div className="cb"><CopyableText value={row.appId||parent?.appId||'-'} label="AppID" notify={notify}/></div></td>
+            <td className="mono"><div className="cb">{row.mch||parent?.mch||'-'}</div></td>
+            <td className="mono"><div className="cb">{row.subMch||'-'}</div></td>
+            <td><div className="cb"><StatusTicket tone={row.enabled?'success':'neutral'}>{row.enabled?'启用':'停用'}</StatusTicket></div></td>
+            <td className="actions"><div className="cb settlement-row-actions"><button className="table-link" onClick={()=>openEditChannel(row)}>编辑</button><button className="table-link" onClick={()=>toggleChannel(row)}>{row.enabled?'停用':'启用'}</button></div></td>
+          </tr>;
+        })}</tbody>
+      </table>
+      {!channelRows.length&&<div className="admin-empty"><AdminIcon name="Money" size={28}/><b>还没有支付通道</b><span>先创建平台主通道，再为店铺配置路由</span></div>}
+      <AdminPagination count={channelRows.length}/>
+    </div>
+  </>;
+
+  const renderMerchantForm = (payment=false)=> {
+    if (payment) {
+      return <section className="settlement-editor">
+        <div className="settlement-editor-head"><div><b>独立 App 支付通道</b><span>配置当前店铺独立 App 的微信支付信息；平台多商户小程序不受影响</span></div><StatusTicket tone={merchantPayForm.enabled?'success':'neutral'}>{merchantPayForm.enabled?'已启用':'已停用'}</StatusTicket></div>
+        <div className="settlement-editor-body">
+          <div className="settlement-form-section-title">基础配置</div>
+          <div className="settlement-form-grid">
+            <label><span>通道名称 <em className="settlement-required">*</em></span><input value={merchantPayForm.channelName} onChange={(event)=>setMerchantPayForm((form)=>({...form,channelName:event.target.value}))}/></label>
+            <label><span>小程序 AppID <em className="settlement-required">*</em></span><input value={merchantPayForm.appId} onChange={(event)=>setMerchantPayForm((form)=>({...form,appId:event.target.value}))}/></label>
+            <label><span>小程序 AppSecret <em className="settlement-required">*</em></span><input type="password" value={merchantPayForm.appSecret} onChange={(event)=>setMerchantPayForm((form)=>({...form,appSecret:event.target.value}))} placeholder="已配置，留空表示保持不变"/></label>
+            <label><span>微信支付商户号 <em className="settlement-required">*</em></span><input value={merchantPayForm.mchId} onChange={(event)=>setMerchantPayForm((form)=>({...form,mchId:event.target.value}))}/></label>
+          </div>
+          <div className="settlement-form-section-title">微信支付凭据</div>
+          <div className="settlement-form-grid">
+            <label><span>商户 API 证书序列号 <em className="settlement-required">*</em></span><input value={merchantPayForm.certificateSerialNo} onChange={(event)=>setMerchantPayForm((form)=>({...form,certificateSerialNo:event.target.value}))}/></label>
+            <label><span>微信支付公钥 ID <em className="settlement-required">*</em></span><input value={merchantPayForm.wechatPayPublicKeyId} onChange={(event)=>setMerchantPayForm((form)=>({...form,wechatPayPublicKeyId:event.target.value}))}/></label>
+            <label><span>APIv3 密钥 <em className="settlement-required">*</em></span><input type="password" value={merchantPayForm.apiV3Key} onChange={(event)=>setMerchantPayForm((form)=>({...form,apiV3Key:event.target.value}))} placeholder="已配置，留空表示保持不变"/></label>
+            <label className="wide"><span>商户 API 私钥 <em className="settlement-required">*</em></span><textarea value={merchantPayForm.privateKeyRaw} onChange={(event)=>setMerchantPayForm((form)=>({...form,privateKeyRaw:event.target.value}))} placeholder="已配置，留空表示保持不变"/></label>
+            <label className="wide"><span>微信支付公钥 <em className="settlement-required">*</em></span><textarea value={merchantPayForm.wechatPayPublicKeyRaw} onChange={(event)=>setMerchantPayForm((form)=>({...form,wechatPayPublicKeyRaw:event.target.value}))} placeholder="已配置，留空表示保持不变"/></label>
+          </div>
+          <div className="settlement-form-section-title">回调地址</div>
+          <div className="settlement-form-grid">
+            <label><span>支付回调地址 <em className="settlement-required">*</em></span><input value={merchantPayForm.payNotifyUrl} onChange={(event)=>setMerchantPayForm((form)=>({...form,payNotifyUrl:event.target.value}))}/></label>
+            <label><span>退款回调地址 <em className="settlement-required">*</em></span><input value={merchantPayForm.refundNotifyUrl} onChange={(event)=>setMerchantPayForm((form)=>({...form,refundNotifyUrl:event.target.value}))}/></label>
+          </div>
+          <div className="settlement-switch-row"><span><b>启用通道</b><small>停用后独立 App 将无法发起微信支付</small></span><button type="button" aria-pressed={merchantPayForm.enabled} className={`settlement-switch ${merchantPayForm.enabled?'is-on':''}`} onClick={()=>setMerchantPayForm((form)=>({...form,enabled:!form.enabled}))}><i></i></button></div>
+        </div>
+        <div className="settlement-save-bar"><span>敏感凭据仅在保存时提交，页面不回显明文</span><button onClick={saveMerchantPayment}>保存支付配置</button></div>
+      </section>;
+    }
+    return <section className="settlement-editor">
+      <div className="settlement-editor-head"><div><b>收款账户</b><span>平台线下结算将打款到审核通过的账户</span></div><StatusTicket tone={merchantAccount.status==='已通过'?'success':merchantAccount.status==='已拒绝'?'danger':'warning'}>{merchantAccount.status}</StatusTicket></div>
+      <div className="settlement-editor-body">
+        <div className="settlement-account-state">
+          <div><span>当前账号</span><b>{merchantAccount.accountNo}</b></div>
+          <div><span>审核时间</span><b>{merchantAccount.auditTime}</b></div>
+          <div className="wide"><span>审核备注</span><b>{merchantAccount.remark||'-'}</b></div>
+        </div>
+        <div className="settlement-form-grid">
+          <label><span>账户类型 <em className="settlement-required">*</em></span><select value={merchantAccountForm.type} onChange={(event)=>{const type=event.target.value;setMerchantAccountForm((form)=>({...form,type,bank:type==='银行卡'?form.bank:''}));}}><option>银行卡</option><option>支付宝</option></select></label>
+          <label><span>收款人 / 账户名称 <em className="settlement-required">*</em></span><input value={merchantAccountForm.name} onChange={(event)=>setMerchantAccountForm((form)=>({...form,name:event.target.value}))}/></label>
+          <label><span>收款账号 <em className="settlement-required">*</em></span><input value={merchantAccountForm.accountNo} onChange={(event)=>setMerchantAccountForm((form)=>({...form,accountNo:event.target.value}))} placeholder={`当前账号 ${merchantAccount.accountNo}，修改时请重新完整输入`}/></label>
+          {merchantAccountForm.type==='银行卡'&&<label><span>开户银行 <em className="settlement-required">*</em></span><input value={merchantAccountForm.bank} onChange={(event)=>setMerchantAccountForm((form)=>({...form,bank:event.target.value}))} placeholder="请输入开户银行及支行"/></label>}
+        </div>
+      </div>
+      <div className="settlement-save-bar"><span>修改账户资料并提交后，将重新进入平台审核</span><button onClick={saveMerchantAccount}>提交审核</button></div>
+    </section>;
+  };
+
+  return <section className="admin-page settlement-admin-page" data-screen-label={`${platform?'平台':'商家'}结算管理-${active}`}>
+    <div className="module-tabs">{tabs.map((tab)=><button className={active===tab?'active':''} key={tab} onClick={()=>changeTab(tab)}>{tab}</button>)}</div>
+    {platform?(active==='结算台账'?renderLedger():active==='账户审核'?renderAccounts():renderChannels()):(active==='结算记录'?renderLedger():renderMerchantForm(active==='独立App支付'))}
+    {dialog?.type==='settle'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">OFFLINE SETTLEMENT</span><h2>确认线下打款</h2></div><button onClick={()=>setDialog(null)}>×</button></div>
+      <div className="settlement-summary"><span>本次结算 {selectedRows.length} 条记录{autoNegativeRows.length?` · 自动纳入 ${autoNegativeRows.length} 条负记录`:''}</span><b>净额 {gbSettlementMoney(settleNet)}</b></div>
+      {autoNegativeRows.length>0&&<div className="settlement-auto-include"><AdminIcon name="warning" size={14}/><span>已自动纳入 {autoNegativeRows.length} 条到期退款 / 冲减记录，最终净额以系统预览为准。</span></div>}
+      {!settleAccount&&<div className="settlement-auto-include is-danger"><AdminIcon name="warning" size={14}/><span>店铺尚未配置已审核通过的结算账户，暂不可打款。</span></div>}
+      {settleAccount&&<div className="description-grid">
+        <div><span>店铺</span><b>{shopName(selectedShopId)}</b></div>
+        <div><span>收款方式</span><b>{settleAccount.type}</b></div>
+        <div><span>收款名称</span><b>{settleAccount.name}</b></div>
+        <div><span>收款账号</span><b>{settleAccount.no}</b></div>
+        <div className="wide"><span>开户银行</span><b>{settleAccount.bank||'-'}</b></div>
+        <div className="wide"><span>纳入记录</span><b>{settleRecordCount} 笔，合计 {gbSettlementMoney(settleNet)}</b></div>
+      </div>}
+      <label className="dialog-field"><span>转账流水号 <em className="settlement-required">*</em></span><input value={settleForm.transactionNo} onChange={(event)=>setSettleForm((form)=>({...form,transactionNo:event.target.value}))} placeholder="请输入银行或第三方转账流水号"/></label>
+      <label className="dialog-field"><span>打款凭证</span><button className="upload-placeholder" onClick={()=>setSettleForm((form)=>({...form,proof:true}))}><AdminIcon name="image" size={18}/>{settleForm.proof?'重新上传凭证':'上传图片'}</button></label>
+      <label className="dialog-field"><span>备注 <small>选填</small></span><textarea value={settleForm.remark} onChange={(event)=>setSettleForm((form)=>({...form,remark:event.target.value}))} placeholder="补充本次结算说明"></textarea></label>
+      <div className="dialog-actions"><button onClick={()=>setDialog(null)}>取消</button><button className="primary" disabled={!selectedRows.length||!settleAccount||settleNet<=0} onClick={confirmSettle}>确认已打款</button></div>
+    </section></div>}
+    {dialog?.type==='audit'&&<div className="dialog-mask" onClick={()=>setDialog(null)}><section className="admin-dialog settlement-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">ACCOUNT AUDIT</span><h2>结算账户审核</h2></div><button onClick={()=>setDialog(null)}>×</button></div>
+      <div className="description-grid">
+        <div><span>店铺</span><b>{dialog.row.shop} · ID {dialog.row.shopId}</b></div>
+        <div><span>审核状态</span><b><StatusTicket tone={dialog.row.status==='已通过'?'success':dialog.row.status==='已拒绝'?'danger':'warning'}>{dialog.row.status}</StatusTicket></b></div>
+        <div><span>账户类型</span><b>{dialog.row.type}</b></div>
+        <div><span>收款名称</span><b>{dialog.row.name}</b></div>
+        <div><span>收款账号</span><b>{dialog.row.noFull||dialog.row.no}</b></div>
+        <div><span>开户银行</span><b>{dialog.row.bank||'-'}</b></div>
+        <div><span>提交时间</span><b>{dialog.row.createTime}</b></div>
+        <div><span>审核时间</span><b>{dialog.row.auditTime}</b></div>
+      </div>
+      {dialog.row.status==='待审核'?<label className="dialog-field"><span>审核备注 <small>拒绝时必填</small></span><textarea value={dialog.remark} onChange={(event)=>updateAuditRemark(event.target.value)} placeholder="填写审核说明或拒绝原因"/></label>:<div className="settlement-audit-readonly"><span>审核备注</span><b>{dialog.row.remark||'-'}</b></div>}
+      <div className="dialog-actions"><button onClick={()=>setDialog(null)}>关闭</button>{dialog.row.status==='待审核'&&<><button className="danger" onClick={()=>submitAudit(false)}>拒绝</button><button className="primary" onClick={()=>submitAudit(true)}>通过</button></>}</div>
+    </section></div>}
+    {channelForm&&<div className="dialog-mask" onClick={()=>setChannelForm(null)}><section className="admin-dialog channel-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">PAYMENT CHANNEL</span><h2>{channelForm.id?'编辑支付通道':'新增支付通道'}</h2></div><button onClick={()=>setChannelForm(null)}>×</button></div>
+      <div className="settlement-form-grid">
+        <label><span>通道名称 <em className="settlement-required">*</em></span><input value={channelForm.name} onChange={(event)=>updateChannelField('name',event.target.value)} placeholder="请输入通道名称"/></label>
+        <label><span>收款模式 <em className="settlement-required">*</em></span><select value={channelForm.mode} disabled={Boolean(channelForm.id)} onChange={(event)=>updateChannelField('mode',event.target.value)}><option value="1">平台普通商户直收</option><option value="2">服务商代子商户收款</option><option value="3">独立店铺普通商户直收</option></select></label>
+        <label><span>适用店铺 <em className="settlement-required">*</em></span><select value={channelForm.shopId} disabled={Boolean(channelForm.id)} onChange={(event)=>changeChannelShop(event.target.value)}><option value="0">平台主通道</option>{GB_SETTLEMENT_SHOPS.map((shop)=><option key={shop.id} value={shop.id}>{shop.name}</option>)}</select></label>
+        <label><span>App 目标 <em className="settlement-required">*</em></span><input value={channelForm.appTarget} disabled={channelForm.shopId==='0'||channelForm.mode==='3'} onChange={(event)=>updateChannelField('appTarget',event.target.value)} placeholder={channelForm.shopId!=='0'&&channelForm.mode!=='3'?'platform 或当前店铺编号':'platform'}/></label>
+        {channelForm.shopId!=='0'&&channelForm.mode!=='3'&&<label><span>{channelForm.mode==='2'?'服务商主通道':'普通商户主通道'} <em className="settlement-required">*</em></span><select value={channelForm.parentId} onChange={(event)=>updateChannelField('parentId',event.target.value)}>{(channelForm.mode==='2'?channelRows.filter((row)=>row.shopId==='0'&&row.mode==='2'):channelRows.filter((row)=>row.shopId==='0'&&row.mode==='1')).map((item)=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}
+        <div className="settlement-form-switch"><span>启用通道</span><button type="button" aria-pressed={channelForm.enabled} className={`settlement-switch ${channelForm.enabled?'is-on':''}`} onClick={()=>updateChannelField('enabled',!channelForm.enabled)}><i></i></button></div>
+      </div>
+      {channelForm.shopId!=='0'&&channelForm.mode!=='3'&&<><div className="settlement-form-section-title">路由说明</div><div className="settlement-route-note"><AdminIcon name="Connection" size={16}/><span>{channelForm.mode==='2'?'服务商路由只保存子商户信息，签名与回调凭据继承服务商主通道。':'普通商户路由仅绑定适用店铺，支付凭据继承平台普通商户主通道。'}</span></div></>}
+      {channelForm.mode==='2'&&channelForm.shopId!=='0'&&<><div className="settlement-form-section-title">子商户配置</div><div className="settlement-form-grid">
+        <label><span>子商户号 <em className="settlement-required">*</em></span><input value={channelForm.subMchId} onChange={(event)=>updateChannelField('subMchId',event.target.value)} placeholder="请输入子商户号"/></label>
+        {channelForm.appTarget!=='platform'&&<label><span>子商户应用 AppID <em className="settlement-required">*</em></span><input value={channelForm.subAppId} onChange={(event)=>updateChannelField('subAppId',event.target.value)} placeholder="请输入子商户应用 AppID"/></label>}
+        {channelForm.appTarget!=='platform'&&<label><span>子商户应用 AppSecret <em className="settlement-required">*</em></span><input type="password" value={channelForm.subAppSecret} onChange={(event)=>updateChannelField('subAppSecret',event.target.value)} placeholder={channelForm.hasSubAppSecret?'已配置，留空表示保持不变':'请输入子商户应用 AppSecret'}/></label>}
+      </div></>}
+      {(channelForm.shopId==='0'||channelForm.mode==='3')&&<>
+        <div className="settlement-form-section-title">微信支付凭据</div>
+        <div className="settlement-form-grid">
+          <label><span>应用 AppID <em className="settlement-required">*</em></span><input value={channelForm.appId} onChange={(event)=>updateChannelField('appId',event.target.value)} placeholder="请输入应用 AppID"/></label>
+          <label><span>应用 AppSecret <em className="settlement-required">*</em></span><input type="password" value={channelForm.appSecret} onChange={(event)=>updateChannelField('appSecret',event.target.value)} placeholder={channelForm.hasAppSecret?'已配置，留空表示保持不变':'请输入应用 AppSecret'}/></label>
+          <label><span>商户号 <em className="settlement-required">*</em></span><input value={channelForm.mchId} onChange={(event)=>updateChannelField('mchId',event.target.value)} placeholder="请输入商户号"/></label>
+          <label><span>商户 API 证书序列号 <em className="settlement-required">*</em></span><input value={channelForm.certificateSerialNo} onChange={(event)=>updateChannelField('certificateSerialNo',event.target.value)} placeholder="请输入证书序列号"/></label>
+          <label><span>微信支付公钥 ID <em className="settlement-required">*</em></span><input value={channelForm.wechatPayPublicKeyId} onChange={(event)=>updateChannelField('wechatPayPublicKeyId',event.target.value)} placeholder="请输入公钥 ID"/></label>
+          <label><span>APIv3 密钥 <em className="settlement-required">*</em></span><input type="password" value={channelForm.apiV3Key} onChange={(event)=>updateChannelField('apiV3Key',event.target.value)} placeholder={channelForm.hasApiV3Key?'已配置，留空表示保持不变':'请输入 APIv3 密钥'}/></label>
+          <label className="wide"><span>商户 API 私钥 <em className="settlement-required">*</em></span><textarea value={channelForm.privateKeyRaw} onChange={(event)=>updateChannelField('privateKeyRaw',event.target.value)} placeholder={channelForm.hasPrivateKey?'已配置，留空表示保持不变':'请输入商户 API 私钥'}/></label>
+          <label className="wide"><span>微信支付公钥 <em className="settlement-required">*</em></span><textarea value={channelForm.wechatPayPublicKeyRaw} onChange={(event)=>updateChannelField('wechatPayPublicKeyRaw',event.target.value)} placeholder={channelForm.hasWechatPayPublicKey?'已配置，留空表示保持不变':'请输入微信支付公钥'}/></label>
+          <label><span>支付回调地址 <em className="settlement-required">*</em></span><input value={channelForm.payNotifyUrl} onChange={(event)=>updateChannelField('payNotifyUrl',event.target.value)} placeholder="https://"/></label>
+          <label><span>退款回调地址 <em className="settlement-required">*</em></span><input value={channelForm.refundNotifyUrl} onChange={(event)=>updateChannelField('refundNotifyUrl',event.target.value)} placeholder="https://"/></label>
+        </div>
+      </>}
+      <div className="dialog-actions"><button onClick={()=>setChannelForm(null)}>取消</button><button className="primary" onClick={saveChannel}>保存</button></div>
+    </section></div>}
+  </section>;
+}
 const SERVICE_SHOP_NAME = '演示生活店A';
 const SERVICE_PAGE_SIZE = 10;
 const SERVICE_ATTACHMENTS = [
@@ -9825,7 +10227,7 @@ function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   else if (surface === 'merchant' && page === 'banner') content = <MerchantBannerPage notify={notify}/>;
   else if (surface === 'merchant' && page === 'shipping') content = <MerchantShippingPage notify={notify} route={route}/>;
   else if (surface === 'merchant' && page === 'settings') content = <MerchantSettingsPage notify={notify}/>;
-  else if (page === 'settlement') content = <AdminSettlementPage surface={surface} route={route} navigate={navigate} notify={notify}/>;
+  else if (page === 'settlement') content = <AdminSettlementPage surface={surface} route={route} navigate={navigate} notify={notify} currentShopName={currentShopName}/>;
   else if (surface === 'platform' && page === 'categories') content = <AdminPlatformCategories notify={notify}/>;
   else if (surface === 'platform' && page === 'system') content = <FrameworkReferencePage route={route} notify={notify}/>;
   else content = <AdminModulePage surface={surface} page={page} route={route} navigate={navigate} notify={notify}/>;

@@ -32,6 +32,16 @@ public class SettlementAccountVo extends BaseDomain {
     private Long shopId;
 
     /**
+     * 店铺名称
+     */
+    private String shopName;
+
+    /**
+     * 店铺编号
+     */
+    private String shopNo;
+
+    /**
      * 账户类型：1银行卡，2支付宝
      */
     private String accountType;
@@ -67,4 +77,9 @@ public class SettlementAccountVo extends BaseDomain {
      * 审核备注
      */
     private String auditRemark;
+
+    /**
+     * 提交时间
+     */
+    private LocalDateTime createTime;
 }

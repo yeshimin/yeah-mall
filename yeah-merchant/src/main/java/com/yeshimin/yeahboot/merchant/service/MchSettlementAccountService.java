@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import com.yeshimin.yeahboot.data.common.enums.SettlementAccountTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.SettlementAccountStatusEnum;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.domain.entity.ShopEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ShopSettlementAccountEntity;
 import com.yeshimin.yeahboot.data.domain.vo.SettlementAccountVo;
 import com.yeshimin.yeahboot.data.repository.ShopSettlementAccountRepo;
@@ -27,9 +28,9 @@ public class MchSettlementAccountService {
      * 查询当前店铺结算账户
      */
     public SettlementAccountVo detail(Long mchId, Long shopId) {
-        permissionService.checkShop(mchId, shopId);
+        ShopEntity shop = permissionService.getShop(mchId, shopId);
         ShopSettlementAccountEntity entity = accountRepo.findOneByShopId(shopId);
-        return entity == null ? null : this.toVo(entity, true);
+        return entity == null ? null : this.toVo(entity, true, shop);
     }
 
     /**
@@ -38,6 +39,7 @@ public class MchSettlementAccountService {
     @Transactional(rollbackFor = Exception.class)
     public SettlementAccountVo save(Long mchId, SettlementAccountSaveDto dto) {
         permissionService.checkMchAndShop(mchId, dto);
+        ShopEntity shop = permissionService.getShop(mchId, dto.getShopId());
         if (SettlementAccountTypeEnum.BANK_CARD.equalsValue(dto.getAccountType())
                 && StrUtil.isBlank(dto.getBankName())) {
             throw new BaseException("银行卡结算必须填写开户银行");
@@ -59,15 +61,19 @@ public class MchSettlementAccountService {
         entity.setStatus(SettlementAccountStatusEnum.PENDING.getValue());
         entity.setAuditRemark("");
         entity.insert();
-        return this.toVo(entity, true);
+        return this.toVo(entity, true, shop);
     }
 
     /**
      * 转换结算账户视图并按场景决定是否脱敏账号
      */
-    private SettlementAccountVo toVo(ShopSettlementAccountEntity entity, boolean masked) {
+    private SettlementAccountVo toVo(ShopSettlementAccountEntity entity, boolean masked, ShopEntity shop) {
         SettlementAccountVo vo = BeanUtil.copyProperties(entity, SettlementAccountVo.class);
         vo.setAccountNo(masked ? this.maskAccountNo(entity.getAccountNo()) : entity.getAccountNo());
+        if (shop != null) {
+            vo.setShopName(shop.getShopName());
+            vo.setShopNo(shop.getShopNo());
+        }
         return vo;
     }
 

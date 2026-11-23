@@ -1,5 +1,6 @@
 package com.yeshimin.yeahboot.data.domain.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.yeshimin.yeahboot.common.common.sensitive.SensitiveData;
@@ -127,4 +128,16 @@ public class ShopSettlementLedgerEntity extends ShopConditionBaseEntity<ShopSett
      * 结算备注
      */
     private String settlementRemark;
+
+    /**
+     * 店铺名称（查询展示用）
+     */
+    @TableField(exist = false)
+    private String shopName;
+
+    /**
+     * 店铺编号（查询展示用）
+     */
+    @TableField(exist = false)
+    private String shopNo;
 }

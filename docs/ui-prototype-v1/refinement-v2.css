@@ -463,6 +463,7 @@
 .filter-business-actions button { display: flex; height: 38px; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: white; white-space: nowrap; font-size: 13px !important; }
 .filter-action-divider { width: 1px; height: 26px; margin: 0 2px; background: var(--line-strong); }
 .filter-business-actions .business-primary { color: white; border-color: var(--brand); background: var(--brand); font-weight: 700; }
+.filter-business-actions .business-primary:disabled { color: #fff; border-color: #a7c1b9; background: #a7c1b9; cursor: not-allowed; }
 .table-toolbar { height: 50px; }
 .table-toolbar b { font-size: 14px !important; }
 .table-toolbar button { height: 32px; font-size: 12px !important; }

@@ -12,6 +12,7 @@ import com.yeshimin.yeahboot.merchant.service.MchSettlementService;
 import com.yeshimin.yeahboot.merchant.domain.dto.SettlementAccountSaveDto;
 import com.yeshimin.yeahboot.merchant.service.MchSettlementAccountService;
 import com.yeshimin.yeahboot.data.domain.vo.SettlementAccountVo;
+import com.yeshimin.yeahboot.data.domain.vo.SettlementStatsVo;
 import com.yeshimin.yeahboot.data.domain.dto.PaymentChannelSaveDto;
 import com.yeshimin.yeahboot.data.domain.vo.PaymentChannelVo;
 import com.yeshimin.yeahboot.merchant.service.MchPaymentChannelService;
@@ -45,6 +46,15 @@ public class MchSettlementController extends BaseController {
     public R<IPage<ShopSettlementLedgerEntity>> query(
             Page<ShopSettlementLedgerEntity> page, @Validated SettlementLedgerQueryDto query) {
         return R.ok(service.query(super.getUserId(), page, query));
+    }
+
+    /**
+     * 统计当前店铺结算台账
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/stats")
+    public R<SettlementStatsVo> stats(@Validated SettlementLedgerQueryDto query) {
+        return R.ok(service.stats(super.getUserId(), query));
     }
 
     /**

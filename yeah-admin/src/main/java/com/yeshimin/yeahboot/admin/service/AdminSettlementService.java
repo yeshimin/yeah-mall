@@ -6,13 +6,26 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yeshimin.yeahboot.admin.domain.dto.SettlementConfirmDto;
 import com.yeshimin.yeahboot.admin.domain.dto.SettlementPreviewDto;
+import com.yeshimin.yeahboot.data.common.enums.SettlementLedgerStatusEnum;
 import com.yeshimin.yeahboot.data.domain.dto.SettlementLedgerQueryDto;
+import com.yeshimin.yeahboot.data.domain.entity.ShopEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ShopSettlementLedgerEntity;
-import com.yeshimin.yeahboot.data.repository.ShopSettlementLedgerRepo;
 import com.yeshimin.yeahboot.data.domain.vo.SettlementPreviewVo;
+import com.yeshimin.yeahboot.data.domain.vo.SettlementStatsVo;
+import com.yeshimin.yeahboot.data.repository.ShopRepo;
+import com.yeshimin.yeahboot.data.repository.ShopSettlementLedgerRepo;
 import com.yeshimin.yeahboot.service.ShopSettlementService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 平台商家结算服务
@@ -22,6 +35,7 @@ import org.springframework.stereotype.Service;
 public class AdminSettlementService {
 
     private final ShopSettlementLedgerRepo ledgerRepo;
+    private final ShopRepo shopRepo;
     private final ShopSettlementService settlementService;
 
     /**
@@ -29,16 +43,40 @@ public class AdminSettlementService {
      */
     public IPage<ShopSettlementLedgerEntity> query(
             Page<ShopSettlementLedgerEntity> page, SettlementLedgerQueryDto query) {
-        LambdaQueryWrapper<ShopSettlementLedgerEntity> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(query.getShopId() != null, ShopSettlementLedgerEntity::getShopId, query.getShopId());
-        wrapper.eq(StrUtil.isNotBlank(query.getStatus()),
-                ShopSettlementLedgerEntity::getStatus, query.getStatus());
-        wrapper.like(StrUtil.isNotBlank(query.getOrderNo()),
-                ShopSettlementLedgerEntity::getOrderNo, query.getOrderNo());
-        wrapper.eq(StrUtil.isNotBlank(query.getSettlementNo()),
-                ShopSettlementLedgerEntity::getSettlementNo, query.getSettlementNo());
-        wrapper.orderByDesc(ShopSettlementLedgerEntity::getCreateTime);
-        return ledgerRepo.page(page, wrapper);
+        IPage<ShopSettlementLedgerEntity> result = ledgerRepo.page(page, this.buildQueryWrapper(query, true));
+        this.enrichShops(result.getRecords());
+        return result;
+    }
+
+    /**
+     * 统计商家结算台账
+     */
+    public SettlementStatsVo stats(SettlementLedgerQueryDto query) {
+        LambdaQueryWrapper<ShopSettlementLedgerEntity> wrapper = this.buildQueryWrapper(query, false);
+        wrapper.select(ShopSettlementLedgerEntity::getAmount,
+                ShopSettlementLedgerEntity::getStatus,
+                ShopSettlementLedgerEntity::getAvailableTime);
+        List<ShopSettlementLedgerEntity> records = ledgerRepo.list(wrapper);
+
+        SettlementStatsVo stats = new SettlementStatsVo();
+        LocalDateTime now = LocalDateTime.now();
+        for (ShopSettlementLedgerEntity record : records) {
+            BigDecimal amount = record.getAmount() == null ? BigDecimal.ZERO : record.getAmount();
+            if (SettlementLedgerStatusEnum.PENDING.getValue().equals(record.getStatus())) {
+                stats.setPendingAmount(stats.getPendingAmount().add(amount));
+                stats.setPendingCount(stats.getPendingCount() + 1);
+                if (record.getAvailableTime() == null || !record.getAvailableTime().isAfter(now)) {
+                    stats.setAvailableAmount(stats.getAvailableAmount().add(amount));
+                    stats.setAvailableCount(stats.getAvailableCount() + 1);
+                }
+            } else if (SettlementLedgerStatusEnum.SETTLED.getValue().equals(record.getStatus())) {
+                stats.setSettledAmount(stats.getSettledAmount().add(amount));
+                stats.setSettledCount(stats.getSettledCount() + 1);
+            } else if (SettlementLedgerStatusEnum.CANCELED.getValue().equals(record.getStatus())) {
+                stats.setCanceledCount(stats.getCanceledCount() + 1);
+            }
+        }
+        return stats;
     }
 
     /**
@@ -55,5 +93,43 @@ public class AdminSettlementService {
      */
     public SettlementPreviewVo preview(SettlementPreviewDto dto) {
         return settlementService.preview(dto.getIds());
+    }
+
+    private LambdaQueryWrapper<ShopSettlementLedgerEntity> buildQueryWrapper(
+            SettlementLedgerQueryDto query, boolean includeStatus) {
+        LambdaQueryWrapper<ShopSettlementLedgerEntity> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(query.getShopId() != null, ShopSettlementLedgerEntity::getShopId, query.getShopId());
+        wrapper.eq(StrUtil.isNotBlank(query.getBizType()),
+                ShopSettlementLedgerEntity::getBizType, query.getBizType());
+        wrapper.eq(includeStatus && StrUtil.isNotBlank(query.getStatus()),
+                ShopSettlementLedgerEntity::getStatus, query.getStatus());
+        wrapper.like(StrUtil.isNotBlank(query.getOrderNo()),
+                ShopSettlementLedgerEntity::getOrderNo, query.getOrderNo());
+        wrapper.eq(StrUtil.isNotBlank(query.getSettlementNo()),
+                ShopSettlementLedgerEntity::getSettlementNo, query.getSettlementNo());
+        wrapper.orderByDesc(ShopSettlementLedgerEntity::getCreateTime);
+        return wrapper;
+    }
+
+    private void enrichShops(List<ShopSettlementLedgerEntity> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        Set<Long> shopIds = records.stream()
+                .map(ShopSettlementLedgerEntity::getShopId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (shopIds.isEmpty()) {
+            return;
+        }
+        Map<Long, ShopEntity> shopMap = shopRepo.findListByIds(shopIds).stream()
+                .collect(Collectors.toMap(ShopEntity::getId, Function.identity(), (left, right) -> left));
+        for (ShopSettlementLedgerEntity record : records) {
+            ShopEntity shop = shopMap.get(record.getShopId());
+            if (shop != null) {
+                record.setShopName(shop.getShopName());
+                record.setShopNo(shop.getShopNo());
+            }
+        }
     }
 }
