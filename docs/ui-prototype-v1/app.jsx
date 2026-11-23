@@ -9047,11 +9047,399 @@ function MerchantGroupBuyOrders({ activities, applies, groups, orders, route, na
   </>;
 }
 
+const mchNowText = () => {
+  const date = new Date();
+  const pad = (value) => String(value).padStart(2,'0');
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+const MCH_BANNERS_INITIAL = [
+  { id:'mb-1', art:'headphone', title:'耳机新品上市', target:'/pages/product/detail?id=1001', sort:1, isEnabled:true, updatedAt:'2026-11-21 10:24' },
+  { id:'mb-2', art:'chair', title:'秋日居家节', target:'/pages/product/list?category=home', sort:2, isEnabled:true, updatedAt:'2026-11-20 16:10' },
+  { id:'mb-3', art:'serum', title:'积分好礼上新', target:'/pages/points-mall/list', sort:3, isEnabled:true, updatedAt:'2026-11-18 09:36' },
+  { id:'mb-4', art:'coffee', title:'周末咖啡折扣', target:'/pages/product/detail?id=1004', sort:4, isEnabled:false, updatedAt:'2026-11-15 14:08' }
+];
+
+const mchBannerJumpType = (target) => {
+  const path = String(target||'');
+  if (!path) return '不跳转';
+  if (path.startsWith('/pages/product/detail')) return '商品详情';
+  if (path.startsWith('/pages/product/list')) return '商品列表';
+  if (path.startsWith('/pages/points-mall')) return '积分商城';
+  if (path.startsWith('/pages/coupons')) return '领券中心';
+  if (path.startsWith('/pages/group-buy')) return '拼团活动';
+  if (path.startsWith('/pages/seckill')) return '秒杀活动';
+  return '自定义路径';
+};
+
+const MCH_BANNER_JUMP_TYPES = ['不跳转','商品列表','商品详情','积分商城','领券中心','拼团活动','秒杀活动','自定义路径'];
+
+const mchBannerTargetPreset = (type,current) => {
+  const presets = {
+    商品列表:'/pages/product/list',
+    商品详情:'/pages/product/detail?id=',
+    积分商城:'/pages/points-mall/list',
+    领券中心:'/pages/coupons/list',
+    拼团活动:'/pages/group-buy/list',
+    秒杀活动:'/pages/seckill/list'
+  };
+  if (type==='不跳转') return '';
+  if (type==='自定义路径') return current || '';
+  return presets[type] || '';
+};
+
+function MerchantBannerPage({ notify }) {
+  const [banners,setBanners] = useState(MCH_BANNERS_INITIAL);
+  const [draft,setDraft] = useState({ keyword:'', status:'全部状态' });
+  const [query,setQuery] = useState({ keyword:'', status:'全部状态' });
+  const [selected,setSelected] = useState([]);
+  const [editor,setEditor] = useState(null);
+  const [deleting,setDeleting] = useState(null);
+  const uploadRef = useRef(null);
+  const keyword = query.keyword.trim();
+  const filtered = banners.filter((banner)=>{
+    const keywordMatch = !keyword || `${banner.title}${banner.target}${mchBannerJumpType(banner.target)}`.includes(keyword);
+    const statusMatch = query.status==='全部状态' || (query.status==='启用' ? banner.isEnabled : !banner.isEnabled);
+    return keywordMatch && statusMatch;
+  }).sort((a,b)=>a.sort-b.sort);
+  const enabledCount = banners.filter((banner)=>banner.isEnabled).length;
+  const allSelected = filtered.length>0 && filtered.every((banner)=>selected.includes(banner.id));
+  const toggleRow = (id)=>setSelected((current)=>current.includes(id)?current.filter((item)=>item!==id):[...current,id]);
+  const toggleAll = ()=>setSelected(allSelected?[]:filtered.map((banner)=>banner.id));
+  const openCreate = ()=>setEditor({ id:'', title:'', art:'', imageUrl:'', target:'', jumpType:'不跳转', sort:banners.length+1, isEnabled:true });
+  const openEdit = (banner)=>setEditor({ id:banner.id, title:banner.title, art:banner.art, imageUrl:banner.imageUrl||'', target:banner.target, jumpType:mchBannerJumpType(banner.target), sort:banner.sort, isEnabled:banner.isEnabled });
+  const chooseImage = ()=>{
+    if (!uploadRef.current) return;
+    uploadRef.current.value = '';
+    uploadRef.current.click();
+  };
+  const readImage = (event)=>{
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return notify('请选择 JPG、PNG 等图片文件');
+    if (file.size > 5*1024*1024) return notify('图片不能超过 5MB');
+    const reader = new FileReader();
+    reader.onload = ()=>setEditor((current)=>current?{ ...current, imageUrl:String(reader.result||''), art:'' }:current);
+    reader.readAsDataURL(file);
+  };
+  const changeJumpType = (type)=>setEditor({ ...editor, jumpType:type, target:mchBannerTargetPreset(type,editor.target) });
+  const saveEditor = ()=>{
+    const title = editor.title.trim();
+    if (!title) return notify('请输入轮播标题');
+    if (!editor.imageUrl && !editor.art) return notify('请上传轮播图片');
+    if (editor.target && !editor.target.startsWith('/pages/')) return notify('跳转目标必须以 /pages/ 开头的站内路径');
+    if (!editor.sort || Number(editor.sort)<1) return notify('排序值必须大于等于 1');
+    const payload = {
+      ...editor,
+      title,
+      target:editor.target.trim(),
+      sort:Number(editor.sort),
+      updatedAt:mchNowText()
+    };
+    if (editor.id) {
+      setBanners((current)=>current.map((banner)=>banner.id===editor.id?{...banner,...payload}:banner));
+      notify('轮播图已更新');
+    } else {
+      setBanners((current)=>[...current,{...payload,id:`mb-${Date.now()}`}]);
+      notify('轮播图已新增');
+    }
+    setEditor(null);
+  };
+  const toggleStatus = (id)=>{
+    let next = false;
+    setBanners((current)=>current.map((banner)=>{
+      if (banner.id!==id) return banner;
+      next = !banner.isEnabled;
+      return { ...banner, isEnabled:next, updatedAt:mchNowText() };
+    }));
+    notify(next?'轮播图已启用':'轮播图已停用');
+  };
+  const confirmDelete = ()=>{
+    const ids = deleting.map((banner)=>banner.id);
+    setBanners((current)=>current.filter((banner)=>!ids.includes(banner.id)));
+    setSelected((current)=>current.filter((id)=>!ids.includes(id)));
+    setDeleting(null);
+    notify(`已删除 ${ids.length} 张轮播图`);
+  };
+  return <section className="admin-page merchant-shop-page merchant-banner-page" data-screen-label="商家后台-店铺管理-轮播图">
+    <FilterBar onReset={()=>{const empty={keyword:'',status:'全部状态'};setDraft(empty);setQuery(empty);setSelected([]);}} onSearch={()=>{setQuery({...draft});setSelected([]);}} actions={<>
+      <button className="business-danger" disabled={!selected.length} onClick={()=>setDeleting(banners.filter((banner)=>selected.includes(banner.id)))}>{selected.length?`批量删除 (${selected.length})`:'批量删除'}</button>
+      <button className="business-primary" onClick={openCreate}><AdminIcon name="plus" size={17}/>新增轮播图</button>
+    </>}>
+      <label><span>标题或目标</span><input value={draft.keyword} onChange={(event)=>setDraft({...draft,keyword:event.target.value})} onKeyDown={(event)=>event.key==='Enter'&&setQuery({...draft})} placeholder="搜索轮播标题或跳转目标"/></label>
+      <label><span>状态</span><select value={draft.status} onChange={(event)=>setDraft({...draft,status:event.target.value})}><option>全部状态</option><option>启用</option><option>停用</option></select></label>
+    </FilterBar>
+    <div className="admin-table-frame">
+      <div className="mchs-intro">
+        <span><AdminIcon name="Picture" size={15}/>店铺轮播图展示在 App 店铺首页，按排序升序轮播；建议维护 3–5 张，图片比例 15:8。</span>
+        <div className="mchs-intro-right"><span className="mchs-intro-chip"><i></i>{enabledCount} 张启用中</span><b>共 {banners.length} 张</b></div>
+      </div>
+      <table data-align-table="t70" className="admin-table mchs-banner-table">
+        <thead><tr>
+          <th className="mchs-check"><input type="checkbox" checked={allSelected} onChange={toggleAll}/></th>
+          <th>轮播图</th>
+          <th>轮播标题</th>
+          <th>跳转类型</th>
+          <th>跳转目标</th>
+          <th>排序</th>
+          <th>状态</th>
+          <th>更新时间</th>
+          <th className="actions">操作</th>
+        </tr></thead>
+        <tbody>{filtered.map((banner)=><tr key={banner.id}>
+          <td className="mchs-check"><div className="cb"><input type="checkbox" checked={selected.includes(banner.id)} onChange={()=>toggleRow(banner.id)}/></div></td>
+          <td><div className="cb"><span className="mchs-banner-thumb">{banner.imageUrl?<img src={banner.imageUrl} alt={banner.title}/>:<ProductArt type={banner.art}/>}</span></div></td>
+          <td><div className="cb"><div className="mchs-title-cell"><b>{banner.title}</b><small>{banner.isEnabled?'展示中':'已停用'}</small></div></div></td>
+          <td><div className="cb"><StatusTicket tone="info" small>{mchBannerJumpType(banner.target)}</StatusTicket></div></td>
+          <td><div className="cb">{banner.target?<span className="mchs-target" title={banner.target}><Icon name="share" size={11}/><span>{banner.target}</span></span>:<span className="mchs-target is-empty">不跳转</span>}</div></td>
+          <td><div className="cb"><span className="mchs-sort">{banner.sort}</span></div></td>
+          <td><div className="cb"><button className={`mchs-state-toggle${banner.isEnabled?' is-on':''}`} aria-pressed={banner.isEnabled} onClick={()=>toggleStatus(banner.id)}><i/><span>{banner.isEnabled?'启用':'停用'}</span></button></div></td>
+          <td><div className="cb"><span className="mchs-time">{banner.updatedAt}</span></div></td>
+          <td className="actions"><div className="cb mchs-actions"><button className="table-link" onClick={()=>openEdit(banner)}>编辑</button><button className="table-link danger" onClick={()=>setDeleting([banner])}>删除</button></div></td>
+        </tr>)}</tbody>
+      </table>
+      {!filtered.length&&<div className="admin-empty"><AdminIcon name="Picture" size={28}/><b>没有匹配的轮播图</b><span>调整标题、目标或状态后重新查询</span></div>}
+      <AdminPagination count={filtered.length}/>
+    </div>
+
+    {editor&&<div className="dialog-mask" onClick={()=>setEditor(null)}><section className="admin-dialog mchs-banner-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">{editor.id?'EDIT':'CREATE'}</span><h2>{editor.id?'编辑轮播图':'新增轮播图'}</h2></div><button onClick={()=>setEditor(null)}>×</button></div>
+      <div className="mchs-banner-editor">
+        <div className="mchs-upload-block">
+          <span className="mchs-field-label">轮播图片 <em>*</em></span>
+          <input ref={uploadRef} type="file" accept="image/*" className="mchs-upload-input" onChange={readImage}/>
+          <button className="mchs-upload-tile" onClick={chooseImage}>
+            {editor.imageUrl?<img src={editor.imageUrl} alt="轮播图预览"/>:editor.art?<ProductArt type={editor.art}/>:<span className="mchs-upload-empty"><AdminIcon name="plus" size={22}/><b>上传轮播图片</b><small>750 × 400，JPG / PNG</small></span>}
+            <span className="mchs-upload-veil"><AdminIcon name="image" size={17}/>{editor.imageUrl||editor.art?'更换图片':'选择图片'}</span>
+          </button>
+          <small>建议 750 × 400（15:8），支持 JPG、PNG，单张不超过 5MB</small>
+        </div>
+        <div className="mchs-banner-fields">
+          <label className="mchs-field"><span>轮播标题 <em>*</em></span><input maxLength="50" value={editor.title} onChange={(event)=>setEditor({...editor,title:event.target.value})} placeholder="例如：耳机新品上市"/></label>
+          <label className="mchs-field"><span>跳转类型</span><select value={editor.jumpType} onChange={(event)=>changeJumpType(event.target.value)}>{MCH_BANNER_JUMP_TYPES.map((type)=><option key={type}>{type}</option>)}</select></label>
+          <label className="mchs-field wide"><span>跳转目标</span><input value={editor.target} onChange={(event)=>setEditor({...editor,target:event.target.value})} placeholder="留空表示不跳转，例如 /pages/product/list?category=home"/><small>支持 App 站内 /pages/ 路径，可带查询参数；留空时点击轮播图不跳转。</small></label>
+          <div className="mchs-banner-row">
+            <label className="mchs-field"><span>排序</span><input type="number" min="1" max="999" value={editor.sort} onChange={(event)=>setEditor({...editor,sort:event.target.value})}/><small>数值越小越靠前</small></label>
+            <label className="mchs-field"><span>状态</span><button type="button" className={`mchs-state-toggle is-boxed${editor.isEnabled?' is-on':''}`} aria-pressed={editor.isEnabled} onClick={()=>setEditor({...editor,isEnabled:!editor.isEnabled})}><i/><span>{editor.isEnabled?'启用':'停用'}</span></button><small>停用后不在 App 店铺首页展示</small></label>
+          </div>
+        </div>
+      </div>
+      <p className="mchs-dialog-tip">轮播图保存后立即同步到 App 店铺首页，停用仅隐藏展示，不会删除图片。</p>
+      <div className="dialog-actions"><button onClick={()=>setEditor(null)}>取消</button><button className="primary" onClick={saveEditor}>保存轮播图</button></div>
+    </section></div>}
+
+    {deleting&&<div className="dialog-mask" onClick={()=>setDeleting(null)}><section className="admin-dialog mchs-confirm-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker danger-kicker">DELETE</span><h2>删除轮播图</h2></div><button onClick={()=>setDeleting(null)}>×</button></div>
+      <div className="danger-confirm"><AdminIcon name="Picture" size={22}/><div><b>确定删除选中的 {deleting.length} 张轮播图吗？</b><span>{deleting.map((banner)=>banner.title).join('、')}</span><small>删除后 App 店铺首页将不再展示，操作不可恢复。</small></div></div>
+      <div className="dialog-actions"><button onClick={()=>setDeleting(null)}>取消</button><button className="danger-solid" onClick={confirmDelete}>确认删除</button></div>
+    </section></div>}
+  </section>;
+}
+
+const MCH_AREA_TREE = [
+  { code:'330000', name:'浙江省', children:[
+    { code:'330100', name:'杭州市', children:[{ code:'330110', name:'余杭区' },{ code:'330106', name:'西湖区' },{ code:'330108', name:'滨江区' }] },
+    { code:'330200', name:'宁波市', children:[{ code:'330203', name:'海曙区' },{ code:'330212', name:'鄞州区' }] }
+  ] },
+  { code:'310000', name:'上海市', children:[
+    { code:'310100', name:'上海市', children:[{ code:'310104', name:'徐汇区' },{ code:'310105', name:'长宁区' },{ code:'310115', name:'浦东新区' }] }
+  ] },
+  { code:'320000', name:'江苏省', children:[
+    { code:'320100', name:'南京市', children:[{ code:'320106', name:'鼓楼区' },{ code:'320102', name:'玄武区' }] }
+  ] }
+];
+
+const MCH_DELIVERY_PROVIDERS_INITIAL = [
+  { id:'dp-1', name:'顺丰速运', code:'SF', remark:'航空件优先，默认发货', isPopular:true, isDefault:true, updatedAt:'2026-11-21 17:22' },
+  { id:'dp-2', name:'京东物流', code:'JD', remark:'仓配一体，时效稳定', isPopular:true, isDefault:false, updatedAt:'2026-11-20 10:16' },
+  { id:'dp-3', name:'圆通速递', code:'YTO', remark:'日常包裹', isPopular:true, isDefault:false, updatedAt:'2026-11-19 09:05' },
+  { id:'dp-4', name:'中通快递', code:'ZTO', remark:'', isPopular:false, isDefault:false, updatedAt:'2026-11-18 15:42' },
+  { id:'dp-5', name:'申通快递', code:'STO', remark:'偏远地区备选', isPopular:false, isDefault:false, updatedAt:'2026-11-16 11:08' }
+];
+
+const MCH_DELIVERY_INFO_INITIAL = {
+  name:'周予安', contact:'13800001234', provinceCode:'330000', provinceName:'浙江省',
+  cityCode:'330100', cityName:'杭州市', districtCode:'330110', districtName:'余杭区',
+  detailAddress:'仓前街道创景路 18 号', postalCode:'311100'
+};
+
+function MerchantShippingPage({ notify, route }) {
+  const requested = routeParam(route,'tab');
+  const [tab,setTab] = useState(['物流公司','发货信息'].includes(requested) ? requested : '物流公司');
+  const [providers,setProviders] = useState(MCH_DELIVERY_PROVIDERS_INITIAL);
+  const [draft,setDraft] = useState({ keyword:'', popular:'全部' });
+  const [query,setQuery] = useState({ keyword:'', popular:'全部' });
+  const [editing,setEditing] = useState(null);
+  const [deleting,setDeleting] = useState(null);
+  const [syncing,setSyncing] = useState(false);
+  const [form,setForm] = useState(MCH_DELIVERY_INFO_INITIAL);
+  const [savedForm,setSavedForm] = useState(MCH_DELIVERY_INFO_INITIAL);
+  const provinces = MCH_AREA_TREE;
+  const cities = provinces.find((province)=>province.code===form.provinceCode)?.children || [];
+  const districts = cities.find((city)=>city.code===form.cityCode)?.children || [];
+  const keyword = query.keyword.trim();
+  const filtered = providers.filter((provider)=>{
+    const keywordMatch = !keyword || `${provider.name}${provider.code}${provider.remark}`.includes(keyword);
+    const popularMatch = query.popular==='全部' || (query.popular==='常用' ? provider.isPopular : !provider.isPopular);
+    return keywordMatch && popularMatch;
+  }).sort((a,b)=>(Number(b.isDefault)-Number(a.isDefault))||(Number(b.isPopular)-Number(a.isPopular))||a.code.localeCompare(b.code));
+  const defaultProvider = providers.find((provider)=>provider.isDefault);
+  const popularCount = providers.filter((provider)=>provider.isPopular).length;
+  const infoComplete = ['name','contact','provinceCode','cityCode','districtCode','detailAddress'].every((key)=>String(form[key]||'').trim());
+  const updateForm = (patch)=>setForm((current)=>({ ...current, ...patch }));
+  const changeProvince = (code)=>{
+    const province = provinces.find((item)=>item.code===code);
+    updateForm({ provinceCode:code, provinceName:province?.name||'', cityCode:'', cityName:'', districtCode:'', districtName:'' });
+  };
+  const changeCity = (code)=>{
+    const city = cities.find((item)=>item.code===code);
+    updateForm({ cityCode:code, cityName:city?.name||'', districtCode:'', districtName:'' });
+  };
+  const changeDistrict = (code)=>{
+    const district = districts.find((item)=>item.code===code);
+    updateForm({ districtCode:code, districtName:district?.name||'' });
+  };
+  const openCreate = ()=>setEditing({ id:'', name:'', code:'', remark:'', isPopular:false });
+  const openEdit = (provider)=>setEditing({ id:provider.id, name:provider.name, code:provider.code, remark:provider.remark, isPopular:provider.isPopular });
+  const saveProvider = ()=>{
+    const name = editing.name.trim();
+    const code = editing.code.trim().toUpperCase();
+    if (!name) return notify('请输入物流公司名称');
+    if (!code) return notify('请输入物流公司编码');
+    if (providers.some((provider)=>provider.code===code && provider.id!==editing.id)) return notify(`编码 ${code} 已被其他物流公司使用`);
+    if (editing.id) {
+      setProviders((current)=>current.map((provider)=>provider.id===editing.id?{ ...provider, name, code, remark:editing.remark.trim(), isPopular:editing.isPopular, updatedAt:mchNowText() }:provider));
+      notify('物流公司已更新');
+    } else {
+      setProviders((current)=>[...current,{ id:`dp-${Date.now()}`, name, code, remark:editing.remark.trim(), isPopular:editing.isPopular, isDefault:false, updatedAt:mchNowText() }]);
+      notify('物流公司已新增');
+    }
+    setEditing(null);
+  };
+  const togglePopular = (id)=>{
+    let next = false;
+    setProviders((current)=>current.map((provider)=>{
+      if (provider.id!==id) return provider;
+      next = !provider.isPopular;
+      return { ...provider, isPopular:next, updatedAt:mchNowText() };
+    }));
+    notify(next?'已设为常用物流公司':'已取消常用');
+  };
+  const setDefault = (id)=>{
+    setProviders((current)=>current.map((provider)=>({ ...provider, isDefault:provider.id===id, updatedAt:provider.id===id?mchNowText():provider.updatedAt })));
+    notify('已设为默认物流公司');
+  };
+  const removeProvider = ()=>{
+    if (deleting.isDefault) return notify('默认物流公司不可删除，请先切换默认物流公司');
+    setProviders((current)=>current.filter((provider)=>provider.id!==deleting.id));
+    setDeleting(null);
+    notify('物流公司已删除');
+  };
+  const saveInfo = ()=>{
+    const required = [['name','发货人姓名'],['contact','联系电话'],['provinceCode','省份'],['cityCode','城市'],['districtCode','区/县'],['detailAddress','详细地址']];
+    const missing = required.find(([key])=>!String(form[key]||'').trim());
+    if (missing) return notify(`请填写${missing[1]}`);
+    if (form.postalCode && !/^\d{6}$/.test(form.postalCode)) return notify('邮政编码需为 6 位数字');
+    setSavedForm({ ...form });
+    notify('发货信息已保存');
+  };
+  const goTab = (next)=>setTab(next);
+  return <section className="admin-page merchant-shop-page merchant-shipping-page" data-screen-label={`商家后台-店铺管理-物流设置-${tab}`}>
+    <div className="module-tabs mchs-tabs">
+      {['物流公司','发货信息'].map((item)=><button key={item} className={tab===item?'active':''} onClick={()=>goTab(item)}>{item}</button>)}
+    </div>
+    {tab==='物流公司'&&<>
+      <FilterBar onReset={()=>{const empty={keyword:'',popular:'全部'};setDraft(empty);setQuery(empty);}} onSearch={()=>setQuery({...draft})} actions={<>
+        <button className="business-secondary" onClick={()=>setSyncing(true)}><AdminIcon name="Refresh" size={16}/>同步快递公司</button>
+        <button className="business-primary" onClick={openCreate}><AdminIcon name="plus" size={17}/>新增物流公司</button>
+      </>}>
+        <label><span>物流公司</span><input value={draft.keyword} onChange={(event)=>setDraft({...draft,keyword:event.target.value})} onKeyDown={(event)=>event.key==='Enter'&&setQuery({...draft})} placeholder="公司名称、编码或备注"/></label>
+        <label><span>常用状态</span><select value={draft.popular} onChange={(event)=>setDraft({...draft,popular:event.target.value})}><option>全部</option><option>常用</option><option>普通</option></select></label>
+      </FilterBar>
+      <div className="admin-table-frame">
+        <div className="mchs-intro">
+          <span><AdminIcon name="Van" size={15}/>维护本店可选的快递公司；常用公司会优先出现在发货选择列表，默认公司用于自动填充。</span>
+          <div className="mchs-intro-right"><span className="mchs-intro-chip is-soft"><AdminIcon name="Star" size={12}/>默认 {defaultProvider?defaultProvider.name:'未设置'}</span><b>常用 {popularCount} / 共 {providers.length}</b></div>
+        </div>
+        <table data-align-table="t71" className="admin-table mchs-provider-table">
+          <thead><tr><th>物流公司</th><th>备注</th><th>是否常用</th><th>默认物流公司</th><th>更新时间</th><th className="actions">操作</th></tr></thead>
+          <tbody>{filtered.map((provider)=><tr key={provider.id}>
+            <td><div className="cb"><div className="mchs-provider-cell"><span className="mchs-provider-avatar">{provider.name.slice(0,1)}</span><span><b>{provider.name}</b><small>{provider.code}</small></span></div></div></td>
+            <td><div className="cb"><span className={provider.remark?'mchs-remark':'mchs-remark is-empty'}>{provider.remark||'—'}</span></div></td>
+            <td><div className="cb"><button className={`mchs-state-toggle${provider.isPopular?' is-on':''}`} aria-pressed={provider.isPopular} onClick={()=>togglePopular(provider.id)}><i/><span>{provider.isPopular?'常用':'普通'}</span></button></div></td>
+            <td><div className="cb">{provider.isDefault?<StatusTicket tone="success">默认</StatusTicket>:<button className="table-link mchs-default-action" onClick={()=>setDefault(provider.id)}>设为默认</button>}</div></td>
+            <td><div className="cb"><span className="mchs-time">{provider.updatedAt}</span></div></td>
+            <td className="actions"><div className="cb mchs-actions"><button className="table-link" onClick={()=>openEdit(provider)}>编辑</button><button className="table-link danger" onClick={()=>setDeleting(provider)}>删除</button></div></td>
+          </tr>)}</tbody>
+        </table>
+        {!filtered.length&&<div className="admin-empty"><AdminIcon name="Van" size={28}/><b>没有匹配的物流公司</b><span>调整物流公司名称或常用状态后重新查询</span></div>}
+        <AdminPagination count={filtered.length}/>
+      </div>
+    </>}
+    {tab==='发货信息'&&<div className="mchs-delivery-layout">
+      <div className="settings-form-card mchs-delivery-card">
+        <div className="settings-section-title"><span className="shelf-mark"></span><div><b>发货信息</b><small>用于订单发货时自动填充发货人与地址，仅作用于当前登录店铺</small></div><StatusTicket tone={infoComplete?'success':'warning'}>{infoComplete?'已完善':'待完善'}</StatusTicket></div>
+        <div className="mchs-delivery-form">
+          <label className="mchs-field"><span>发货人姓名 <em>*</em></span><input maxLength="16" value={form.name} onChange={(event)=>updateForm({name:event.target.value})} placeholder="请输入发货人姓名"/></label>
+          <label className="mchs-field"><span>联系电话 <em>*</em></span><input maxLength="16" value={form.contact} onChange={(event)=>updateForm({contact:event.target.value})} placeholder="手机号或固话"/></label>
+          <label className="mchs-field"><span>省份 <em>*</em></span><select value={form.provinceCode} onChange={(event)=>changeProvince(event.target.value)}><option value="">请选择省份</option>{provinces.map((province)=><option key={province.code} value={province.code}>{province.name}</option>)}</select></label>
+          <label className="mchs-field"><span>城市 <em>*</em></span><select value={form.cityCode} disabled={!form.provinceCode} onChange={(event)=>changeCity(event.target.value)}><option value="">请选择城市</option>{cities.map((city)=><option key={city.code} value={city.code}>{city.name}</option>)}</select></label>
+          <label className="mchs-field"><span>区 / 县 <em>*</em></span><select value={form.districtCode} disabled={!form.cityCode} onChange={(event)=>changeDistrict(event.target.value)}><option value="">请选择区/县</option>{districts.map((district)=><option key={district.code} value={district.code}>{district.name}</option>)}</select></label>
+          <label className="mchs-field wide"><span>详细地址 <em>*</em></span><input maxLength="255" value={form.detailAddress} onChange={(event)=>updateForm({detailAddress:event.target.value})} placeholder="街道、门牌号、仓库名称等"/></label>
+          <label className="mchs-field"><span>邮政编码</span><input maxLength="6" value={form.postalCode} onChange={(event)=>updateForm({postalCode:event.target.value.replace(/\D/g,'')})} placeholder="选填，6 位数字"/></label>
+          <div className="mchs-delivery-preview"><span>发货地址预览</span><b>{`${form.provinceName||''}${form.cityName||''}${form.districtName||''}${form.detailAddress||''}`||'完成省市区和详细地址后自动生成'}</b></div>
+        </div>
+        <div className="settings-save-bar mchs-settings-savebar"><span>修改后仅影响后续发货单</span><div><button onClick={()=>setForm({ ...savedForm })}>重置</button><button className="primary" onClick={saveInfo}>保存发货信息</button></div></div>
+      </div>
+      <aside className="mchs-delivery-side">
+        <div className="mchs-side-card">
+          <h3><AdminIcon name="Van" size={16}/>填写说明</h3>
+          <ul>
+            <li>发货信息用于订单发货、电子面单和退货地址的自动填充。</li>
+            <li>修改后仅影响新发货的订单，已发货订单不会变更。</li>
+            <li>省市区需与详细地址保持一致，邮编为选填项。</li>
+          </ul>
+        </div>
+        <div className="mchs-side-card">
+          <h3><AdminIcon name="Shop" size={16}/>物流配置</h3>
+          <div className="mchs-side-metric"><span>默认物流公司</span><b>{defaultProvider?defaultProvider.name:'未设置'}</b></div>
+          <div className="mchs-side-metric"><span>常用物流公司</span><b>{popularCount} 家</b></div>
+          <button className="mchs-side-link" onClick={()=>goTab('物流公司')}>去管理物流公司<AdminIcon name="chevron" size={14}/></button>
+        </div>
+      </aside>
+    </div>}
+
+    {editing&&<div className="dialog-mask" onClick={()=>setEditing(null)}><section className="admin-dialog mchs-provider-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">{editing.id?'EDIT':'CREATE'}</span><h2>{editing.id?'编辑物流公司':'新增物流公司'}</h2></div><button onClick={()=>setEditing(null)}>×</button></div>
+      <div className="mchs-provider-form">
+        <label className="mchs-field"><span>物流公司名称 <em>*</em></span><input maxLength="64" value={editing.name} onChange={(event)=>setEditing({...editing,name:event.target.value})} placeholder="例如：顺丰速运"/></label>
+        <label className="mchs-field"><span>物流公司编码 <em>*</em></span><input maxLength="32" value={editing.code} onChange={(event)=>setEditing({...editing,code:event.target.value.toUpperCase()})} placeholder="例如：SF"/><small>编码用于发货接口识别，保存后建议不要修改。</small></label>
+        <label className="mchs-field wide"><span>备注</span><textarea rows="3" maxLength="255" value={editing.remark} onChange={(event)=>setEditing({...editing,remark:event.target.value})} placeholder="选填，例如适用线路、时效说明"/></label>
+        <label className="mchs-field"><span>是否常用</span><button type="button" className={`mchs-state-toggle is-boxed${editing.isPopular?' is-on':''}`} aria-pressed={editing.isPopular} onClick={()=>setEditing({...editing,isPopular:!editing.isPopular})}><i/><span>{editing.isPopular?'常用':'普通'}</span></button><small>常用公司会优先展示在发货选择列表。</small></label>
+      </div>
+      <p className="mchs-dialog-tip">默认物流公司在物流公司列表的“设为默认”中维护，每个店铺只能有一个默认公司。</p>
+      <div className="dialog-actions"><button onClick={()=>setEditing(null)}>取消</button><button className="primary" onClick={saveProvider}>保存物流公司</button></div>
+    </section></div>}
+
+    {deleting&&<div className="dialog-mask" onClick={()=>setDeleting(null)}><section className="admin-dialog mchs-confirm-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker danger-kicker">DELETE</span><h2>删除物流公司</h2></div><button onClick={()=>setDeleting(null)}>×</button></div>
+      <div className="danger-confirm"><AdminIcon name="Van" size={22}/><div><b>确定删除“{deleting.name}”吗？</b><span>编码 {deleting.code}{deleting.isDefault?' · 默认物流公司':''}</span><small>{deleting.isDefault?'默认物流公司不可直接删除，请先在列表中切换默认物流公司。':'删除后发货时将无法再选择该物流公司，已发货订单不受影响。'}</small></div></div>
+      <div className="dialog-actions"><button onClick={()=>setDeleting(null)}>取消</button><button className="danger-solid" onClick={removeProvider}>确认删除</button></div>
+    </section></div>}
+
+    {syncing&&<div className="dialog-mask" onClick={()=>setSyncing(false)}><section className="admin-dialog mchs-confirm-dialog" onClick={(event)=>event.stopPropagation()}>
+      <div className="dialog-head"><div><span className="drawer-kicker">SYNC</span><h2>同步快递公司</h2></div><button onClick={()=>setSyncing(false)}>×</button></div>
+      <div className="mchs-sync-body"><AdminIcon name="Refresh" size={22}/><div><b>从快递服务平台同步最新公司信息</b><span>同步会更新公司名称、编码等基础信息，不会删除自定义备注、常用和默认设置。</span></div></div>
+      <div className="dialog-actions"><button onClick={()=>setSyncing(false)}>取消</button><button className="primary" onClick={()=>{setSyncing(false);notify('已同步 5 家快递公司');}}>开始同步</button></div>
+    </section></div>}
+  </section>;
+}
+
 function MerchantSettingsPage({ notify }) {
   const [open,setOpen] = useState(true);
   const [name,setName] = useState('演示生活店A');
   const [intro,setIntro] = useState('挑选耐用、舒适、有生活气息的日常好物。');
-  return <section className="admin-page merchant-settings-page" data-screen-label="商家后台店铺设置"><div className="settings-form-card"><div className="settings-section-title"><span className="shelf-mark"></span><div><b>店铺信息设置</b><small>资料仅作用于当前登录选择的店铺，保存后同步展示在 App 店铺页</small></div><StatusTicket tone={open?'success':'neutral'}>{open?'营业中':'已停业'}</StatusTicket></div><div className="settings-form-layout"><div className="settings-logo-panel"><div className="settings-logo-preview">野</div><button onClick={()=>notify('请选择店铺 Logo 图片')}>更换 Logo</button><small>建议 200 × 200，支持 JPG、PNG</small></div><div className="settings-form-grid"><label><span>店铺编号</span><input value="SHAN-YE" disabled/></label><label><span>店铺名称</span><input value={name} onChange={(e)=>setName(e.target.value)}/></label><label className="wide"><span>店铺简介</span><textarea maxLength="500" value={intro} onChange={(e)=>setIntro(e.target.value)}></textarea><small>{intro.length}/500</small></label><label className="business-switch"><span><b>营业状态</b><small>停业后商品仍可浏览，但用户不能提交新订单</small></span><input type="checkbox" checked={open} onChange={(e)=>setOpen(e.target.checked)}/></label><label><span>平台佣金</span><input value="5%" disabled/><small>由平台统一设置</small></label><label><span>结算周期</span><input value="订单完成后 7 天" disabled/><small>如有疑问请联系平台管理员</small></label></div></div><div className="settings-save-bar"><button onClick={()=>notify('店铺设置已恢复为加载值')}>重置</button><button className="primary" onClick={()=>notify('店铺设置已保存')}>保存设置</button></div></div></section>;
+  return <section className="admin-page merchant-settings-page" data-screen-label="商家后台店铺设置"><div className="settings-form-card"><div className="settings-section-title"><span className="shelf-mark"></span><div><b>店铺信息设置</b><small>资料仅作用于当前登录选择的店铺，保存后同步展示在 App 店铺页</small></div><StatusTicket tone={open?'success':'neutral'}>{open?'营业中':'已停业'}</StatusTicket></div><div className="settings-form-layout"><div className="settings-logo-panel"><div className="settings-logo-preview">演</div><button onClick={()=>notify('请选择店铺 Logo 图片')}>更换 Logo</button><small>建议 200 × 200，支持 JPG、PNG</small></div><div className="settings-form-grid"><label><span>店铺编号</span><input value="SHAN-YE" disabled/></label><label><span>店铺名称 <em className="mchs-required">*</em></span><input value={name} onChange={(e)=>setName(e.target.value)} placeholder="请输入店铺名称"/></label><label className="wide"><span>店铺简介</span><textarea maxLength="500" value={intro} onChange={(e)=>setIntro(e.target.value)}></textarea><small>{intro.length}/500</small></label><label className="business-switch"><span><b>营业状态</b><small>停业后商品仍可浏览，但用户不能提交新订单</small></span><input type="checkbox" checked={open} onChange={(e)=>setOpen(e.target.checked)}/></label><label><span>平台佣金</span><input value="5%" disabled/><small>由平台统一设置</small></label><label><span>结算周期</span><input value="订单完成后 7 天" disabled/><small>如有疑问请联系平台管理员</small></label></div></div><div className="settings-save-bar mchs-settings-savebar"><span>修改后需保存生效</span><div><button onClick={()=>notify('店铺设置已恢复为加载值')}>重置</button><button className="primary" onClick={()=>notify('店铺设置已保存')}>保存设置</button></div></div></div></section>;
 }
 
 function FrameworkReferencePage({ route, notify }) {
@@ -9434,6 +9822,8 @@ function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   else if (surface === 'merchant' && page === 'categories') content = <MerchantCategories notify={notify}/>;
   else if (surface === 'merchant' && page === 'specs') content = <MerchantSpecs notify={notify}/>;
   else if (surface === 'merchant' && page === 'service') content = <AdminServicePage notify={notify}/>;
+  else if (surface === 'merchant' && page === 'banner') content = <MerchantBannerPage notify={notify}/>;
+  else if (surface === 'merchant' && page === 'shipping') content = <MerchantShippingPage notify={notify} route={route}/>;
   else if (surface === 'merchant' && page === 'settings') content = <MerchantSettingsPage notify={notify}/>;
   else if (page === 'settlement') content = <AdminSettlementPage surface={surface} route={route} navigate={navigate} notify={notify}/>;
   else if (surface === 'platform' && page === 'categories') content = <AdminPlatformCategories notify={notify}/>;

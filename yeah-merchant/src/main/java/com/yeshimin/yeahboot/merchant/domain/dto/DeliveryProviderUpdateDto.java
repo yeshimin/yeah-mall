@@ -30,4 +30,9 @@ public class DeliveryProviderUpdateDto extends ShopDataBaseDomain {
      * 备注
      */
     private String remark;
+
+    /**
+     * 是否主流
+     */
+    private Boolean isPopular;
 }

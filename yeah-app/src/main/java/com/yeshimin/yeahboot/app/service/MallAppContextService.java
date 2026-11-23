@@ -142,6 +142,8 @@ public class MallAppContextService {
         }
         return bannerRepo.lambdaQuery()
                 .eq(BannerEntity::getShopId, this.getShopId())
+                .eq(BannerEntity::getIsEnabled, true)
+                .orderByAsc(BannerEntity::getSort)
                 .orderByAsc(BannerEntity::getId)
                 .list().stream()
                 .map(entity -> BeanUtil.copyProperties(entity, MallShopBannerVo.class))

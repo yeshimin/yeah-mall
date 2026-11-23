@@ -71,7 +71,10 @@ public class BannerService extends BaseService {
         banner.setMchId(dto.getMchId());
         banner.setShopId(dto.getShopId());
         banner.setImageUrl(result.getFileKey());
+        banner.setTitle(dto.getTitle().trim());
         banner.setTarget(StrUtil.isBlank(dto.getTarget()) ? "" : dto.getTarget().trim());
+        banner.setSort(dto.getSort() == null ? 1 : dto.getSort());
+        banner.setIsEnabled(dto.getIsEnabled() == null ? Boolean.TRUE : dto.getIsEnabled());
         boolean r = banner.insert();
         log.info("banner.create.result: {}", r);
 
@@ -111,7 +114,16 @@ public class BannerService extends BaseService {
             banner.setImageUrl(result.getFileKey());
         }
 
+        if (StrUtil.isNotBlank(dto.getTitle())) {
+            banner.setTitle(dto.getTitle().trim());
+        }
         banner.setTarget(StrUtil.isBlank(dto.getTarget()) ? "" : dto.getTarget().trim());
+        if (dto.getSort() != null) {
+            banner.setSort(dto.getSort());
+        }
+        if (dto.getIsEnabled() != null) {
+            banner.setIsEnabled(dto.getIsEnabled());
+        }
 
         // 更新Banner记录
         boolean r = banner.updateById();

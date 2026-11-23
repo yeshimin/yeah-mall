@@ -28,6 +28,8 @@ public class AppShopBannerService {
         // 商家休息不影响浏览，平台停用的店铺则由可见性校验直接拦截。
         return bannerRepo.lambdaQuery()
                 .eq(BannerEntity::getShopId, shopId)
+                .eq(BannerEntity::getIsEnabled, true)
+                .orderByAsc(BannerEntity::getSort)
                 .orderByAsc(BannerEntity::getId)
                 .list().stream()
                 .map(entity -> BeanUtil.copyProperties(entity, MallShopBannerVo.class))

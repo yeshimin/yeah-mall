@@ -15,7 +15,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 @Slf4j
@@ -53,27 +55,55 @@ public class DeliveryProviderService {
         }
         log.info("同步快递公司信息，数量：{}", companyList.size());
 
-        // 先清除当前数据
-        deliveryProviderRepo.clearByShopId(dto.getShopId());
+        // 按编码合并：保留店铺自定义的备注、常用和默认设置
+        List<DeliveryProviderEntity> existingList = deliveryProviderRepo.lambdaQuery()
+                .eq(DeliveryProviderEntity::getShopId, dto.getShopId())
+                .list();
+        Map<String, DeliveryProviderEntity> existingMap = new HashMap<>(existingList.size());
+        for (DeliveryProviderEntity item : existingList) {
+            if (StrUtil.isNotBlank(item.getCode())) {
+                existingMap.put(item.getCode().trim().toUpperCase(), item);
+            }
+        }
 
-        List<DeliveryProviderEntity> listEntity = new ArrayList<>(companyList.size());
+        List<DeliveryProviderEntity> insertList = new ArrayList<>();
+        List<DeliveryProviderEntity> updateList = new ArrayList<>();
         for (int i = 0; i < companyList.size(); i++) {
             JSONObject companyObj = companyList.getJSONObject(i);
             String comName = companyObj.getString("com");
             String comCode = companyObj.getString("no");
+            if (StrUtil.isBlank(comName) || StrUtil.isBlank(comCode)) {
+                continue;
+            }
 
-            // 创建默认数据
+            DeliveryProviderEntity existing = existingMap.get(comCode.trim().toUpperCase());
+            if (existing != null) {
+                if (!Objects.equals(existing.getName(), comName)) {
+                    existing.setName(comName);
+                    updateList.add(existing);
+                }
+                continue;
+            }
+
             DeliveryProviderEntity entity = new DeliveryProviderEntity();
             entity.setMchId(dto.getMchId());
             entity.setShopId(dto.getShopId());
             entity.setName(comName);
             entity.setCode(comCode);
+            entity.setRemark("");
             entity.setIsDefault(false);
-            listEntity.add(entity);
+            entity.setIsPopular(false);
+            insertList.add(entity);
         }
-        // save batch
-        boolean r = deliveryProviderRepo.saveBatch(listEntity);
-        log.info("同步快递公司信息，保存结果：{}", r);
+
+        if (!insertList.isEmpty()) {
+            boolean r = deliveryProviderRepo.saveBatch(insertList);
+            log.info("同步快递公司信息，新增结果：{}，数量：{}", r, insertList.size());
+        }
+        if (!updateList.isEmpty()) {
+            boolean r = deliveryProviderRepo.updateBatchById(updateList);
+            log.info("同步快递公司信息，更新结果：{}，数量：{}", r, updateList.size());
+        }
     }
 
     /**
@@ -94,6 +124,8 @@ public class DeliveryProviderService {
         }
 
         DeliveryProviderEntity entity = BeanUtil.copyProperties(dto, DeliveryProviderEntity.class);
+        entity.setIsDefault(false);
+        entity.setIsPopular(Boolean.TRUE.equals(dto.getIsPopular()));
         boolean r = entity.insert();
         log.info("创建物流提供商，结果：{}", r);
     }
@@ -125,6 +157,9 @@ public class DeliveryProviderService {
         }
 
         BeanUtil.copyProperties(dto, entity);
+        if (dto.getIsPopular() != null) {
+            entity.setIsPopular(dto.getIsPopular());
+        }
         boolean r = entity.updateById();
         log.info("更新物流提供商，结果：{}", r);
     }
@@ -160,7 +195,7 @@ public class DeliveryProviderService {
      * 设置主流
      */
     @Transactional(rollbackFor = Exception.class)
-    public void setDefault(Long userId, DeliveryProviderSetPopularDto dto) {
+    public void setPopular(Long userId, DeliveryProviderSetPopularDto dto) {
         // 权限检查和控制
         permissionService.checkMchAndShop(userId, dto);
 

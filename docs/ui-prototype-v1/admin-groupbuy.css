@@ -8,17 +8,17 @@
 .groupbuy-page .admin-table-frame { overflow-x: auto; }
 
 /* ---------- 活动管理表格 ---------- */
-.gb-activity-table { width: 100%; min-width: 1160px; table-layout: fixed; }
-.gb-activity-table th:nth-child(1), .gb-activity-table td:nth-child(1) { width: 22%; }
-.gb-activity-table th:nth-child(2), .gb-activity-table td:nth-child(2) { width: 150px; }
-.gb-activity-table th:nth-child(3), .gb-activity-table td:nth-child(3) { width: 150px; }
-.gb-activity-table th:nth-child(4), .gb-activity-table td:nth-child(4) { width: 74px; }
-.gb-activity-table th:nth-child(5), .gb-activity-table td:nth-child(5) { width: 82px; }
-.gb-activity-table th:nth-child(6), .gb-activity-table td:nth-child(6) { width: 96px; }
-.gb-activity-table th:nth-child(7), .gb-activity-table td:nth-child(7) { width: 84px; }
-.gb-activity-table th:nth-child(8), .gb-activity-table td:nth-child(8) { width: 48px; }
-.gb-activity-table th:nth-child(9), .gb-activity-table td:nth-child(9) { width: 78px; }
-.gb-activity-table th:nth-child(10), .gb-activity-table td:nth-child(10) { width: 154px; }
+.gb-activity-table { width: 100%; min-width: 1158px; table-layout: fixed; }
+.gb-activity-table th:nth-child(1), .gb-activity-table td:nth-child(1) { width: 240px; }
+.gb-activity-table th:nth-child(2), .gb-activity-table td:nth-child(2) { width: 162px; }
+.gb-activity-table th:nth-child(3), .gb-activity-table td:nth-child(3) { width: 162px; }
+.gb-activity-table th:nth-child(4), .gb-activity-table td:nth-child(4) { width: 72px; }
+.gb-activity-table th:nth-child(5), .gb-activity-table td:nth-child(5) { width: 78px; }
+.gb-activity-table th:nth-child(6), .gb-activity-table td:nth-child(6) { width: 92px; }
+.gb-activity-table th:nth-child(7), .gb-activity-table td:nth-child(7) { width: 82px; }
+.gb-activity-table th:nth-child(8), .gb-activity-table td:nth-child(8) { width: 46px; }
+.gb-activity-table th:nth-child(9), .gb-activity-table td:nth-child(9) { width: 74px; }
+.gb-activity-table th:nth-child(10), .gb-activity-table td:nth-child(10) { width: 150px; }
 .gb-activity-table .actions { white-space: nowrap; }
 .gb-activity-table .row-menu button:disabled { color: var(--muted-2); cursor: not-allowed; }
 .gb-activity-table .row-menu button:disabled:hover { background: transparent; }

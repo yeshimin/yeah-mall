@@ -86,7 +86,7 @@ public class DeliveryProviderController extends ShopCrudController<DeliveryProvi
     @PostMapping("/setPopular")
     public R<Void> setPopular(@Validated @RequestBody DeliveryProviderSetPopularDto dto) {
         Long userId = super.getUserId();
-        service.setDefault(userId, dto);
+        service.setPopular(userId, dto);
         return R.ok();
     }
 }

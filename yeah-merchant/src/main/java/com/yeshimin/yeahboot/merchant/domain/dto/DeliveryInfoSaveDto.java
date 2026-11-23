@@ -64,7 +64,7 @@ public class DeliveryInfoSaveDto extends ShopDataBaseDomain {
     /**
      * 详细地址
      */
-    @Length(max = 100, message = "详细地址长度不能超过100个字符")
+    @Length(max = 255, message = "详细地址长度不能超过255个字符")
     @NotBlank(message = "详细地址不能为空")
     private String detailAddress;
 
