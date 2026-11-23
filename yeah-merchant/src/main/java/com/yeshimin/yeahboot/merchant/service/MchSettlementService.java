@@ -33,7 +33,8 @@ public class MchSettlementService {
     public IPage<ShopSettlementLedgerEntity> query(
             Long mchId, Page<ShopSettlementLedgerEntity> page, SettlementLedgerQueryDto query) {
         ShopEntity shop = permissionService.getShop(mchId, query.getShopId());
-        IPage<ShopSettlementLedgerEntity> result = ledgerRepo.page(page, this.buildQueryWrapper(mchId, query, true));
+        IPage<ShopSettlementLedgerEntity> result = ledgerRepo.page(page, this.buildQueryWrapper(mchId, query, true)
+                .orderByDesc(ShopSettlementLedgerEntity::getCreateTime));
         for (ShopSettlementLedgerEntity record : result.getRecords()) {
             record.setShopName(shop.getShopName());
             record.setShopNo(shop.getShopNo());
@@ -86,7 +87,6 @@ public class MchSettlementService {
                 ShopSettlementLedgerEntity::getOrderNo, query.getOrderNo());
         wrapper.eq(StrUtil.isNotBlank(query.getSettlementNo()),
                 ShopSettlementLedgerEntity::getSettlementNo, query.getSettlementNo());
-        wrapper.orderByDesc(ShopSettlementLedgerEntity::getCreateTime);
         return wrapper;
     }
 }

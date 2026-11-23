@@ -43,7 +43,8 @@ public class AdminSettlementService {
      */
     public IPage<ShopSettlementLedgerEntity> query(
             Page<ShopSettlementLedgerEntity> page, SettlementLedgerQueryDto query) {
-        IPage<ShopSettlementLedgerEntity> result = ledgerRepo.page(page, this.buildQueryWrapper(query, true));
+        IPage<ShopSettlementLedgerEntity> result = ledgerRepo.page(page, this.buildQueryWrapper(query, true)
+                .orderByDesc(ShopSettlementLedgerEntity::getCreateTime));
         this.enrichShops(result.getRecords());
         return result;
     }
@@ -107,7 +108,6 @@ public class AdminSettlementService {
                 ShopSettlementLedgerEntity::getOrderNo, query.getOrderNo());
         wrapper.eq(StrUtil.isNotBlank(query.getSettlementNo()),
                 ShopSettlementLedgerEntity::getSettlementNo, query.getSettlementNo());
-        wrapper.orderByDesc(ShopSettlementLedgerEntity::getCreateTime);
         return wrapper;
     }
 
