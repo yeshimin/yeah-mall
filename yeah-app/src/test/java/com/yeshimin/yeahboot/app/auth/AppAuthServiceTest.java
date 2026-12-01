@@ -2,6 +2,9 @@ package com.yeshimin.yeahboot.app.auth;
 
 import com.yeshimin.yeahboot.app.service.MallAppContextService;
 import com.yeshimin.yeahboot.auth.service.TerminalAndTokenControlService;
+import com.yeshimin.yeahboot.common.common.enums.AuthSubjectEnum;
+import com.yeshimin.yeahboot.common.common.enums.AuthTerminalEnum;
+import com.yeshimin.yeahboot.common.common.enums.SysConfigEnum;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.service.CacheService;
 import com.yeshimin.yeahboot.common.service.IdService;
@@ -9,6 +12,7 @@ import com.yeshimin.yeahboot.common.service.PasswordService;
 import com.yeshimin.yeahboot.data.domain.entity.MemberEntity;
 import com.yeshimin.yeahboot.data.repository.MemberRepo;
 import com.yeshimin.yeahboot.data.service.DynamicConfigService;
+import com.yeshimin.yeahboot.mq.MqMessage;
 import com.yeshimin.yeahboot.mq.MqPublisher;
 import com.yeshimin.yeahboot.service.MemberPointsService;
 import com.yeshimin.yeahboot.service.ShopDistributionService;
@@ -34,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -117,6 +122,34 @@ class AppAuthServiceTest {
     }
 
     @Test
+    void sendSmsCodeSkipsRealSmsWhenTestModeEnabled() {
+        when(cacheService.executeLua(anyString(), anyList(), anyList())).thenReturn(1L);
+        when(cacheService.setIfAbsent(anyString(), eq("1"), eq(Duration.ofSeconds(60)))).thenReturn(true);
+        when(dynamicConfigService.getInteger(SysConfigEnum.GLOBAL_SMS_CODE_LENGTH)).thenReturn(6);
+        when(dynamicConfigService.getInteger(SysConfigEnum.GLOBAL_SMS_CODE_EXP_SECONDS)).thenReturn(300);
+        when(dynamicConfigService.getBoolean(SysConfigEnum.APP_SMS_TEST_CODE_ENABLED)).thenReturn(true);
+
+        service.sendSmsCode(smsDto("13800000000"));
+
+        verify(cacheService).set(anyString(), anyString(), eq(300L));
+        verifyNoInteractions(mqPublisher);
+    }
+
+    @Test
+    void sendSmsCodeSendsRealSmsWhenTestModeDisabled() {
+        when(cacheService.executeLua(anyString(), anyList(), anyList())).thenReturn(1L);
+        when(cacheService.setIfAbsent(anyString(), eq("1"), eq(Duration.ofSeconds(60)))).thenReturn(true);
+        when(dynamicConfigService.getInteger(SysConfigEnum.GLOBAL_SMS_CODE_LENGTH)).thenReturn(6);
+        when(dynamicConfigService.getInteger(SysConfigEnum.GLOBAL_SMS_CODE_EXP_SECONDS)).thenReturn(300);
+        when(dynamicConfigService.getBoolean(SysConfigEnum.APP_SMS_TEST_CODE_ENABLED)).thenReturn(false);
+
+        service.sendSmsCode(smsDto("13800000000"));
+
+        verify(cacheService).set(anyString(), anyString(), eq(300L));
+        verify(mqPublisher).publish(any(MqMessage.class));
+    }
+
+    @Test
     void passwordLoginLocksAfterFiveFailures() {
         MemberEntity member = new MemberEntity();
         member.setPassword("encoded-password");
@@ -176,6 +209,57 @@ class AppAuthServiceTest {
         verifyNoInteractions(memberRepo, passwordService, controlService);
     }
 
+    @Test
+    void loginAcceptsConfiguredTestCodeWithoutCachedSmsCode() {
+        MemberEntity member = new MemberEntity();
+        member.setId(1L);
+        when(memberRepo.findOneByMobile("13800000000")).thenReturn(member);
+        when(cacheService.executeLua(anyString(), anyList(), anyList())).thenReturn(1L);
+        when(dynamicConfigService.getBoolean(SysConfigEnum.APP_SMS_TEST_CODE_ENABLED)).thenReturn(true);
+        when(dynamicConfigService.getString(SysConfigEnum.APP_SMS_TEST_CODE_VALUE)).thenReturn("123456");
+        when(controlService.doControl("1", AuthSubjectEnum.APP.getValue(),
+                AuthTerminalEnum.APP.getValue())).thenReturn("test-token");
+
+        LoginVo result = service.login(smsLoginDto("123456"));
+
+        assertEquals("test-token", result.getToken());
+        verify(cacheService, never()).get(argThat(key -> key.startsWith("app_sms_code_key:")));
+        verifyNoInteractions(passwordService);
+    }
+
+    @Test
+    void loginUsesConfigDefaultTestCodeWhenConfiguredValueBlank() {
+        MemberEntity member = new MemberEntity();
+        member.setId(1L);
+        when(memberRepo.findOneByMobile("13800000000")).thenReturn(member);
+        when(cacheService.executeLua(anyString(), anyList(), anyList())).thenReturn(1L);
+        when(dynamicConfigService.getBoolean(SysConfigEnum.APP_SMS_TEST_CODE_ENABLED)).thenReturn(true);
+        when(dynamicConfigService.getString(SysConfigEnum.APP_SMS_TEST_CODE_VALUE)).thenReturn("");
+        when(controlService.doControl("1", AuthSubjectEnum.APP.getValue(),
+                AuthTerminalEnum.APP.getValue())).thenReturn("test-token");
+
+        LoginVo result = service.login(smsLoginDto("999999"));
+
+        assertEquals("test-token", result.getToken());
+        verify(cacheService, never()).get(argThat(key -> key.startsWith("app_sms_code_key:")));
+    }
+
+    @Test
+    void loginRejectsTestCodeWhenTestModeDisabled() {
+        MemberEntity member = new MemberEntity();
+        member.setId(1L);
+        when(memberRepo.findOneByMobile("13800000000")).thenReturn(member);
+        when(cacheService.executeLua(anyString(), anyList(), anyList())).thenReturn(1L);
+        when(dynamicConfigService.getBoolean(SysConfigEnum.APP_SMS_TEST_CODE_ENABLED)).thenReturn(false);
+        when(cacheService.get(anyString())).thenReturn(null);
+
+        BaseException exception = assertThrows(BaseException.class,
+                () -> service.login(smsLoginDto("999999")));
+
+        assertEquals("短信验证码不匹配", exception.getMessage());
+        verifyNoInteractions(controlService, passwordService);
+    }
+
     private SendSmsCodeDto smsDto(String mobile) {
         SendSmsCodeDto dto = new SendSmsCodeDto();
         dto.setMobile(mobile);
@@ -186,6 +270,13 @@ class AppAuthServiceTest {
         LoginDto dto = new LoginDto();
         dto.setMobile("13800000000");
         dto.setPassword(password);
+        return dto;
+    }
+
+    private LoginDto smsLoginDto(String smsCode) {
+        LoginDto dto = new LoginDto();
+        dto.setMobile("13800000000");
+        dto.setSmsCode(smsCode);
         return dto;
     }
 }

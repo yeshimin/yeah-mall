@@ -91,9 +91,8 @@ public class QiniuStorageProvider implements StorageProvider {
         final String upToken = this.getToken(finalBucket);
 
         boolean success;
-        Response response = null;
         try {
-            response = uploadManager.put(file, -1L, finalKey, upToken, null, null, false);
+            Response response = uploadManager.put(file, -1L, finalKey, upToken, null, null, false);
             success = response != null && response.isOK();
         } catch (IOException e) {
             log.error("Failed to upload file: {}", e.getMessage(), e);

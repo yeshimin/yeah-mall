@@ -5,6 +5,8 @@ import java.io.InputStream;
 import com.yeshimin.yeahboot.common.common.enums.StorageTypeEnum;
 import com.yeshimin.yeahboot.data.domain.entity.SysStorageEntity;
 
+import java.io.InputStream;
+
 /**
  * 存储提供者接口
  */

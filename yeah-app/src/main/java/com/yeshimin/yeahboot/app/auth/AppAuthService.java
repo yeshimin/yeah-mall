@@ -43,8 +43,6 @@ import java.util.Objects;
 @RequiredArgsConstructor
 public class AppAuthService {
 
-    private static final String DEFAULT_SMS_TEST_CODE = "999999";
-
     private static final long LOGIN_WINDOW_SECONDS = 600;
     private static final int LOGIN_REQUEST_LIMIT = 30;
     private static final int LOGIN_FAILURE_LIMIT = 20;
@@ -321,7 +319,9 @@ public class AppAuthService {
      */
     private String getSmsTestCode() {
         String testCode = this.dynamicConfigService.getString(SysConfigEnum.APP_SMS_TEST_CODE_VALUE);
-        return StrUtil.isBlank(testCode) ? DEFAULT_SMS_TEST_CODE : testCode.trim();
+        return StrUtil.isBlank(testCode)
+                ? SysConfigEnum.APP_SMS_TEST_CODE_VALUE.getDefaultValue()
+                : testCode.trim();
     }
 
     /**
