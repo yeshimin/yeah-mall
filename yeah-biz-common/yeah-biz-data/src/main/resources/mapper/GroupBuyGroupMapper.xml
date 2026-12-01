@@ -31,6 +31,17 @@
           AND reserved_member_count &gt; member_count
     </update>
 
+    <!-- 已支付成员退款成功后同时扣减已支付人数和预留人数，条件更新避免重复扣减。 -->
+    <update id="decreaseMemberCountAfterRefund">
+        UPDATE s_group_buy_group
+        SET member_count = member_count - 1,
+            reserved_member_count = reserved_member_count - 1
+        WHERE id = #{id}
+          AND deleted = 0
+          AND member_count &gt; 0
+          AND reserved_member_count &gt; 0
+    </update>
+
     <!-- 以数据库条件保证每团预占人数不超过成团人数。 -->
     <update id="reserveSeatIfAvailable">
         UPDATE s_group_buy_group

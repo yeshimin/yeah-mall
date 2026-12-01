@@ -39,7 +39,7 @@
         <if test="goodOnly != null and goodOnly">
             and r.overall_rating &gt;= 4
         </if>
-        order by r.create_time desc
+        order by r.create_time desc, r.id desc
     </select>
 
     <!-- 分页查询平台或商家后台评价列表 -->
@@ -156,7 +156,7 @@
                 and r.overall_rating &lt;= 2
             </when>
         </choose>
-        order by r.create_time desc
+        order by r.create_time desc, r.id desc
     </select>
 
     <!-- 商家评价统计 -->

@@ -12,6 +12,8 @@ import com.yeshimin.yeahboot.app.domain.dto.*;
 import com.yeshimin.yeahboot.app.domain.mq.payload.SeckillMqPayload;
 import com.yeshimin.yeahboot.app.domain.vo.*;
 import com.yeshimin.yeahboot.app.service.AppOrderService;
+import com.yeshimin.yeahboot.app.service.AppPaymentMethodService;
+import com.yeshimin.yeahboot.app.service.MockPaymentService;
 import com.yeshimin.yeahboot.app.service.MallAppContextService;
 import com.yeshimin.yeahboot.auth.common.config.security.PublicAccess;
 import com.yeshimin.yeahboot.common.common.enums.ErrorCodeEnum;
@@ -19,12 +21,14 @@ import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.controller.base.BaseController;
 import com.yeshimin.yeahboot.common.domain.base.IdDto;
 import com.yeshimin.yeahboot.common.domain.base.R;
+import com.yeshimin.yeahboot.common.properties.WxH5PayProperties;
 import com.yeshimin.yeahboot.common.service.CacheService;
 import com.yeshimin.yeahboot.data.common.consts.BizConsts;
 import com.yeshimin.yeahboot.data.common.enums.SeckillActivityStatusEnum;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
 import com.yeshimin.yeahboot.data.domain.vo.SeckillActivityCacheVo;
 import com.yeshimin.yeahboot.data.domain.vo.SeckillSkuCacheVo;
+import com.yeshimin.yeahboot.flowcontrol.idempotent.Idempotent;
 import com.yeshimin.yeahboot.mq.MqMessage;
 import com.yeshimin.yeahboot.mq.MqPublisher;
 import com.yeshimin.yeahboot.service.WxPayInfoVo;
@@ -52,6 +56,9 @@ import javax.servlet.http.HttpServletRequest;
 public class AppOrderController extends BaseController {
 
     private final AppOrderService appOrderService;
+    private final AppPaymentMethodService appPaymentMethodService;
+    private final MockPaymentService mockPaymentService;
+    private final WxH5PayProperties wxH5PayProperties;
 
     private final WxPayService wxPayService;
     private final CacheService cacheService;
@@ -61,13 +68,14 @@ public class AppOrderController extends BaseController {
     /**
      * 提交订单
      */
+    @Idempotent
     @PostMapping("/submit")
-    public R<OrderSubmitVo> submit(@Validated @RequestBody OrderSubmitDto dto) {
+    public R<OrderSubmitVo> submit(@Validated @RequestBody OrderSubmitDto dto,
+                                  @RequestHeader(value = "X-Payment-Client", required = false) String paymentClient) {
         Long userId = super.getUserId();
+        dto.setPaymentMethod(appPaymentMethodService.resolve(dto.getPaymentMethod(), paymentClient).getValue());
         OrderEntity order = appOrderService.submit(userId, dto);
-
-        // 生成支付信息
-        WxPayInfoVo payInfoVo = appOrderService.genPayInfo(userId, order.getId());
+        WxPayInfoVo payInfoVo = this.genPayInfo(userId, order);
 
         OrderSubmitVo vo = BeanUtil.copyProperties(payInfoVo, OrderSubmitVo.class);
         vo.setOrderId(order.getId());
@@ -78,11 +86,14 @@ public class AppOrderController extends BaseController {
     /**
      * 提交拼团订单
      */
+    @Idempotent
     @PostMapping("/submitForGroupBuy")
-    public R<OrderSubmitVo> submitForGroupBuy(@Validated @RequestBody GroupBuyOrderSubmitDto dto) {
+    public R<OrderSubmitVo> submitForGroupBuy(@Validated @RequestBody GroupBuyOrderSubmitDto dto,
+                                             @RequestHeader(value = "X-Payment-Client", required = false) String paymentClient) {
         Long userId = super.getUserId();
+        dto.setPaymentMethod(appPaymentMethodService.resolve(dto.getPaymentMethod(), paymentClient).getValue());
         OrderEntity order = appOrderService.submitForGroupBuy(userId, dto);
-        WxPayInfoVo payInfoVo = appOrderService.genPayInfo(userId, order.getId());
+        WxPayInfoVo payInfoVo = this.genPayInfo(userId, order);
 
         OrderSubmitVo vo = BeanUtil.copyProperties(payInfoVo, OrderSubmitVo.class);
         vo.setOrderId(order.getId());
@@ -93,8 +104,11 @@ public class AppOrderController extends BaseController {
     /**
      * 提交订单 for 秒杀场景
      */
+    @Idempotent
     @PostMapping("/submitForSeckill")
-    public R<Void> submitForSeckill(@Validated @RequestBody OrderSubmitDto dto) {
+    public R<Void> submitForSeckill(@Validated @RequestBody OrderSubmitDto dto,
+                                   @RequestHeader(value = "X-Payment-Client", required = false) String paymentClient) {
+        dto.setPaymentMethod(appPaymentMethodService.resolve(dto.getPaymentMethod(), paymentClient).getValue());
         // 检查参数：场景固定为（秒杀场景）
         if (!Objects.equals(dto.getScene(), String.valueOf(OrderSceneEnum.SECKILL.getValue()))) {
             throw new BaseException(ErrorCodeEnum.FAIL, "场景值参数错误");
@@ -252,6 +266,28 @@ public class AppOrderController extends BaseController {
     public R<OrderPayResultVo> queryPayOrderInfo(@RequestParam("orderNo") String orderNo) {
         Long userId = super.getUserId();
         return R.ok(appOrderService.queryPayResultByOrderNo(userId, orderNo));
+    }
+
+    /**
+     * 查询模拟支付开关；生产环境始终返回false。
+     */
+    @GetMapping("/mockPayConfig")
+    public R<MockPayVo> mockPayConfig() {
+        MockPayVo config = mockPaymentService.config();
+        config.setH5Payment(wxH5PayProperties.isEnabled());
+        return R.ok(config);
+    }
+
+    /**
+     * 模拟支付，仅后端推进订单状态。
+     */
+    @PostMapping("/mockPay")
+    public R<MockPayVo> mockPay(@Validated @RequestBody OrderNoDto dto) {
+        return R.ok(mockPaymentService.pay(super.getUserId(), dto.getOrderId()));
+    }
+
+    private WxPayInfoVo genPayInfo(Long userId, OrderEntity order) {
+        return appOrderService.genPayInfo(userId, order.getId());
     }
 
     /**

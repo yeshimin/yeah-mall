@@ -9,6 +9,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.wechat.pay.java.service.payments.model.Transaction;
 import com.yeshimin.yeahboot.common.common.config.mybatis.QueryHelper;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.enums.OrderStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.OrderTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.GroupBuyGroupStatusEnum;
@@ -28,11 +29,13 @@ import com.yeshimin.yeahboot.merchant.domain.dto.*;
 import com.yeshimin.yeahboot.merchant.domain.vo.OrderDetailVo;
 import com.yeshimin.yeahboot.merchant.domain.vo.OrderGroupBuyInfoVo;
 import com.yeshimin.yeahboot.service.JuheExpService;
+import com.yeshimin.yeahboot.service.DistributionCommissionService;
 import com.yeshimin.yeahboot.service.MemberPointsService;
 import com.yeshimin.yeahboot.service.OrderService;
 import com.yeshimin.yeahboot.service.RefundDispatchService;
 import com.yeshimin.yeahboot.service.ShopSettlementService;
 import com.yeshimin.yeahboot.service.GroupBuyTradeService;
+import com.yeshimin.yeahboot.service.InventoryService;
 import com.yeshimin.yeahboot.service.WxPayService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,8 +74,10 @@ public class MchOrderService {
     private final WxPayService wxPayService;
     private final OrderService orderService;
     private final GroupBuyTradeService groupBuyTradeService;
+    private final InventoryService inventoryService;
     private final MemberPointsService memberPointsService;
     private final ShopSettlementService shopSettlementService;
+    private final DistributionCommissionService distributionCommissionService;
     private final RefundDispatchService refundDispatchService;
     private final TransactionTemplate transactionTemplate;
     private final PlatformTransactionManager transactionManager;
@@ -87,10 +92,17 @@ public class MchOrderService {
      * 查询店铺订单
      */
     public IPage<OrderEntity> queryOrder(Long userId, Page<OrderEntity> page, MchOrderQueryDto query) {
+        query.normalizeDateRanges();
         // 权限检查和控制
         permissionService.checkMchAndShop(userId, query);
 
         LambdaQueryWrapper<OrderEntity> wrapper = QueryHelper.getQueryWrapper(query);
+        if (query.getCreateTimeStart() != null && query.getCreateTimeEnd() != null) {
+            wrapper.between(OrderEntity::getCreateTime, query.getCreateTimeStart(), query.getCreateTimeEnd());
+        }
+        if (query.getPaySuccessTimeStart() != null && query.getPaySuccessTimeEnd() != null) {
+            wrapper.between(OrderEntity::getPaySuccessTime, query.getPaySuccessTimeStart(), query.getPaySuccessTimeEnd());
+        }
         if (Boolean.TRUE.equals(query.getRefundPending())) {
             // 与经营首页“退款待处理”指标保持相同口径。
             wrapper.eq(OrderEntity::getStatus, OrderStatusEnum.REFUND.getValue())
@@ -110,8 +122,13 @@ public class MchOrderService {
     public OrderDetailVo queryOrderDetail(Long userId, Long id) {
         // 检查：订单是否存在
         OrderEntity order = orderRepo.getOneById(id);
+        if (order == null) {
+            throw new BaseException("订单不存在");
+        }
         // 检查：订单是否属于该商家
-        permissionService.checkMch(userId, order);
+        if (order.getMchId() == null || !Objects.equals(order.getMchId(), userId)) {
+            throw new BaseException("无该订单权限");
+        }
 
         // 查询订单明细
         List<OrderItemEntity> orderItems = orderItemRepo.findListByOrderId(order.getId());
@@ -191,6 +208,15 @@ public class MchOrderService {
                 order.getId(), OrderStatusEnum.WAIT_SHIP.getValue(), OrderStatusEnum.WAIT_RECEIVE.getValue());
         if (!updateStatusSuccess) {
             throw new RuntimeException("订单发货失败，请稍后重试");
+        }
+
+        // 仅普通订单存在锁定库存；状态CAS成功后扣锁定和账面，失败会回滚订单状态。
+        if (OrderTypeEnum.NORMAL.equalsValue(order.getOrderType())) {
+            List<OrderItemEntity> orderItems = orderItemRepo.findListByOrderId(order.getId());
+            for (OrderItemEntity item : orderItems) {
+                inventoryService.ship(item.getSkuId(), item.getQuantity(), order.getOrderNo(),
+                        InventoryConsts.BIZ_ORDER_SHIP + ":" + order.getOrderNo() + ":" + item.getId());
+            }
         }
 
         // 更新订单
@@ -359,9 +385,10 @@ public class MchOrderService {
         order.setStatus(OrderStatusEnum.COMPLETED.getValue());
         order.setReceiveTime(receiveTime);
         order.setReceiveRemark(receiveRemark);
-        // 商家代确认收货与会员确认收货共享订单完成奖励，按订单ID确保只发放一次。
+        // 商家代确认收货与会员确认收货均立即发放积分；成长值统一由到期任务延迟发放。
         memberPointsService.grantForOrderComplete(order);
         shopSettlementService.recordOrderCompleted(order);
+        distributionCommissionService.activateForOrder(order);
     }
 
     /**
@@ -416,6 +443,9 @@ public class MchOrderService {
      * 创建稳定退款任务（首版全额退款，测试阶段固定退1分）。
      */
     private Long createRefundTask(OrderEntity order) {
+        if (OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())) {
+            groupBuyTradeService.markRefunding(order.getId());
+        }
         // TODO 切换生产支付后，改为订单最终应付金额；测试阶段固定退1分。
         BigDecimal totalAmount = BigDecimal.valueOf(WxPayService.TEST_PAYMENT_AMOUNT_FEN, 2);
         // 首版仅支持全额退款，因此退款金额与测试支付金额一致。

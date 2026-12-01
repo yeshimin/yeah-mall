@@ -94,8 +94,7 @@ public class ProductSpuImageService extends BaseService {
         // 查询
         List<ProductSpuImageEntity> listEntity = productSpuImageRepo.findListByIds(ids);
         for (ProductSpuImageEntity entity : listEntity) {
-            // 删除文件
-            storageManager.delete(entity.getImageUrl());
+            storageManager.unmarkUse(entity.getImageUrl());
         }
 
         return productSpuImageRepo.removeByIds(ids);

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.enums.GroupBuyActivityStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.GroupBuyApplyAuditStatusEnum;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuyActivityEntity;
@@ -22,6 +23,7 @@ import com.yeshimin.yeahboot.data.repository.GroupBuySpuRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSkuRepo;
 import com.yeshimin.yeahboot.merchant.domain.dto.GroupBuyApplySkuItemDto;
 import com.yeshimin.yeahboot.merchant.domain.dto.GroupBuyApplySubmitDto;
+import com.yeshimin.yeahboot.service.InventoryService;
 import com.yeshimin.yeahboot.storage.StorageManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -51,6 +53,7 @@ public class MchGroupBuyActivityService {
     private final GroupBuySpuImageRepo groupBuySpuImageRepo;
     private final ProductSkuRepo productSkuRepo;
     private final PermissionService permissionService;
+    private final InventoryService inventoryService;
     private final StorageManager storageManager;
     /**
      * 查询商家可见活动
@@ -64,7 +67,7 @@ public class MchGroupBuyActivityService {
                         GroupBuyActivityStatusEnum.APPLY_FINISHED.getValue(),
                         GroupBuyActivityStatusEnum.ACTIVITY_STARTED.getValue())
                 .orderByAsc(GroupBuyActivityEntity::getSort)
-                .orderByDesc(GroupBuyActivityEntity::getCreateTime);
+                .orderByDesc(GroupBuyActivityEntity::getCreateTime, GroupBuyActivityEntity::getId);
         if (query.getName() != null && !query.getName().trim().isEmpty()) {
             wrapper.like(GroupBuyActivityEntity::getName, query.getName().trim());
         }
@@ -191,6 +194,11 @@ public class MchGroupBuyActivityService {
             return groupBuySku;
         }).collect(Collectors.toList());
         groupBuySkuRepo.saveBatch(groupBuySkus);
+        for (GroupBuySkuEntity groupBuySku : groupBuySkus) {
+            inventoryService.auditGroupBuy(groupBuySku.getId(), groupBuySku.getStock(), InventoryConsts.BIZ_SKU_INIT,
+                    String.valueOf(groupBuySku.getId()), InventoryConsts.POOL_GROUP_BUY + ":SKU_INIT:" + groupBuySku.getId(),
+                    String.valueOf(userId));
+        }
 
         // 只有显式上传的轮播图才入拼团图片表，空列表表示整组继承源商品轮播图。
         List<GroupBuySpuImageEntity> images = customImages.stream().map(image -> {

@@ -4,22 +4,22 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.wechat.pay.java.service.payments.model.Transaction;
 import com.wechat.pay.java.service.refund.model.Refund;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.enums.GroupBuyGroupStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.GroupBuyOrderStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.OrderStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.RefundStatusEnum;
+import com.yeshimin.yeahboot.data.common.enums.RefundTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.WxRefundStatusEnum;
+import com.yeshimin.yeahboot.data.domain.dto.InventoryCommand;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuyGroupEntity;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuyOrderEntity;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuySkuEntity;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
-import com.yeshimin.yeahboot.data.domain.entity.OrderCouponEntity;
 import com.yeshimin.yeahboot.data.domain.entity.OrderRefundEntity;
 import com.yeshimin.yeahboot.data.repository.GroupBuyGroupRepo;
 import com.yeshimin.yeahboot.data.repository.GroupBuyOrderRepo;
 import com.yeshimin.yeahboot.data.repository.GroupBuySkuRepo;
-import com.yeshimin.yeahboot.data.repository.MchCouponRepo;
-import com.yeshimin.yeahboot.data.repository.MemberCouponRepo;
 import com.yeshimin.yeahboot.data.repository.OrderCouponRepo;
 import com.yeshimin.yeahboot.data.repository.OrderRefundRepo;
 import com.yeshimin.yeahboot.data.repository.OrderRepo;
@@ -53,11 +53,9 @@ public class GroupBuyTradeService {
     private final GroupBuyGroupRepo groupBuyGroupRepo;
     private final GroupBuySkuRepo groupBuySkuRepo;
     private final ProductSkuRepo productSkuRepo;
+    private final InventoryService inventoryService;
     private final OrderRepo orderRepo;
     private final OrderRefundRepo orderRefundRepo;
-    private final OrderCouponRepo orderCouponRepo;
-    private final MemberCouponRepo memberCouponRepo;
-    private final MchCouponRepo mchCouponRepo;
     private final WxPayService wxPayService;
     private final OrderService orderService;
     private final RefundDispatchService refundDispatchService;
@@ -137,11 +135,14 @@ public class GroupBuyTradeService {
         if (groupBuyOrder == null || !GroupBuyOrderStatusEnum.WAIT_PAY.equalsValue(groupBuyOrder.getStatus())) {
             return;
         }
-        groupBuyOrderRepo.lambdaUpdate()
+        boolean closed = groupBuyOrderRepo.lambdaUpdate()
                 .eq(GroupBuyOrderEntity::getId, groupBuyOrder.getId())
                 .eq(GroupBuyOrderEntity::getStatus, GroupBuyOrderStatusEnum.WAIT_PAY.getValue())
                 .set(GroupBuyOrderEntity::getStatus, GroupBuyOrderStatusEnum.CLOSED.getValue())
                 .update();
+        if (!closed) {
+            return;
+        }
 
         // 团长未支付时整个团尚未对外开放，直接关闭该团。
         if (Boolean.TRUE.equals(groupBuyOrder.getIsLeader())) {
@@ -157,6 +158,35 @@ public class GroupBuyTradeService {
         // 非团长待支付订单关闭后，释放其占用的席位，使其他用户可以继续参团。
         groupBuyGroupRepo.decreaseReservedMemberCountIfForming(
                 groupBuyOrder.getGroupId(), GroupBuyGroupStatusEnum.FORMING.getValue());
+    }
+
+    /**
+     * 人工退款任务创建前同步拼团参与状态，确保退款成功回调可以命中状态条件更新。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void markRefunding(Long orderId) {
+        GroupBuyOrderEntity groupBuyOrder = groupBuyOrderRepo.lambdaQuery()
+                .eq(GroupBuyOrderEntity::getOrderId, orderId).one();
+        if (groupBuyOrder == null) {
+            throw new BaseException("拼团参与记录不存在");
+        }
+        if (GroupBuyOrderStatusEnum.REFUNDING.equalsValue(groupBuyOrder.getStatus())) {
+            return;
+        }
+        boolean refunding = groupBuyOrderRepo.lambdaUpdate()
+                .eq(GroupBuyOrderEntity::getId, groupBuyOrder.getId())
+                .eq(GroupBuyOrderEntity::getOrderId, orderId)
+                .in(GroupBuyOrderEntity::getStatus, GroupBuyOrderStatusEnum.PAID.getValue(),
+                        GroupBuyOrderStatusEnum.REFUND_FAILED.getValue())
+                .set(GroupBuyOrderEntity::getStatus, GroupBuyOrderStatusEnum.REFUNDING.getValue())
+                .update();
+        if (!refunding) {
+            GroupBuyOrderEntity current = groupBuyOrderRepo.lambdaQuery()
+                    .eq(GroupBuyOrderEntity::getOrderId, orderId).one();
+            if (current == null || !GroupBuyOrderStatusEnum.REFUNDING.equalsValue(current.getStatus())) {
+                throw new BaseException("拼团参与状态已变化，暂时无法创建退款");
+            }
+        }
     }
 
     /**
@@ -178,22 +208,46 @@ public class GroupBuyTradeService {
             return;
         }
 
+        // 仅退款中状态代表实际已支付；状态CAS成功后扣减团人数，失败则回滚本次状态变更以便重试。
+        if (!groupBuyGroupRepo.decreaseMemberCountAfterRefund(groupBuyOrder.getGroupId())) {
+            throw new BaseException("拼团人数扣减失败，请稍后重试");
+        }
+
         OrderEntity order = orderRepo.findOneById(groupBuyOrder.getOrderId());
-        // 已发货或已签收的仅退款不回补库存，避免用户保留商品时产生虚增库存。
-        if (order == null || order.getShipTime() != null) {
+        // 未发货订单直接回补；已发货订单仅在退货退款且商家确认收货后回补。
+        boolean shouldRestoreStock = order != null && (order.getShipTime() == null
+                || (RefundTypeEnum.RETURN_REFUND.equalsValue(order.getRefundType())
+                && order.getReturnReceiveTime() != null));
+        if (!shouldRestoreStock) {
+            // 优惠券由OrderService.applyRefundSuccessCompensation在退款成功后统一释放，此处不重复处理。
             return;
         }
 
         // 退款回调可能重复投递，只有首次从退款中切为已退款时才回补库存。
-        GroupBuySkuEntity groupBuySku = groupBuySkuRepo.findOneById(groupBuyOrder.getGroupBuySkuId());
+        // 与活动结束释放库存共用行锁，避免依据过期的预占状态重复回补到不同库存池。
+        GroupBuySkuEntity groupBuySku = groupBuySkuRepo.findOneByIdForUpdate(groupBuyOrder.getGroupBuySkuId());
         if (groupBuySku == null) {
             return;
         }
         // 活动结算前回补活动库存；结算后活动库存已释放，直接回补源SKU。
         if (Boolean.TRUE.equals(groupBuySku.getIsStockReserved())) {
             groupBuySkuRepo.increaseStock(groupBuySku.getId(), 1);
+            inventoryService.auditGroupBuy(groupBuySku.getId(), 1, InventoryConsts.BIZ_REFUND_RESTOCK,
+                    orderNo, InventoryConsts.POOL_GROUP_BUY + ":REFUND:" + groupBuyOrder.getId(),
+                    InventoryConsts.OPERATOR_SYSTEM);
         } else {
             productSkuRepo.increaseStock(groupBuySku.getSkuId(), 1);
+            inventoryService.recordExistingSourceDelta(InventoryCommand.builder()
+                    .skuId(groupBuySku.getSkuId())
+                    .shopId(groupBuySku.getShopId())
+                    .spuId(groupBuySku.getSpuId())
+                    .availableDelta(1)
+                    .bizType(InventoryConsts.BIZ_REFUND_RESTOCK)
+                    .bizNo(orderNo)
+                    .idempotentKey(InventoryConsts.POOL_SOURCE + ":REFUND:" + groupBuyOrder.getId())
+                    .operatorType(InventoryConsts.OPERATOR_SYSTEM)
+                    .operatorName(InventoryConsts.OPERATOR_SYSTEM)
+                    .build());
         }
     }
 
@@ -294,6 +348,8 @@ public class GroupBuyTradeService {
         if (WxRefundStatusEnum.SUCCESS.equalsValue(refundStatus)) {
             if (orderRepo.completeRefund(order.getId(), "微信退款查询同步成功",
                     successTime == null ? LocalDateTime.now() : successTime)) {
+                // 与退款回调保持一致：先执行通用补偿，再处理拼团参与状态和活动库存。
+                orderService.applyRefundSuccessCompensation(order, orderRefund);
                 this.handleRefundSuccess(groupBuyOrder.getOrderNo());
             }
         } else if (WxRefundStatusEnum.CLOSED.equalsValue(refundStatus)
@@ -464,6 +520,8 @@ public class GroupBuyTradeService {
         if (!completed) {
             return;
         }
+        // 成团成功后立即解除订单待成团状态，不等待活动结束Job。
+        this.settleSuccessfulGroupOrders(group.getId());
     }
 
     /**
@@ -508,26 +566,12 @@ public class GroupBuyTradeService {
                 .set(OrderEntity::getRefundConfirmTime, LocalDateTime.now())
                 .set(OrderEntity::getRefundConfirmRemark, "拼团活动结束未成团，系统自动退款")
                 .update();
-        // 自动退款后释放占用优惠券，会员可继续使用。
-        this.releaseCoupon(order.getId());
+        // 优惠券在退款成功后的通用补偿中释放，创建退款任务时不能提前恢复。
 
         // TODO 切换生产支付后，退款金额应使用订单实际支付金额；测试阶段固定退一分钱。
         BigDecimal testAmount = BigDecimal.valueOf(WxPayService.TEST_PAYMENT_AMOUNT_FEN, 2);
         OrderRefundEntity refund = refundDispatchService.createTask(
                 order, testAmount, testAmount, "拼团活动结束未成团，系统自动退款");
         return refund.getId();
-    }
-
-    /**
-     * 释放自动退款订单占用的会员券。
-     */
-    private void releaseCoupon(Long orderId) {
-        OrderCouponEntity orderCoupon =
-                orderCouponRepo.findOneByOrderId(orderId);
-        if (orderCoupon != null
-                && memberCouponRepo.releaseCoupon(orderCoupon.getMemberCouponId())) {
-            // 仅首次成功恢复会员券时回退商家券使用次数，保证重复退款通知幂等。
-            mchCouponRepo.decreaseUsed(orderCoupon.getCouponId());
-        }
     }
 }

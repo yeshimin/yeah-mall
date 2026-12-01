@@ -15,6 +15,7 @@ import com.yeshimin.yeahboot.data.repository.*;
 import com.yeshimin.yeahboot.merchant.domain.dto.*;
 import com.yeshimin.yeahboot.merchant.domain.vo.ProductSpuDetailVo;
 import com.yeshimin.yeahboot.merchant.domain.vo.ProductSpuVo;
+import com.yeshimin.yeahboot.service.OrderSnapshotStorageService;
 import com.yeshimin.yeahboot.storage.StorageManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,8 +44,15 @@ public class ProductSpuService {
     private final ProductCategoryRepo productCategoryRepo;
     private final ProductSpuDetailImageRepo productSpuDetailImageRepo;
     private final ProductSpuImageRepo productSpuImageRepo;
+    private final OrderItemRepo orderItemRepo;
+    private final PointsOrderRepo pointsOrderRepo;
+    private final SeckillSpuRepo seckillSpuRepo;
+    private final GroupBuySpuRepo groupBuySpuRepo;
 
     private final StorageManager storageManager;
+    private final OrderSnapshotStorageService orderSnapshotStorageService;
+
+    private final ProductVideoValidationService productVideoValidationService;
 
     @Transactional(rollbackFor = Exception.class)
     public ProductSpuEntity create(Long userId, ProductSpuCreateDto dto) {
@@ -57,17 +65,33 @@ public class ProductSpuService {
             throw new BaseException("同一个店铺下，SPU名称不能重复");
         }
 
+        String videoFileKey = StrUtil.blankToDefault(dto.getVideoFileKey(), "").trim();
+        String videoCoverFileKey = StrUtil.blankToDefault(dto.getVideoCoverFileKey(), "").trim();
+        if (StrUtil.isBlank(videoFileKey) && StrUtil.isNotBlank(videoCoverFileKey)) {
+            throw new BaseException("请先选择商品视频");
+        }
+        productVideoValidationService.validate(videoFileKey, videoCoverFileKey);
+
         ProductSpuEntity spu = new ProductSpuEntity();
         spu.setMchId(userId);
         spu.setShopId(dto.getShopId());
         spu.setCategoryId(dto.getCategoryId());
         spu.setName(dto.getName());
         spu.setSubtitle(StrUtil.blankToDefault(dto.getSubtitle(), "").trim());
+        spu.setVideoFileKey(videoFileKey);
+        spu.setVideoCoverFileKey(videoCoverFileKey);
         spu.setDetailDesc(dto.getDetailDesc());
         // 新商品完成图片和SKU配置后，再由商家主动上架。
         spu.setIsEnabled(false);
         boolean r = productSpuRepo.save(spu);
         log.debug("spu.save.result：{}", r);
+
+        if (StrUtil.isNotBlank(videoFileKey)) {
+            storageManager.markUse(videoFileKey);
+        }
+        if (StrUtil.isNotBlank(videoCoverFileKey)) {
+            storageManager.markUse(videoCoverFileKey);
+        }
 
         // 设置规格
         ProductSpuSpecSetDto specs = new ProductSpuSpecSetDto();
@@ -99,7 +123,7 @@ public class ProductSpuService {
         String newKey = dto.getMainImage();
         // 按需释放旧图片
         if (StrUtil.isNotBlank(entity.getMainImage()) && !entity.getMainImage().equals(newKey)) {
-            storageManager.unmarkUse(entity.getMainImage());
+            orderSnapshotStorageService.releaseIfUnreferenced(entity.getMainImage());
         }
 
         // 更新记录
@@ -140,7 +164,7 @@ public class ProductSpuService {
                 wrapper.eq(ProductSpuEntity::getCategoryId, categoryId);
             }
         }
-        wrapper.orderByDesc(ProductSpuEntity::getCreateTime);
+        wrapper.orderByDesc(ProductSpuEntity::getCreateTime, ProductSpuEntity::getId);
         IPage<ProductSpuEntity> pageResult = productSpuRepo.page(page, wrapper);
 
         // 查询分类信息
@@ -190,36 +214,93 @@ public class ProductSpuService {
         // 权限检查和控制
         permissionService.checkMchAndShop(userId, dto);
 
-        ProductSpuEntity old = productSpuRepo.getOneById(dto.getId());
+        ProductSpuEntity old = permissionService.getSpu(dto.getShopId(), dto.getId());
 
         // 检查：商品只能挂载到当前店铺的二级分类。
-        if (dto.getCategoryId() != null && !Objects.equals(dto.getCategoryId(), old.getCategoryId())) {
-            this.checkLeafCategory(dto.getShopId(), dto.getCategoryId());
+        if (dto.getCategoryId() != null) {
+            if (dto.getCategoryId() <= 0) {
+                throw new BaseException("商品分类ID必须大于0");
+            }
+            if (!Objects.equals(dto.getCategoryId(), old.getCategoryId())) {
+                this.checkLeafCategory(dto.getShopId(), dto.getCategoryId());
+            }
         }
-        // 检查：同一个商品SPU下，SKU名称不能重复
-        if (StrUtil.isNotBlank(dto.getName()) && !Objects.equals(old.getName(), dto.getName())) {
-            if (productSpuRepo.countByShopIdAndName(dto.getShopId(), dto.getName()) > 0) {
+        // 检查：同一个店铺下，SPU名称不能重复。
+        if (dto.getName() != null) {
+            if (StrUtil.isBlank(dto.getName())) {
+                throw new BaseException("商品名称不能为空");
+            }
+            if (!Objects.equals(old.getName(), dto.getName())
+                    && productSpuRepo.countByShopIdAndName(dto.getShopId(), dto.getName()) > 0) {
                 throw new BaseException("同一个店铺下，SPU名称不能重复");
             }
         }
+        this.checkSpecItems(dto.getSpecs());
+        if (dto.getSubtitle() != null && dto.getSubtitle().length() > 128) {
+            throw new BaseException("商品副标题不能超过128个字符");
+        }
 
-        old.setCategoryId(dto.getCategoryId());
-        old.setName(dto.getName());
-        old.setSubtitle(StrUtil.blankToDefault(dto.getSubtitle(), "").trim());
-        old.setDetailDesc(dto.getDetailDesc());
+        String oldVideoFileKey = old.getVideoFileKey();
+        String oldVideoCoverFileKey = old.getVideoCoverFileKey();
+        String videoFileKey = dto.getVideoFileKey() == null
+                ? oldVideoFileKey : dto.getVideoFileKey().trim();
+        String videoCoverFileKey = dto.getVideoCoverFileKey() == null
+                ? oldVideoCoverFileKey : dto.getVideoCoverFileKey().trim();
+        // 仅在明确修改媒体时校验组合；null 保留的字段不能被隐式改写。
+        if ((dto.getVideoFileKey() != null || dto.getVideoCoverFileKey() != null)
+                && StrUtil.isBlank(videoFileKey) && StrUtil.isNotBlank(videoCoverFileKey)) {
+            throw new BaseException("请先选择商品视频");
+        }
+        if (!Objects.equals(videoFileKey, oldVideoFileKey)
+                || !Objects.equals(videoCoverFileKey, oldVideoCoverFileKey)) {
+            productVideoValidationService.validate(videoFileKey, videoCoverFileKey);
+        }
+
+        // null 表示保留原值；subtitle 仅做既有 trim，空字符串也必须写回。
+        if (dto.getCategoryId() != null) {
+            old.setCategoryId(dto.getCategoryId());
+        }
+        if (dto.getName() != null) {
+            old.setName(dto.getName());
+        }
+        if (dto.getSubtitle() != null) {
+            old.setSubtitle(dto.getSubtitle().trim());
+        }
+        if (dto.getDetailDesc() != null) {
+            old.setDetailDesc(dto.getDetailDesc());
+        }
+        boolean videoChanged = !Objects.equals(videoFileKey, oldVideoFileKey);
+        boolean coverChanged = !Objects.equals(videoCoverFileKey, oldVideoCoverFileKey);
+        old.setVideoFileKey(videoFileKey);
+        old.setVideoCoverFileKey(videoCoverFileKey);
         boolean r = productSpuRepo.updateById(old);
         log.debug("update.result：{}", r);
 
-        // 设置规格
-        ProductSpuSpecSetDto specs = new ProductSpuSpecSetDto();
-        specs.setMchId(dto.getMchId());
-        specs.setShopId(dto.getShopId());
-        specs.setSpuId(old.getId());
-        specs.setSpecs(dto.getSpecs());
-        this.setSpec(userId, specs);
+        if (videoChanged) {
+            storageManager.unmarkUse(oldVideoFileKey);
+            if (StrUtil.isNotBlank(videoFileKey)) {
+                storageManager.markUse(videoFileKey);
+            }
+        }
+        if (coverChanged) {
+            storageManager.unmarkUse(oldVideoCoverFileKey);
+            if (StrUtil.isNotBlank(videoCoverFileKey)) {
+                storageManager.markUse(videoCoverFileKey);
+            }
+        }
 
-        // 按需更新详情描述富文本中的图片记录
-        if (CollectionUtil.isNotEmpty(dto.getDetailImages())) {
+        // null 表示保留规格，空列表表示明确清空；仍由 setSpec 校验规格及选项权限。
+        if (dto.getSpecs() != null) {
+            ProductSpuSpecSetDto specs = new ProductSpuSpecSetDto();
+            specs.setMchId(dto.getMchId());
+            specs.setShopId(dto.getShopId());
+            specs.setSpuId(old.getId());
+            specs.setSpecs(dto.getSpecs());
+            this.setSpec(userId, specs);
+        }
+
+        // null 表示未修改详情图，空数组表示明确清空。
+        if (dto.getDetailImages() != null) {
             // unmarkUse
             List<ProductSpuDetailImageEntity> oldDetailImagesEntity =
                     productSpuDetailImageRepo.findListBySpuId(old.getId());
@@ -273,6 +354,23 @@ public class ProductSpuService {
         if (productSpuRepo.countByIdsAndNotMchId(userId, ids) > 0) {
             throw new BaseException("包含无权限数据");
         }
+        List<ProductSpuEntity> spus = productSpuRepo.listByIds(ids);
+        if (spus.size() != new HashSet<>(ids).size()) {
+            throw new BaseException("部分商品不存在");
+        }
+        List<Long> skuIds = productSkuRepo.lambdaQuery()
+                .select(ProductSkuEntity::getId)
+                .in(ProductSkuEntity::getSpuId, ids)
+                .list().stream().map(ProductSkuEntity::getId).collect(Collectors.toList());
+        if (productSkuRepo.lambdaQuery().in(ProductSkuEntity::getSpuId, ids)
+                .gt(ProductSkuEntity::getLockedStock, 0).count() > 0
+                || (!skuIds.isEmpty() && orderItemRepo.lambdaQuery()
+                        .in(OrderItemEntity::getSkuId, skuIds).count() > 0)
+                || pointsOrderRepo.lambdaQuery().in(PointsOrderEntity::getSpuId, ids).count() > 0
+                || seckillSpuRepo.lambdaQuery().in(SeckillSpuEntity::getSpuId, ids).count() > 0
+                || groupBuySpuRepo.lambdaQuery().in(GroupBuySpuEntity::getSpuId, ids).count() > 0) {
+            throw new BaseException("商品已有订单、活动或锁定库存，不能删除；请下架商品");
+        }
 
         // 删除sku规格配置
         productSkuSpecRepo.deleteBySpuIds(ids);
@@ -287,7 +385,9 @@ public class ProductSpuService {
             ProductSpuEntity spu = productSpuRepo.getOneById(id);
 
             // 主图 释放
-            storageManager.unmarkUse(spu.getMainImage());
+            orderSnapshotStorageService.releaseIfUnreferenced(spu.getMainImage());
+            storageManager.unmarkUse(spu.getVideoFileKey());
+            storageManager.unmarkUse(spu.getVideoCoverFileKey());
 
             // 轮播图 释放+删除
             List<ProductSpuImageEntity> listSpuImage = productSpuImageRepo.findListBySpuId(id);
@@ -322,6 +422,36 @@ public class ProductSpuService {
         }
         if (!Objects.equals(category.getLevel(), 2) || productCategoryRepo.countByParentId(category.getId()) > 0) {
             throw new BaseException("商品只能挂载到二级分类");
+        }
+    }
+
+    /**
+     * 校验待更新的规格项，避免空列表以外的非法结构在保存阶段产生空指针或数据库异常。
+     */
+    private void checkSpecItems(List<SpecOptDto> specs) {
+        if (specs == null) {
+            return;
+        }
+        Set<Long> specIds = new HashSet<>();
+        for (SpecOptDto spec : specs) {
+            if (spec == null || spec.getSpecId() == null || spec.getSpecId() <= 0) {
+                throw new BaseException("商品规格ID不能为空且必须大于0");
+            }
+            if (!specIds.add(spec.getSpecId())) {
+                throw new BaseException("商品规格ID不能重复");
+            }
+            if (spec.getOptIds() == null || spec.getOptIds().isEmpty()) {
+                throw new BaseException("规格选项ID集合不能为空");
+            }
+            Set<Long> optIds = new HashSet<>();
+            for (Long optId : spec.getOptIds()) {
+                if (optId == null || optId <= 0) {
+                    throw new BaseException("规格选项ID不能为空且必须大于0");
+                }
+                if (!optIds.add(optId)) {
+                    throw new BaseException("规格选项ID不能重复");
+                }
+            }
         }
     }
 

@@ -48,8 +48,11 @@ public class AdminGroupBuyActivityService {
     /**
      * 分页查询活动列表（含报名与通过商品数量）
      */
-    public Page<GroupBuyActivityEntity> query(Page<GroupBuyActivityEntity> page, String keyword, Boolean isEnabled) {
+    public Page<GroupBuyActivityEntity> query(Page<GroupBuyActivityEntity> page, String keyword, Boolean isEnabled, String status) {
         LambdaQueryWrapper<GroupBuyActivityEntity> wrapper = buildQueryWrapper(keyword, isEnabled);
+        if (StrUtil.isNotBlank(status)) {
+            wrapper.eq(GroupBuyActivityEntity::getStatus, status);
+        }
         wrapper.orderByAsc(GroupBuyActivityEntity::getSort).orderByAsc(GroupBuyActivityEntity::getId);
         Page<GroupBuyActivityEntity> result = groupBuyActivityRepo.page(page, wrapper);
         List<GroupBuyActivityEntity> records = result.getRecords();

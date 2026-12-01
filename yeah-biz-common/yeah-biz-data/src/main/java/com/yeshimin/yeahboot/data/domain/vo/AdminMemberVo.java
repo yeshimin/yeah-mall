@@ -50,6 +50,21 @@ public class AdminMemberVo extends BaseDomain {
     private LocalDate birthday;
 
     /**
+     * 成长值
+     */
+    private Long growthValue;
+
+    /**
+     * 会员等级ID
+     */
+    private Long levelId;
+
+    /**
+     * 会员等级名称
+     */
+    private String levelName;
+
+    /**
      * 可用积分
      */
     private Long pointsBalance;

@@ -61,6 +61,16 @@ public class OrderItemEntity extends ShopConditionBaseEntity<OrderItemEntity> {
     private BigDecimal unitPrice;
 
     /**
+     * 商品原价快照
+     */
+    private BigDecimal originalUnitPrice;
+
+    /**
+     * 会员价优惠金额
+     */
+    private BigDecimal memberDiscountAmount;
+
+    /**
      * 商品数量
      */
     private Integer quantity;

@@ -1,9 +1,10 @@
 package com.yeshimin.yeahboot.service;
 
 import com.alibaba.fastjson2.JSON;
+import com.yeshimin.yeahboot.data.domain.vo.CsConversationPresenceVo;
+import com.yeshimin.yeahboot.ws.websocket.config.WebSocketProperties;
 import com.yeshimin.yeahboot.ws.websocket.service.WebSocketService;
 import lombok.Data;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.connection.Message;
 import org.springframework.data.redis.connection.MessageListener;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.Duration;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.UUID;
@@ -21,14 +23,61 @@ import java.util.UUID;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class CsRealtimeService implements MessageListener {
 
     public static final String CHANNEL = "yeah-mall:cs:realtime";
+    public static final String ONLINE_KEY_PREFIX = "cs:online:";
+    private static final int DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 30;
 
     private final StringRedisTemplate redisTemplate;
     private final WebSocketService webSocketService;
+    private final Duration onlineTtl;
     private final String instanceId = UUID.randomUUID().toString();
+
+    public CsRealtimeService(StringRedisTemplate redisTemplate, WebSocketService webSocketService,
+                             WebSocketProperties webSocketProperties) {
+        this.redisTemplate = redisTemplate;
+        this.webSocketService = webSocketService;
+        Integer interval = webSocketProperties.getHeartbeat() == null
+                ? null : webSocketProperties.getHeartbeat().getInterval();
+        long heartbeatSeconds = interval == null || interval <= 0
+                ? DEFAULT_HEARTBEAT_INTERVAL_SECONDS : interval.longValue();
+        // 在线状态保留3个心跳周期，容忍偶发心跳抖动且不会长期滞留。
+        this.onlineTtl = Duration.ofSeconds(heartbeatSeconds * 3);
+    }
+
+    /**
+     * 刷新用户在线状态，商家主体ID即mchId，不使用客服员工ID。
+     */
+    public void markOnline(String subject, String userId) {
+        if (subject == null || userId == null) {
+            return;
+        }
+        try {
+            redisTemplate.opsForValue().set(ONLINE_KEY_PREFIX + subject + ":" + userId, "1", onlineTtl);
+        } catch (Exception exception) {
+            log.warn("刷新客服在线状态失败: {}:{}", subject, userId);
+        }
+    }
+
+    public boolean isOnline(String subject, String userId) {
+        if (subject == null || userId == null) {
+            return false;
+        }
+        try {
+            return Boolean.TRUE.equals(redisTemplate.hasKey(ONLINE_KEY_PREFIX + subject + ":" + userId));
+        } catch (Exception exception) {
+            log.warn("查询客服在线状态失败: {}:{}", subject, userId);
+            return false;
+        }
+    }
+
+    public CsConversationPresenceVo getPresence(Long memberId, Long mchId) {
+        CsConversationPresenceVo vo = new CsConversationPresenceVo();
+        vo.setMemberOnline(this.isOnline("app", String.valueOf(memberId)));
+        vo.setMchOnline(this.isOnline("mch", String.valueOf(mchId)));
+        return vo;
+    }
 
     /**
      * 在业务事务提交后发布实时消息
@@ -73,8 +122,13 @@ public class CsRealtimeService implements MessageListener {
 
     private void publish(RealtimeMessage realtimeMessage) {
         // 先覆盖目标连接恰好位于当前进程的场景。
-        webSocketService.sendMessageToUser(
-                realtimeMessage.getMessage(), realtimeMessage.getSubject(), realtimeMessage.getUserId());
+        try {
+            webSocketService.sendMessageToUser(
+                    realtimeMessage.getMessage(), realtimeMessage.getSubject(), realtimeMessage.getUserId());
+        } catch (Exception exception) {
+            // 本机推送失败不能影响已经提交的聊天消息，也不能阻断其他实例接收广播。
+            log.error("推送客服本机实时消息失败", exception);
+        }
         realtimeMessage.setSourceInstanceId(instanceId);
         try {
             // 其他运行实例收到广播后，只向各自持有的目标会话推送。

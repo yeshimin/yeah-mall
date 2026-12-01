@@ -11,6 +11,7 @@ import com.manticoresearch.client.model.SearchResponse;
 import com.yeshimin.yeahboot.app.common.enums.ProductSortEnum;
 import com.yeshimin.yeahboot.common.common.consts.FulltextTableConsts;
 import com.yeshimin.yeahboot.common.common.properties.ManticoreSearchProperties;
+import com.yeshimin.yeahboot.common.service.CacheService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,18 +20,87 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AppFullTextSearchService {
 
+    private static final String ENABLED_CACHE_KEY = "app:product:search:manticore-enabled";
+    private static final int CONNECT_TIMEOUT_MS = 500;
+    private static final int READ_TIMEOUT_MS = 1000;
+    private static final int FAILURE_THRESHOLD = 3;
+    private static final long CIRCUIT_COOLDOWN_NANOS = TimeUnit.SECONDS.toNanos(30L);
+
     private final ManticoreSearchProperties properties;
+    private final CacheService cacheService;
+    private final AtomicInteger consecutiveFailures = new AtomicInteger();
+    private volatile long circuitOpenedAtNanos;
 
     /**
-     * 搜索商品
+     * 搜索商品；业务开关关闭、短超时或连续失败时直接交由调用方降级SQL。
      */
     public SearchResponse searchProduct(String keyword, ProductSortEnum sortEnum, String scrollToken, Integer size) {
+        if (!this.isManticoreEnabled() || this.isCircuitOpen()) {
+            throw new IllegalStateException("商品全文检索当前不可用");
+        }
+        try {
+            SearchResponse response = this.doSearchProduct(keyword, sortEnum, scrollToken, size);
+            if (response == null || response.getHits() == null || Boolean.TRUE.equals(response.getTimedOut())) {
+                throw new IllegalStateException("商品全文检索返回无效结果");
+            }
+            this.resetCircuitBreaker();
+            return response;
+        } catch (RuntimeException exception) {
+            this.recordFailure();
+            throw exception;
+        }
+    }
+
+    /**
+     * 业务层动态开关，缓存为空时默认启用；缓存异常时安全降级SQL。
+     */
+    public void setManticoreEnabled(boolean enabled) {
+        cacheService.set(ENABLED_CACHE_KEY, Boolean.toString(enabled));
+        this.resetCircuitBreaker();
+    }
+
+    public boolean isManticoreEnabled() {
+        try {
+            String value = cacheService.get(ENABLED_CACHE_KEY);
+            return value == null || Boolean.parseBoolean(value);
+        } catch (RuntimeException exception) {
+            log.warn("商品全文检索开关读取失败，降级查询业务库", exception);
+            return false;
+        }
+    }
+
+    public void resetCircuitBreaker() {
+        this.consecutiveFailures.set(0);
+        this.circuitOpenedAtNanos = 0L;
+    }
+
+    private boolean isCircuitOpen() {
+        long openedAt = this.circuitOpenedAtNanos;
+        if (openedAt == 0L) {
+            return false;
+        }
+        if (System.nanoTime() - openedAt >= CIRCUIT_COOLDOWN_NANOS) {
+            this.resetCircuitBreaker();
+            return false;
+        }
+        return true;
+    }
+
+    private void recordFailure() {
+        if (this.consecutiveFailures.incrementAndGet() >= FAILURE_THRESHOLD) {
+            this.circuitOpenedAtNanos = System.nanoTime();
+        }
+    }
+
+    private SearchResponse doSearchProduct(String keyword, ProductSortEnum sortEnum, String scrollToken, Integer size) {
         // 处理排序逻辑
         List<Object> sort = new ArrayList<>();
         if (sortEnum == ProductSortEnum.SALES_ASC) {
@@ -65,9 +135,7 @@ public class AppFullTextSearchService {
         idSortItem.put("id", idOrderItem);
         sort.add(idSortItem);
 
-        SearchResponse response = this.search(FulltextTableConsts.PRODUCT, keyword, sort, scrollToken, size);
-        log.info("Search response: {}", response);
-        return response;
+        return this.search(FulltextTableConsts.PRODUCT, keyword, sort, scrollToken, size);
     }
 
     // ================================================================================
@@ -128,6 +196,8 @@ public class AppFullTextSearchService {
     private ApiClient newClient() {
         ApiClient client = new ApiClient();
         client.setBasePath(properties.getBasePath());
+        client.setConnectTimeout(CONNECT_TIMEOUT_MS);
+        client.setReadTimeout(READ_TIMEOUT_MS);
         return client;
     }
 

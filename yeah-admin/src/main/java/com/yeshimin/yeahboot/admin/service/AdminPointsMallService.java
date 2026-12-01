@@ -11,6 +11,7 @@ import com.yeshimin.yeahboot.admin.domain.dto.PointsProductSaveDto;
 import com.yeshimin.yeahboot.admin.domain.dto.PointsProductStatusUpdateDto;
 import com.yeshimin.yeahboot.admin.domain.dto.PointsSkuSaveDto;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.consts.PointsMallConsts;
 import com.yeshimin.yeahboot.data.common.enums.MemberPointsBizTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.PointsFulfillmentTypeEnum;
@@ -32,6 +33,7 @@ import com.yeshimin.yeahboot.data.repository.PointsOrderLogRepo;
 import com.yeshimin.yeahboot.data.repository.PointsOrderRepo;
 import com.yeshimin.yeahboot.data.repository.PointsSkuRepo;
 import com.yeshimin.yeahboot.data.repository.PointsSpuRepo;
+import com.yeshimin.yeahboot.service.InventoryService;
 import com.yeshimin.yeahboot.service.MemberPointsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -40,6 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * 平台积分商城服务
@@ -56,6 +59,7 @@ public class AdminPointsMallService {
     private final MchCouponRepo couponRepo;
     private final DeliveryProviderRepo deliveryProviderRepo;
     private final MemberPointsService pointsService;
+    private final InventoryService inventoryService;
 
     /**
      * 查询积分商品分类
@@ -131,7 +135,7 @@ public class AdminPointsMallService {
                 .like(name != null && !name.trim().isEmpty(), PointsSpuEntity::getName, name)
                 .eq(categoryId != null, PointsSpuEntity::getCategoryId, categoryId)
                 .eq(isEnabled != null, PointsSpuEntity::getIsEnabled, isEnabled)
-                .orderByDesc(PointsSpuEntity::getCreateTime)
+                .orderByDesc(PointsSpuEntity::getCreateTime, PointsSpuEntity::getId)
                 .page(page);
     }
 
@@ -235,6 +239,9 @@ public class AdminPointsMallService {
             PointsSkuEntity entity = BeanUtil.copyProperties(dto, PointsSkuEntity.class);
             entity.setTotalStock(dto.getStock());
             skuRepo.save(entity);
+            inventoryService.auditPoints(entity.getId(), dto.getStock(), InventoryConsts.BIZ_SKU_INIT,
+                    String.valueOf(entity.getId()), InventoryConsts.POOL_POINTS + ":SKU_INIT:" + entity.getId(),
+                    InventoryConsts.OPERATOR_PLATFORM);
             return;
         }
 
@@ -261,6 +268,11 @@ public class AdminPointsMallService {
         skuRepo.updateById(update);
         if (stockDelta != 0 && !skuRepo.adjustStock(old.getId(), stockDelta)) {
             throw new BaseException("SKU库存调整失败");
+        }
+        if (stockDelta != 0) {
+            inventoryService.auditPoints(old.getId(), stockDelta, InventoryConsts.BIZ_SKU_EDIT,
+                    String.valueOf(old.getId()), InventoryConsts.POOL_POINTS + ":SKU_EDIT:" + old.getId() + ":" + UUID.randomUUID(),
+                    InventoryConsts.OPERATOR_PLATFORM);
         }
     }
 
@@ -319,7 +331,7 @@ public class AdminPointsMallService {
                 .like(orderNo != null && !orderNo.trim().isEmpty(), PointsOrderEntity::getOrderNo, orderNo)
                 .eq(memberId != null, PointsOrderEntity::getMemberId, memberId)
                 .eq(status != null && !status.trim().isEmpty(), PointsOrderEntity::getStatus, status)
-                .orderByDesc(PointsOrderEntity::getCreateTime)
+                .orderByDesc(PointsOrderEntity::getCreateTime, PointsOrderEntity::getId)
                 .page(page);
     }
 
@@ -393,6 +405,9 @@ public class AdminPointsMallService {
             throw new BaseException("当前订单不可取消");
         }
         skuRepo.restoreStock(order.getSkuId(), order.getQuantity());
+        inventoryService.auditPoints(order.getSkuId(), order.getQuantity(), InventoryConsts.BIZ_POINTS_CANCEL,
+                order.getOrderNo(), InventoryConsts.POOL_POINTS + ":" + order.getOrderNo() + ":CANCEL",
+                InventoryConsts.OPERATOR_PLATFORM);
         pointsService.refundConsume(order.getMemberId(), order.getTotalPoints(), MemberPointsBizTypeEnum.POINTS_CANCEL,
                 order.getId(), order.getOrderNo(), "平台取消兑换退还积分");
         this.log(order, PointsOrderStatusEnum.PENDING_FULFILLMENT.getValue(),

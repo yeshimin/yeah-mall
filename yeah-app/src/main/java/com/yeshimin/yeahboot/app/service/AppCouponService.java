@@ -26,6 +26,7 @@ import com.yeshimin.yeahboot.data.repository.ProductSkuRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSpuRepo;
 import com.yeshimin.yeahboot.data.repository.ProductCategoryRepo;
 import com.yeshimin.yeahboot.data.repository.GroupBuySkuRepo;
+import com.yeshimin.yeahboot.service.MemberPriceService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -49,6 +50,7 @@ public class AppCouponService {
     private final ProductCategoryRepo productCategoryRepo;
     private final GroupBuySkuRepo groupBuySkuRepo;
     private final MallAppContextService mallAppContextService;
+    private final MemberPriceService memberPriceService;
 
     /**
      * 查询领券中心优惠券列表
@@ -75,8 +77,14 @@ public class AppCouponService {
      */
     @Transactional(rollbackFor = Exception.class)
     public void receive(Long userId, Long couponId) {
-        // 检查：优惠券是否存在
-        MchCouponEntity coupon = mchCouponRepo.getOneById(couponId);
+        // 检查：优惠券是否存在；行锁将同一优惠券的并发领取串行化。
+        MchCouponEntity coupon = mchCouponRepo.findOneByIdForUpdate(couponId);
+        if (coupon == null) {
+            throw new BaseException("优惠券不存在");
+        }
+        if (Boolean.TRUE.equals(coupon.getIsBirthdayCoupon())) {
+            throw new BaseException("生日券由系统自动发放，不能手动领取");
+        }
         mallAppContextService.checkShopVisible(coupon.getShopId());
         // 检查：优惠券是否可用
         if (!coupon.getIsEnabled()) {
@@ -153,7 +161,8 @@ public class AppCouponService {
         for (ProductSkuEntity sku : listSku) {
             // 累加商品总金额
             Integer quantity = mapSkuQuantity.getOrDefault(sku.getId(), 0);
-            BigDecimal itemAmount = sku.getPrice().multiply(BigDecimal.valueOf(quantity.longValue()));
+            BigDecimal itemAmount = memberPriceService.resolve(userId, sku)
+                    .multiply(BigDecimal.valueOf(quantity.longValue()));
             totalAmount = totalAmount.add(itemAmount);
 
             ProductSpuEntity spu = mapSpu.get(sku.getSpuId());

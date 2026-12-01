@@ -15,4 +15,17 @@
         SET s.stock = s.stock + #{quantity}
         WHERE s.id = #{id}
     </update>
+
+    <select id="findOneByIdForUpdate" resultType="com.yeshimin.yeahboot.data.domain.entity.ProductSkuEntity">
+        SELECT * FROM s_product_sku WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <update id="changeStockAndLocked">
+        UPDATE s_product_sku
+        SET stock = stock + #{availableDelta},
+            locked_stock = locked_stock + #{lockedDelta}
+        WHERE id = #{id}
+          AND stock + #{availableDelta} &gt;= 0
+          AND locked_stock + #{lockedDelta} &gt;= 0
+    </update>
 </mapper>

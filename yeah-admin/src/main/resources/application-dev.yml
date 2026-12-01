@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: 10020
 
 spring:
   application:
@@ -292,8 +292,8 @@ yeah-boot:
   # 跨域默认关闭；业务项目按环境配置启用并指定来源白名单。详细配置见CorsProperties类
   cors:
     enabled: true
-    path-pattern: /app/**
+    path-pattern: /**
     allowed-origin-patterns:
-      - http://localhost:[*]
-      - http://127.0.0.1:[\*]
-      - http://192.168.31.59:[\*]
+      - "http://localhost:*"
+      - "http://127.0.0.1:*"
+      - "http://192.168.31.59:*"

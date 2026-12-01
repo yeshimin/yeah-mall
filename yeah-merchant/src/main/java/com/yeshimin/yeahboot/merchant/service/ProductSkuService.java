@@ -11,6 +11,7 @@ import com.yeshimin.yeahboot.common.common.enums.ErrorCodeEnum;
 import com.yeshimin.yeahboot.common.common.enums.StorageTypeEnum;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.common.utils.YsmUtils;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.domain.entity.*;
 import com.yeshimin.yeahboot.data.repository.*;
 import com.yeshimin.yeahboot.merchant.domain.dto.ProductSkuCreateDto;
@@ -19,6 +20,8 @@ import com.yeshimin.yeahboot.merchant.domain.dto.ProductSkuQueryDto;
 import com.yeshimin.yeahboot.merchant.domain.dto.ProductSkuUpdateDto;
 import com.yeshimin.yeahboot.merchant.domain.vo.ProductSkuDetailVo;
 import com.yeshimin.yeahboot.merchant.domain.vo.ProductSkuSpecVo;
+import com.yeshimin.yeahboot.service.InventoryService;
+import com.yeshimin.yeahboot.service.OrderSnapshotStorageService;
 import com.yeshimin.yeahboot.storage.StorageManager;
 import com.yeshimin.yeahboot.storage.common.properties.StorageProperties;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.PostConstruct;
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -47,9 +51,15 @@ public class ProductSkuService {
     private final ProductSkuSpecRepo productSkuSpecRepo;
     private final ProductSpecOptDefRepo productSpecOptDefRepo;
     private final CartItemRepo cartItemRepo;
+    private final OrderItemRepo orderItemRepo;
+    private final PointsOrderRepo pointsOrderRepo;
+    private final SeckillSkuRepo seckillSkuRepo;
+    private final GroupBuySkuRepo groupBuySkuRepo;
+    private final InventoryService inventoryService;
 
     private final StorageProperties storageProperties;
     private final StorageManager storageManager;
+    private final OrderSnapshotStorageService orderSnapshotStorageService;
 
     private String bucket;
     private String path;
@@ -127,9 +137,14 @@ public class ProductSkuService {
         sku.setName(this.generateSkuSpecName(dto.getName(), dto.getOptIds()));
         sku.setSpecCode(productSkuRepo.generateSpecCode(dto.getOptIds()));
         sku.setPrice(dto.getPrice());
+        this.checkMemberPrice(dto.getPrice(), dto.getMemberPrice());
+        sku.setMemberPrice(dto.getMemberPrice());
         sku.setStock(dto.getStock());
+        sku.setLockedStock(0);
         boolean r = sku.insert();
         log.debug("sku.save.result：{}", r);
+        inventoryService.recordSkuInit(sku.getId(), dto.getStock(), InventoryConsts.BIZ_SKU_INIT + ":" + sku.getId(),
+                userId, String.valueOf(userId));
 
         // 更新SPU的最小和最大价格
         List<ProductSkuEntity> listSku = productSkuRepo.findListBySpuId(spu.getId());
@@ -170,12 +185,15 @@ public class ProductSkuService {
 
         // 按需释放旧图片
         if (StrUtil.isNotBlank(entity.getMainImage())) {
-            storageManager.unmarkUse(entity.getMainImage());
+            orderSnapshotStorageService.releaseIfUnreferenced(entity.getMainImage());
         }
 
-        // 更新记录
+        // 更新记录；库存字段必须由InventoryService行锁变更，禁止被旧快照覆盖。
+        ProductSkuEntity updateSku = new ProductSkuEntity();
+        updateSku.setId(entity.getId());
+        updateSku.setMainImage(result.getFileKey());
+        boolean r = productSkuRepo.updateById(updateSku);
         entity.setMainImage(result.getFileKey());
-        boolean r = entity.updateById();
         log.info("productSku.setMainImage.result: {}", r);
 
         return entity;
@@ -254,10 +272,25 @@ public class ProductSkuService {
         if (dto.getPrice() != null) {
             oldSku.setPrice(dto.getPrice());
         }
-        if (dto.getStock() != null) {
-            oldSku.setStock(dto.getStock());
+        BigDecimal effectivePrice = dto.getPrice() == null ? oldSku.getPrice() : dto.getPrice();
+        this.checkMemberPrice(effectivePrice, dto.getMemberPrice());
+        oldSku.setMemberPrice(dto.getMemberPrice());
+        if (dto.getStock() != null && !Objects.equals(dto.getStock(), oldSku.getStock())) {
+            // 库存差异必须经过行锁、条件更新和流水，不能由updateById直接覆盖。
+            String operationNo = InventoryConsts.BIZ_SKU_EDIT + ":" + oldSku.getId() + ":" + UUID.randomUUID();
+            ProductSkuEntity currentSku = inventoryService.adjustAvailableTo(oldSku.getId(), dto.getStock(),
+                    operationNo, operationNo, String.valueOf(userId));
+            oldSku.setStock(currentSku.getStock());
+            oldSku.setLockedStock(currentSku.getLockedStock());
         }
-        boolean r = productSkuRepo.updateById(oldSku);
+        // 元数据更新只提交自身字段，避免查询快照覆盖并发库存余额。
+        boolean r = productSkuRepo.lambdaUpdate()
+                .eq(ProductSkuEntity::getId, oldSku.getId())
+                .set(ProductSkuEntity::getName, oldSku.getName())
+                .set(ProductSkuEntity::getSpecCode, oldSku.getSpecCode())
+                .set(ProductSkuEntity::getPrice, oldSku.getPrice())
+                .set(ProductSkuEntity::getMemberPrice, oldSku.getMemberPrice())
+                .update();
         log.debug("update.result：{}", r);
 
         // 获取spu
@@ -285,14 +318,32 @@ public class ProductSkuService {
             throw new BaseException("包含无权限数据");
         }
 
+        List<ProductSkuEntity> skus = productSkuRepo.listByIds(ids);
+        if (skus.size() != new HashSet<>(ids).size()) {
+            throw new BaseException("部分商品规格不存在");
+        }
+        Long spuId = skus.get(0).getSpuId();
+        if (skus.stream().anyMatch(item -> !Objects.equals(spuId, item.getSpuId()))) {
+            throw new BaseException("请按商品分别删除规格");
+        }
+        if (skus.stream().anyMatch(item -> item.getLockedStock() != null && item.getLockedStock() > 0)
+                || orderItemRepo.lambdaQuery().in(OrderItemEntity::getSkuId, ids).count() > 0
+                || pointsOrderRepo.lambdaQuery().in(PointsOrderEntity::getSkuId, ids).count() > 0
+                || seckillSkuRepo.lambdaQuery().in(SeckillSkuEntity::getSkuId, ids).count() > 0
+                || groupBuySkuRepo.lambdaQuery().in(GroupBuySkuEntity::getSkuId, ids).count() > 0) {
+            throw new BaseException("规格已有订单、活动或锁定库存，不能删除；请下架所属商品");
+        }
+
         // 查询spu
-        ProductSpuEntity spu = productSpuRepo.getOneById(productSkuRepo.getOneById(ids.iterator().next()).getSpuId());
+        ProductSpuEntity spu = productSpuRepo.getOneById(spuId);
 
         // 删除sku规格配置
         productSkuSpecRepo.deleteBySkuIds(ids);
         // 删除sku
         boolean r = productSkuRepo.removeByIds(ids);
         log.debug("sku.delete.result：{}", r);
+        skus.stream().map(ProductSkuEntity::getMainImage).filter(StrUtil::isNotBlank)
+                .forEach(orderSnapshotStorageService::releaseIfUnreferenced);
 
         // 删除购物车里的sku
         boolean r2 = cartItemRepo.deleteBySkuIds(ids);
@@ -311,6 +362,15 @@ public class ProductSkuService {
     }
 
     // ================================================================================
+
+    private void checkMemberPrice(BigDecimal price, BigDecimal memberPrice) {
+        if (memberPrice == null) {
+            return;
+        }
+        if (memberPrice.compareTo(BigDecimal.ZERO) <= 0 || memberPrice.compareTo(price) > 0) {
+            throw new BaseException("会员价必须大于0且不高于销售价格");
+        }
+    }
 
     private String generateSkuSpecName(String outerName, List<Long> optIds) {
         if (StrUtil.isNotBlank(outerName)) {

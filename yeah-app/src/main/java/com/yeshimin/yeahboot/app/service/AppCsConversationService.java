@@ -4,18 +4,21 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yeshimin.yeahboot.app.domain.vo.AppCsConversationVo;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.domain.dto.CsConversationReadDto;
 import com.yeshimin.yeahboot.data.domain.entity.CsConversationEntity;
 import com.yeshimin.yeahboot.data.domain.entity.CsMessageEntity;
 import com.yeshimin.yeahboot.data.domain.entity.MemberEntity;
 import com.yeshimin.yeahboot.data.domain.entity.MerchantEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ShopEntity;
 import com.yeshimin.yeahboot.data.domain.vo.CsConversationInfoVo;
+import com.yeshimin.yeahboot.data.domain.vo.CsConversationPresenceVo;
 import com.yeshimin.yeahboot.data.repository.CsConversationRepo;
 import com.yeshimin.yeahboot.data.repository.CsMessageRepo;
 import com.yeshimin.yeahboot.data.repository.MemberRepo;
 import com.yeshimin.yeahboot.data.repository.MerchantRepo;
 import com.yeshimin.yeahboot.data.repository.ShopRepo;
 import com.yeshimin.yeahboot.service.CsChatService;
+import com.yeshimin.yeahboot.service.CsRealtimeService;
 import com.yeshimin.yeahboot.ws.command.MsgCommand;
 import com.yeshimin.yeahboot.ws.mq.command.BaseCommand;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +44,7 @@ public class AppCsConversationService {
     private final MerchantRepo merchantRepo;
     private final MallAppContextService mallAppContextService;
     private final CsChatService csChatService;
+    private final CsRealtimeService csRealtimeService;
 
     /**
      * 买家初始化会话
@@ -90,6 +94,10 @@ public class AppCsConversationService {
         vo.setShopId(shop.getId());
         vo.setShopName(shop.getShopName());
         vo.setShopLogo(shop.getShopLogo());
+        vo.setMemberUnreadCount(conversation.getMemberUnreadCount());
+        vo.setMchUnreadCount(conversation.getMchUnreadCount());
+        vo.setMemberLastReadMessageId(conversation.getMemberLastReadMessageId());
+        vo.setMchLastReadMessageId(conversation.getMchLastReadMessageId());
         return vo;
     }
 
@@ -121,6 +129,10 @@ public class AppCsConversationService {
             vo.setShopId(conversation.getShopId());
             vo.setLastMessage(conversation.getLastMessage());
             vo.setLastMessageTime(conversation.getLastMessageTime());
+            vo.setMemberUnreadCount(conversation.getMemberUnreadCount());
+            vo.setMchUnreadCount(conversation.getMchUnreadCount());
+            vo.setMemberLastReadMessageId(conversation.getMemberLastReadMessageId());
+            vo.setMchLastReadMessageId(conversation.getMchLastReadMessageId());
             ShopEntity shop = shopMap.get(conversation.getShopId());
             if (shop != null) {
                 vo.setShopName(shop.getShopName());
@@ -164,6 +176,34 @@ public class AppCsConversationService {
         this.getAccessibleConversation(userId, msgCommand.getPayload().getConversationId());
         // 校验通过后复用公共聊天服务，保持落库和实时推送行为一致。
         csChatService.handleMsgMem2Mch(command, String.valueOf(userId));
+    }
+
+    /**
+     * 标记买家已读。
+     */
+    public void markRead(Long userId, CsConversationReadDto dto) {
+        if (dto == null || dto.getConversationId() == null || dto.getLastReadMessageId() == null) {
+            throw new BaseException("参数错误");
+        }
+        this.getAccessibleConversation(userId, dto.getConversationId());
+        csChatService.markMemberRead(userId, dto);
+    }
+
+    /**
+     * 汇总当前商城范围内的买家未读数。
+     */
+    public Long unreadCount(Long userId) {
+        Long shopId = mallAppContextService.isShopMode() ? mallAppContextService.getShopId() : null;
+        return csConversationRepo.sumUnreadCount(true, userId, shopId);
+    }
+
+    /**
+     * 查询会话双方在线状态，同时刷新当前买家的在线状态。
+     */
+    public CsConversationPresenceVo presence(Long userId, Long conversationId) {
+        CsConversationEntity conversation = this.getAccessibleConversation(userId, conversationId);
+        csRealtimeService.markOnline("app", String.valueOf(userId));
+        return csRealtimeService.getPresence(conversation.getMemberId(), conversation.getMchId());
     }
 
     /**

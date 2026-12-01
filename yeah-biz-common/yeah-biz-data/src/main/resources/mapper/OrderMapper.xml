@@ -12,4 +12,37 @@
         update s_order set refund_status = #{statusTo} where id = #{id} and refund_status = #{statusFrom} and deleted = 0
     </update>
 
+    <!--
+      成长值到期候选：按 (receive_time, id) 游标推进，避免 OFFSET 反复扫描。
+      final_amount >= 1 与 MemberGrowthService.grantForOrderComplete 的 longValue() 口径一致，
+      排除不会产生成长值流水、否则会永久留在候选集中的订单。
+    -->
+    <select id="selectGrowthReleaseCandidates" resultType="com.yeshimin.yeahboot.data.domain.entity.OrderEntity">
+        select o.*
+        from s_order o
+        where o.deleted = 0
+          and o.receive_time is not null
+          and o.receive_time &lt;= #{releaseBefore}
+          and o.final_amount &gt;= 1
+          and (
+              (o.status = #{completedStatus} and o.refund_status = #{noRefundStatus})
+              or (o.status = #{refundStatus} and o.refund_status = #{rejectedRefundStatus})
+          )
+          and not exists (
+              select 1
+              from s_member_growth_ledger g
+              where g.deleted = 0
+                and g.biz_type = #{growthBizType}
+                and g.biz_id = o.id
+          )
+        <if test="afterReceiveTime != null and afterId != null">
+            and (
+                o.receive_time &gt; #{afterReceiveTime}
+                or (o.receive_time = #{afterReceiveTime} and o.id &gt; #{afterId})
+            )
+        </if>
+        order by o.receive_time asc, o.id asc
+        limit #{limit}
+    </select>
+
 </mapper>

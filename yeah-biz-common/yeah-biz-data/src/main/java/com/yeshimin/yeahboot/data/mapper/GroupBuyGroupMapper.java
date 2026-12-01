@@ -24,6 +24,11 @@ public interface GroupBuyGroupMapper extends BaseMapper<GroupBuyGroupEntity> {
     int decreaseReservedMemberCountIfForming(@Param("id") Long id, @Param("status") String status);
 
     /**
+     * 已支付团员退款成功后扣减已支付人数和预留人数。
+     */
+    int decreaseMemberCountAfterRefund(@Param("id") Long id);
+
+    /**
      * 为指定团占用一个待支付席位。
      */
     int reserveSeatIfAvailable(@Param("id") Long id, @Param("status") String status);

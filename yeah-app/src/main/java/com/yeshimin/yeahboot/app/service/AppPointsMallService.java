@@ -9,6 +9,7 @@ import com.yeshimin.yeahboot.app.domain.vo.PointsProductVo;
 import com.yeshimin.yeahboot.common.common.consts.CommonConsts;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.service.IdService;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.consts.PointsMallConsts;
 import com.yeshimin.yeahboot.data.common.enums.MemberCouponReceiveChannelEnum;
 import com.yeshimin.yeahboot.data.common.enums.MemberPointsBizTypeEnum;
@@ -33,8 +34,10 @@ import com.yeshimin.yeahboot.data.repository.PointsOrderLogRepo;
 import com.yeshimin.yeahboot.data.repository.PointsOrderRepo;
 import com.yeshimin.yeahboot.data.repository.PointsSkuRepo;
 import com.yeshimin.yeahboot.data.repository.PointsSpuRepo;
+import com.yeshimin.yeahboot.service.InventoryService;
 import com.yeshimin.yeahboot.service.MemberPointsService;
 import com.yeshimin.yeahboot.service.PointsMallConfigService;
+import com.yeshimin.yeahboot.service.OrderSnapshotStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,8 +67,10 @@ public class AppPointsMallService {
     private final MemberCouponRepo memberCouponRepo;
     private final DeliveryProviderRepo deliveryProviderRepo;
     private final MemberPointsService pointsService;
+    private final InventoryService inventoryService;
     private final PointsMallConfigService configService;
     private final IdService idService;
+    private final OrderSnapshotStorageService orderSnapshotStorageService;
 
     /**
      * 查询积分商品分类
@@ -91,7 +96,7 @@ public class AppPointsMallService {
                 .le(PointsSpuEntity::getBeginTime, now)
                 .ge(PointsSpuEntity::getEndTime, now)
                 .orderByAsc(PointsSpuEntity::getSort)
-                .orderByDesc(PointsSpuEntity::getCreateTime)
+                .orderByDesc(PointsSpuEntity::getCreateTime, PointsSpuEntity::getId)
                 .page(page);
         // 一次性预取当前页所有SKU，避免按商品逐条查询最低积分价和库存。
         Set<Long> spuIds = result.getRecords().stream()
@@ -146,7 +151,7 @@ public class AppPointsMallService {
         return orderRepo.lambdaQuery()
                 .eq(PointsOrderEntity::getMemberId, memberId)
                 .eq(status != null && !status.trim().isEmpty(), PointsOrderEntity::getStatus, status)
-                .orderByDesc(PointsOrderEntity::getCreateTime)
+                .orderByDesc(PointsOrderEntity::getCreateTime, PointsOrderEntity::getId)
                 .page(page);
     }
 
@@ -232,6 +237,9 @@ public class AppPointsMallService {
 
         // 先创建订单和初始日志，再扣积分；事务回滚时库存、订单和积分保持一致。
         PointsOrderEntity order = this.createOrder(memberId, dto, spu, sku, address, totalPoints);
+        inventoryService.auditPoints(sku.getId(), -dto.getQuantity(), InventoryConsts.BIZ_POINTS_EXCHANGE,
+                order.getOrderNo(), InventoryConsts.POOL_POINTS + ":" + order.getOrderNo(),
+                InventoryConsts.OPERATOR_SYSTEM);
         this.log(order, "", order.getStatus(), PointsOrderOperationEnum.CREATE.getDescription());
         pointsService.consume(memberId, totalPoints, MemberPointsBizTypeEnum.POINTS_EXCHANGE, order.getId(),
                 order.getOrderNo(), "积分商品兑换");
@@ -261,6 +269,9 @@ public class AppPointsMallService {
         }
         // 取消成功后才回补库存和积分，避免重复补偿。
         skuRepo.restoreStock(order.getSkuId(), order.getQuantity());
+        inventoryService.auditPoints(order.getSkuId(), order.getQuantity(), InventoryConsts.BIZ_POINTS_CANCEL,
+                order.getOrderNo(), InventoryConsts.POOL_POINTS + ":" + order.getOrderNo() + ":CANCEL",
+                InventoryConsts.OPERATOR_SYSTEM);
         pointsService.refundConsume(memberId, order.getTotalPoints(), MemberPointsBizTypeEnum.POINTS_CANCEL,
                 order.getId(), order.getOrderNo(), "取消积分兑换退还积分");
         order.setStatus(PointsOrderStatusEnum.CANCELED.getValue());
@@ -300,8 +311,9 @@ public class AppPointsMallService {
         order.setSkuId(sku.getId());
         order.setProductName(spu.getName());
         order.setSkuName(sku.getName());
-        order.setProductImage(sku.getMainImage() == null || sku.getMainImage().trim().isEmpty()
-                ? spu.getMainImage() : sku.getMainImage());
+        String sourceImage = sku.getMainImage() == null || sku.getMainImage().trim().isEmpty()
+                ? spu.getMainImage() : sku.getMainImage();
+        order.setProductImage(orderSnapshotStorageService.copyForOrder(sourceImage));
         order.setProductType(spu.getProductType());
         order.setFulfillmentType(spu.getFulfillmentType());
         order.setQuantity(dto.getQuantity());

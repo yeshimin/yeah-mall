@@ -1,6 +1,8 @@
 package com.yeshimin.yeahboot.data.repository;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yeshimin.yeahboot.common.repository.base.BaseRepo;
+import com.yeshimin.yeahboot.data.domain.dto.ProductSpuSearchQuery;
 import com.yeshimin.yeahboot.data.domain.entity.ProductSkuEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ProductSpuEntity;
 import com.yeshimin.yeahboot.data.domain.vo.ShopProductCountVo;
@@ -28,6 +30,14 @@ public class ProductSpuRepo extends BaseRepo<ProductSpuMapper, ProductSpuEntity>
         }
         return baseMapper.selectCountByShopIds(shopIds).stream()
                 .collect(Collectors.toMap(ShopProductCountVo::getShopId, ShopProductCountVo::getProductCount));
+    }
+
+    /**
+     * App商品搜索分页
+     */
+    public Page<ProductSpuEntity> findAppPage(Page<ProductSpuEntity> page, Collection<Long> shopIds,
+                                              ProductSpuSearchQuery query) {
+        return baseMapper.selectAppProductPage(page, shopIds, query);
     }
 
     /**

@@ -60,4 +60,24 @@ public class CsConversationInfoVo extends BaseDomain {
      * 店铺logo
      */
     private String shopLogo;
+
+    /**
+     * 会员未读数
+     */
+    private Integer memberUnreadCount;
+
+    /**
+     * 商家未读数
+     */
+    private Integer mchUnreadCount;
+
+    /**
+     * 会员最后已读消息ID
+     */
+    private Long memberLastReadMessageId;
+
+    /**
+     * 商家最后已读消息ID
+     */
+    private Long mchLastReadMessageId;
 }

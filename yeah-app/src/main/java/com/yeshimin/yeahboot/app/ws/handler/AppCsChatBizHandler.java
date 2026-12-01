@@ -3,6 +3,7 @@ package com.yeshimin.yeahboot.app.ws.handler;
 import com.alibaba.fastjson2.JSON;
 import com.yeshimin.yeahboot.common.common.enums.AuthSubjectEnum;
 import com.yeshimin.yeahboot.service.CsChatService;
+import com.yeshimin.yeahboot.service.CsRealtimeService;
 import com.yeshimin.yeahboot.ws.command.EchoCommand;
 import com.yeshimin.yeahboot.ws.mq.command.BaseCommand;
 import com.yeshimin.yeahboot.ws.mq.command.BizCommandHandler;
@@ -24,6 +25,7 @@ public class AppCsChatBizHandler implements BizCommandHandler {
 
     private final WebSocketService wsService;
     private final CsChatService csChatService;
+    private final CsRealtimeService csRealtimeService;
 
     @Override
     public String getCommand() {
@@ -38,6 +40,8 @@ public class AppCsChatBizHandler implements BizCommandHandler {
             return;
         }
 
+        // 任意客服WS活动都作为在线心跳；通用ping/pong仍由上游心跳模块处理。
+        csRealtimeService.markOnline(sk.getSubject(), sk.getUserId());
         String subCmd = baseCommand.getSubCmd();
 
         switch (subCmd) {

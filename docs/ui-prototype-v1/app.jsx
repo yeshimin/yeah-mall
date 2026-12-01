@@ -11,7 +11,8 @@ const APP_PAGES = [
   ['app/about', '关于我们'], ['app/legal', '服务协议与隐私政策'], ['app/seckill-products', '秒杀商品'], ['app/groupbuy-products', '拼团商品'], ['app/coupon-select', '选择优惠券'],
   ['app/points-product', '积分商品'], ['app/points-confirm', '确认兑换'], ['app/points-orders', '积分订单'], ['app/points-order', '积分订单详情'],
   ['app/seckill-detail', '秒杀商品详情'], ['app/groupbuy-detail', '拼团商品详情'], ['app/group-select', '选择拼团'], ['app/address-edit', '编辑地址'],
-  ['app/refund-detail', '退款详情'], ['app/notifications', '消息通知'], ['app/privacy', '隐私设置'], ['app/login', '登录'], ['app/register', '注册']
+  ['app/refund-detail', '退款详情'], ['app/notifications', '消息通知'], ['app/privacy', '隐私设置'], ['app/login', '登录'], ['app/register', '注册'],
+  ['app/distribution-center', '推广中心'], ['app/distribution-team', '我的团队'], ['app/distribution-commissions', '佣金明细'], ['app/distribution-payouts', '打款记录']
 ];
 
 const SINGLE_SHOP_PAGES = APP_PAGES
@@ -668,7 +669,7 @@ function AppOrders({ navigate, route, notify }) {
 function AppProfile({ navigate }) {
   const orderLinks = [['order','待付款','待付款'],['box','待发货','待发货'],['truck','待收货','待收货'],['message','待评价','待评价'],['refund','退款/售后','退款/售后']];
   const menuGroups = [
-    [['heart','我的收藏','app/favorites'],['clock','浏览足迹','app/history'],['ticket','我的优惠券','app/coupons'],['diamond','我的积分','app/points'],['location','地址管理','app/addresses']],
+    [['heart','我的收藏','app/favorites'],['clock','浏览足迹','app/history'],['ticket','我的优惠券','app/coupons'],['diamond','我的积分','app/points'],['members','推广中心','app/distribution-center?shopId=10021'],['location','地址管理','app/addresses']],
     [['message','客服中心','app/service'],['spark','意见反馈','app/feedback'],['settings','设置','app/settings']]
   ];
   return <div className="mobile-screen profile-screen" data-screen-label="App 个人中心"><SimpleMobileHeader title="我的" navigate={navigate} showBack={false} tone="dark"/><main className="mobile-scroll with-bottom-nav"><section className="profile-header" onClick={() => navigate('app/profile-edit')}><Avatar name="林可" size={54}/><div><h1>林可</h1><span>会员 · 7Qm2K9xL</span></div><button onClick={(event)=>{event.stopPropagation();navigate('app/profile-edit');}}><Icon name="chevron"/></button></section><section className="profile-order-panel"><header><b>我的订单</b><button onClick={() => navigate('app/orders')}>全部订单 <Icon name="chevron" size={14}/></button></header><div>{orderLinks.map(([icon,label,targetTab]) => <button key={label} onClick={() => navigate(`app/orders?tab=${encodeURIComponent(targetTab)}`)}><span><Icon name={icon} size={19}/>{label === '待发货' && <i>1</i>}{label === '待评价' && <i>2</i>}</span><small>{label}</small></button>)}</div></section>{menuGroups.map((menus,index)=><section className="profile-menu" key={index}>{menus.map(([icon,label,target]) => <button key={label} onClick={() => navigate(target)}><span><Icon name={icon} size={18}/>{label}</span><Icon name="chevron" size={15}/></button>)}</section>)}</main><MobileBottomNav active="我的" navigate={navigate}/></div>;
@@ -1547,6 +1548,113 @@ function AppAuth({ navigate, mode, notify, singleShop = false }) {
   </div>;
 }
 
+const DIST_MOCK = {
+  shop:'演示生活店A',
+  inviteCode:'YM8K2QSA',
+  status:'推广员',
+  total:128.66,
+  pending:32.18,
+  available:56.48,
+  settled:40.00,
+  level1:12,
+  level2:7,
+  team:[
+    ['周然','一级','2026-11-20 10:22',3,86.40],
+    ['陈一','一级','2026-11-21 09:18',2,54.20],
+    ['林小满','一级','2026-11-22 16:40',1,22.33],
+    ['苏禾','二级','2026-11-22 18:05',2,68.90],
+    ['顾宁','二级','2026-11-23 08:12',1,22.33]
+  ],
+  commissions:[
+    ['YM202611230018','云感降噪头戴耳机','一级','¥299.00','10%','+¥29.90','可打款','2026-11-23 10:20'],
+    ['YM202611220041','白茶屏障修护精华','二级','¥189.00','5%','+¥9.45','待结算','2026-11-22 15:36'],
+    ['YM202611210063','演示拼配挂耳咖啡','一级','¥71.58','10%','+¥7.16','已打款','2026-11-21 11:08'],
+    ['YM202611200012','随行便携蓝牙音箱','一级','¥239.00','10%','-¥23.90','退款追回','2026-11-20 09:42']
+  ],
+  payouts:[
+    ['JS20261123001','¥56.48','3','已打款','2026-11-23 14:20','BK20261123018'],
+    ['JS20261118002','¥40.00','2','已打款','2026-11-18 16:05','BK20261118022'],
+    ['JS20261112001','¥18.60','1','已取消','-','-']
+  ]
+};
+
+function AppDistributionCenter({ navigate, notify }) {
+  return <div className="mobile-screen" data-screen-label="App 推广中心">
+    <SimpleMobileHeader title="推广中心" navigate={navigate} back="app/profile"/>
+    <main className="mobile-scroll proto-dist-page">
+      <section className="proto-dist-hero">
+        <div className="proto-dist-hero-top"><div><span>{DIST_MOCK.shop}</span><h1>邀请好友，赚取佣金</h1></div><StatusTicket tone="success">推广员</StatusTicket></div>
+        <div className="proto-dist-invite"><span>我的邀请码</span><div><b>{DIST_MOCK.inviteCode}</b><button onClick={()=>notify('邀请码已复制')}>复制</button></div></div>
+        <p>分享店铺或商品时自动携带邀请码，好友注册或登录即绑定关系。</p>
+      </section>
+      <section className="proto-dist-stats">
+        <div><span>累计佣金</span><b>¥{DIST_MOCK.total.toFixed(2)}</b></div>
+        <div className="proto-dist-stats-grid">
+          <div><span>待结算</span><b>¥{DIST_MOCK.pending.toFixed(2)}</b></div>
+          <div><span>可打款</span><b>¥{DIST_MOCK.available.toFixed(2)}</b></div>
+          <div><span>已打款</span><b>¥{DIST_MOCK.settled.toFixed(2)}</b></div>
+        </div>
+      </section>
+      <section className="proto-dist-team-summary"><div><b>{DIST_MOCK.level1}</b><span>一级好友</span></div><i></i><div><b>{DIST_MOCK.level2}</b><span>二级好友</span></div><i></i><div><b>{DIST_MOCK.level1+DIST_MOCK.level2}</b><span>团队总人数</span></div></section>
+      <section className="profile-menu proto-dist-menu">
+        <button onClick={()=>navigate('app/distribution-team?shopId=10021')}><span><Icon name="members" size={18}/>我的团队</span><Icon name="chevron" size={15}/></button>
+        <button onClick={()=>navigate('app/distribution-commissions?shopId=10021')}><span><Icon name="diamond" size={18}/>佣金明细</span><Icon name="chevron" size={15}/></button>
+        <button onClick={()=>navigate('app/distribution-payouts?shopId=10021')}><span><Icon name="ticket" size={18}/>打款记录</span><Icon name="chevron" size={15}/></button>
+      </section>
+      <section className="proto-dist-rules"><b>推广说明</b><p>· 佣金由商家出资，按订单实际支付金额计算。</p><p>· 订单完成后进入冻结期，期满且无退款才可打款。</p><p>· 发生退款时，未打款佣金会冲减，已打款佣金会追回。</p></section>
+    </main>
+  </div>;
+}
+
+function AppDistributionTeam({ navigate }) {
+  const [level,setLevel] = useState(1);
+  const rows = DIST_MOCK.team.filter((row)=>row[1]===(level===1?'一级':'二级'));
+  return <div className="mobile-screen" data-screen-label="App 我的团队">
+    <SimpleMobileHeader title="我的团队" navigate={navigate} back="app/distribution-center?shopId=10021"/>
+    <main className="mobile-scroll proto-dist-page">
+      <div className="proto-dist-tabs"><button className={level===1?'active':''} onClick={()=>setLevel(1)}>一级好友</button><button className={level===2?'active':''} onClick={()=>setLevel(2)}>二级好友</button></div>
+      {rows.map(([name,levelText,time,count,amount])=><section className="proto-dist-member-card" key={name}>
+        <Avatar name={name} size={44}/>
+        <div className="proto-dist-member-main"><b>{name}</b><span>{levelText} · 绑定于 {time}</span></div>
+        <div className="proto-dist-member-amount"><b>¥{amount.toFixed(2)}</b><span>{count} 笔成交</span></div>
+      </section>)}
+      <ListBoundary text="没有更多团队成员了"/>
+    </main>
+  </div>;
+}
+
+function AppDistributionCommissions({ navigate }) {
+  const [status,setStatus] = useState('全部');
+  const tabs = ['全部','待结算','可打款','已打款','退款追回'];
+  const rows = DIST_MOCK.commissions.filter((row)=>status==='全部'||row[6]===status);
+  return <div className="mobile-screen" data-screen-label="App 佣金明细">
+    <SimpleMobileHeader title="佣金明细" navigate={navigate} back="app/distribution-center?shopId=10021"/>
+    <main className="mobile-scroll proto-dist-page">
+      <div className="proto-dist-tabs proto-dist-tabs-scroll">{tabs.map((tab)=><button className={status===tab?'active':''} key={tab} onClick={()=>setStatus(tab)}>{tab}</button>)}</div>
+      {rows.map(([order,name,level,base,rate,amount,state,time])=><section className="proto-dist-commission-card" key={order}>
+        <div className="proto-dist-commission-head"><span>{order}</span><StatusTicket tone={state==='可打款'||state==='已打款'?'success':state==='退款追回'?'danger':'warning'} small>{state}</StatusTicket></div>
+        <div className="proto-dist-commission-body"><ProductArt type={name.includes('耳机')?'headphone':name.includes('精华')?'serum':'coffee'}/><div><b>{name}</b><span>{level} · 基数 {base} · {rate}</span><small>{time}</small></div><strong className={amount.startsWith('-')?'negative':''}>{amount}</strong></div>
+      </section>)}
+      <ListBoundary text="没有更多佣金记录了"/>
+    </main>
+  </div>;
+}
+
+function AppDistributionPayouts({ navigate }) {
+  return <div className="mobile-screen" data-screen-label="App 打款记录">
+    <SimpleMobileHeader title="打款记录" navigate={navigate} back="app/distribution-center?shopId=10021"/>
+    <main className="mobile-scroll proto-dist-page">
+      {DIST_MOCK.payouts.map(([no,amount,count,status,time,txn])=><section className="proto-dist-payout-card" key={no}>
+        <div className="proto-dist-payout-head"><span>{no}</span><StatusTicket tone={status==='已打款'?'success':'neutral'} small>{status}</StatusTicket></div>
+        <b className="proto-dist-payout-amount">{amount}</b>
+        <div className="proto-dist-payout-meta"><span>佣金 {count} 笔</span><span>{status==='已打款'?`打款于 ${time}`:'批次已取消'}</span></div>
+        {txn!=='-'&&<small>流水号 {txn}</small>}
+      </section>)}
+      <ListBoundary text="没有更多打款记录了"/>
+    </main>
+  </div>;
+}
+
 function AppPrototype({ route, navigate, notify, appMode = 'platform' }) {
   const page = routePath(route).split('/')[1] || 'home';
   const singleShop = appMode === 'shop';
@@ -1601,6 +1709,10 @@ function AppPrototype({ route, navigate, notify, appMode = 'platform' }) {
       {page === 'privacy' && <AppPreferencePage navigate={appNavigate} type="privacy"/>}
       {page === 'login' && <AppAuth navigate={appNavigate} mode="login" notify={notify} singleShop={singleShop}/>}
       {page === 'register' && <AppAuth navigate={appNavigate} mode="register" notify={notify} singleShop={singleShop}/>}
+      {page === 'distribution-center' && <AppDistributionCenter navigate={appNavigate} notify={notify}/>}
+      {page === 'distribution-team' && <AppDistributionTeam navigate={appNavigate}/>}
+      {page === 'distribution-commissions' && <AppDistributionCommissions navigate={appNavigate}/>}
+      {page === 'distribution-payouts' && <AppDistributionPayouts navigate={appNavigate}/>}
       {singleShop && page === 'unavailable' && <SingleShopUnavailable navigate={appNavigate}/>}
     </MobileFrame>
   );
@@ -1609,20 +1721,21 @@ function AppPrototype({ route, navigate, notify, appMode = 'platform' }) {
 function AdminSidebar({ surface, route, navigate, collapsed = false }) {
   const [expanded,setExpanded] = useState(surface==='platform'?{'商城管理':true,'秒杀管理':false,'拼团管理':false,'系统管理':false}:{'商品管理':true,'交易服务':true,'优惠券管理':false,'秒杀管理':false,'拼团管理':false,'店铺管理':false});
   const platformSections = [
-    { title:'商城管理', icon:'ShoppingBag', items:[['Avatar','platform/merchants','商家管理'],['Shop','platform/shops','店铺管理'],['Grid','platform/categories','平台分类'],['Avatar','platform/members','会员管理'],['ChatDotRound','platform/reviews','评价管理'],['Coin','platform/points','积分管理'],['Goods','platform/points-mall','积分商城'],['MagicStick','platform/content','首页运营'],['ChatDotRound','platform/feedback','意见反馈']] },
+    { title:'商城管理', icon:'ShoppingBag', items:[['Avatar','platform/merchants','商家管理'],['Shop','platform/shops','店铺管理'],['Grid','platform/categories','平台分类'],['Avatar','platform/members','会员管理'],['ChatDotRound','platform/reviews','评价管理'],['Coin','platform/points','积分管理'],['Goods','platform/points-mall','积分商城'],['MagicStick','platform/content','首页运营'],['ChatDotRound','platform/feedback','意见反馈'],['DataAnalysis','platform/distribution','分销总览'],['box','platform/inventory','库存监管']] },
     { title:'秒杀管理', icon:'Lightning', items:[['Calendar','platform/seckill?tab=活动管理','活动管理'],['Clock','platform/seckill?tab=场次管理','场次管理'],['DocumentChecked','platform/seckill?tab=报名审核','报名审核'],['Goods','platform/seckill?tab=商品管理','商品管理'],['Monitor','platform/seckill?tab=实时监控','实时监控'],['DataAnalysis','platform/seckill?tab=成交分析','成交分析']] },
     { title:'拼团管理', icon:'Connection', items:[['Calendar','platform/groupbuy?tab=活动管理','活动管理'],['DocumentChecked','platform/groupbuy?tab=申请审核','申请审核'],['Goods','platform/groupbuy?tab=商品管理','商品管理'],['Tickets','platform/groupbuy?tab=订单管理','订单管理']] },
     { title:'资金结算', icon:'Money', items:[['Money','platform/settlement?tab=结算台账','结算管理']] },
     { title:'系统管理', icon:'Setting', framework:true, items:[['User','platform/system?view=user','用户管理'],['Avatar','platform/system?view=role','角色管理'],['Menu','platform/system?view=resource','资源管理'],['OfficeBuilding','platform/system?view=org','组织管理'],['Briefcase','platform/system?view=position','岗位管理'],['Collection','platform/system?view=dict','字典管理'],['EditPen','platform/system?view=config','系统参数'],['Document','platform/system?view=log','系统日志'],['Location','platform/system?view=area','地区管理'],['Folder','platform/system?view=file','文件管理'],['UploadFilled','platform/system?view=storage','存储管理']] }
   ];
   const merchantSections = [
-    { title:'商品管理', icon:'ShoppingBag', items:[['Grid','merchant/categories','分类管理'],['Operation','merchant/specs','规格管理'],['Goods','merchant/products','商品管理'],['Files','merchant/sku','SKU 管理']] },
+    { title:'商品管理', icon:'ShoppingBag', items:[['Grid','merchant/categories','分类管理'],['Operation','merchant/specs','规格管理'],['Goods','merchant/products','商品管理'],['Files','merchant/sku','SKU 管理'],['box','merchant/inventory','库存管理'],['Document','merchant/inventory-ledger','库存流水']] },
     { title:'交易服务', icon:'Tickets', items:[['Tickets','merchant/orders','订单管理'],['ChatDotRound','merchant/reviews','评价管理'],['ChatDotRound','merchant/service','客服消息']] },
     { title:'优惠券管理', icon:'Ticket', items:[['Ticket','merchant/coupons?tab=优惠券','优惠券'],['Collection','merchant/coupons?tab=领取记录','领取记录'],['Document','merchant/coupons?tab=使用记录','使用记录']] },
     { title:'秒杀管理', icon:'Lightning', items:[['Calendar','merchant/seckill?tab=活动列表','活动列表'],['DocumentChecked','merchant/seckill?tab=报名记录','报名记录'],['Goods','merchant/seckill?tab=秒杀商品','秒杀商品']] },
     { title:'拼团管理', icon:'Connection', items:[['Calendar','merchant/groupbuy?tab=活动列表','活动列表'],['DocumentChecked','merchant/groupbuy?tab=申请记录','申请记录'],['Goods','merchant/groupbuy?tab=拼团商品','拼团商品'],['Tickets','merchant/groupbuy?tab=拼团订单','拼团订单']] },
     { title:'店铺管理', icon:'Shop', items:[['Picture','merchant/banner','轮播图'],['Van','merchant/shipping','物流设置'],['Setting','merchant/settings','店铺设置']] },
-    { title:'资金结算', icon:'Money', items:[['Money','merchant/settlement?tab=结算记录','结算管理']] }
+    { title:'资金结算', icon:'Money', items:[['Money','merchant/settlement?tab=结算记录','结算管理']] },
+    { title:'分销管理', icon:'Connection', items:[['Setting','merchant/distribution?tab=分销设置','分销设置'],['User','merchant/distribution?tab=推广员管理','推广员管理'],['Goods','merchant/distribution?tab=商品费率','商品费率'],['Money','merchant/distribution?tab=佣金记录','佣金记录'],['Money','merchant/distribution?tab=打款记录','打款记录']] }
   ];
   const sections = surface==='platform'?platformSections:merchantSections;
   const current = routePath(route);
@@ -1651,14 +1764,14 @@ function AdminAvatar({ size = 32 }) {
 
 function AdminTopbar({ surface, page, route, navigate, notify, collapsed, onToggleSidebar, currentShopName }) {
   const [panel,setPanel] = useState('');
-  const names = { overview:'经营概览', merchants:'商家管理', shops:'店铺管理', members:'会员管理', order:'订单管理', reviews:'评价管理', points:'积分管理', 'points-mall':'积分商城', seckill:'秒杀管理', groupbuy:'拼团管理', content:'首页运营', feedback:'意见反馈', products:'商品管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'分类管理', specs:'规格管理', banner:'轮播图', orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理' };
+  const names = { overview:'经营概览', merchants:'商家管理', shops:'店铺管理', members:'会员管理', order:'订单管理', reviews:'评价管理', points:'积分管理', 'points-mall':'积分商城', seckill:'秒杀管理', groupbuy:'拼团管理', content:'首页运营', feedback:'意见反馈', products:'商品管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'分类管理', specs:'规格管理', banner:'轮播图', orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理', distribution:'分销总览', inventory:'库存监管', 'inventory-ledger':'库存流水' };
   const systemNames = {user:'用户管理',org:'组织管理',position:'岗位管理',role:'角色管理',resource:'资源管理',dict:'字典管理',config:'系统参数',file:'文件管理',storage:'存储管理',log:'系统日志',area:'地区管理'};
   const subName = routeParam(route,'tab') || systemNames[routeParam(route,'view')];
   const sectionNames = surface === 'platform'
-    ? { merchants:'商城管理', shops:'商城管理', categories:'商城管理', members:'商城管理', reviews:'商城管理', points:'商城管理', 'points-mall':'商城管理', content:'商城管理', feedback:'商城管理', seckill:'秒杀管理', groupbuy:'拼团管理', settlement:'资金结算', system:'系统管理' }
-    : { products:'商城管理', sku:'商城管理', categories:'商城管理', specs:'商城管理', orders:'商城管理', reviews:'商城管理', service:'商城管理', coupons:'优惠券管理', seckill:'秒杀管理', groupbuy:'拼团管理', banner:'店铺管理', shipping:'店铺管理', settings:'店铺管理', settlement:'资金结算' };
+    ? { merchants:'商城管理', shops:'商城管理', categories:'商城管理', members:'商城管理', reviews:'商城管理', points:'商城管理', 'points-mall':'商城管理', content:'商城管理', feedback:'商城管理', seckill:'秒杀管理', groupbuy:'拼团管理', settlement:'资金结算', system:'系统管理', inventory:'商城管理' }
+    : { products:'商城管理', sku:'商城管理', categories:'商城管理', specs:'商城管理', orders:'商城管理', reviews:'商城管理', service:'商城管理', coupons:'优惠券管理', seckill:'秒杀管理', groupbuy:'拼团管理', banner:'店铺管理', shipping:'店铺管理', settings:'店铺管理', settlement:'资金结算', inventory:'商品管理', 'inventory-ledger':'商品管理' };
   const sectionName = sectionNames[page] || '';
-  const groupNames = surface === 'merchant' ? { products:'商品管理', sku:'商品管理', categories:'商品管理', specs:'商品管理', orders:'交易服务', reviews:'交易服务', service:'交易服务' } : {};
+  const groupNames = surface === 'merchant' ? { products:'商品管理', sku:'商品管理', categories:'商品管理', specs:'商品管理', orders:'交易服务', reviews:'交易服务', service:'交易服务', inventory:'商品管理', 'inventory-ledger':'商品管理' } : {};
   const groupName = groupNames[page] || '';
   const pageTitle = names[page] || '商城管理';
   const showSection = Boolean(sectionName && sectionName !== pageTitle);
@@ -4689,6 +4802,285 @@ function MerchantSku({ notify, navigate, route }) {
         <div className="dialog-head"><div><span className="drawer-kicker">CONFIRM</span><h2>删除确认</h2></div><button onClick={()=>setConfirm(null)}>×</button></div>
         <p className="mp-confirm-text">确定要删除 SKU“{confirm.name}”吗？</p>
         <div className="dialog-actions"><button onClick={()=>setConfirm(null)}>取消</button><button className="danger" onClick={()=>{setSkus((c)=>c.filter((s)=>s.id!==confirm.id));setSelected((s)=>s.filter((id)=>id!==confirm.id));setConfirm(null);notify('SKU 已删除');}}>确定</button></div>
+      </section></div>}
+    </section>
+  );
+}
+
+const PROTO_LOCKED_STOCK = {
+  '2117483241846420001':3, '2117483241846420002':2, '2117483241846420003':1, '2117483241846420004':0,
+  '2117483241846420005':2, '2117483241846420006':0, '2117483241846420007':1, '2117483241846420008':0,
+  '2117483241846420009':5, '2117483241846420010':3, '2117483241846420011':0, '2117483241846420012':0,
+  '2117483241846420013':0, '2117483241846420014':0,
+};
+const PROTO_INVENTORY_LEDGER = [
+  {id:'IL2026112600012',time:'2026-11-26 10:42:18',skuId:'2117483241846420001',spuName:'云感降噪头戴耳机',skuName:'雾银 / 标准版',shop:'叶一优选生活馆',type:'销售出库',stockDelta:-1,availableDelta:0,before:19,after:18,availableBefore:15,availableAfter:15,lockedBefore:4,lockedAfter:3,bizNo:'YM202611260086',operator:'系统',remark:'订单完成扣减实物库存'},
+  {id:'IL2026112600011',time:'2026-11-26 10:38:05',skuId:'2117483241846420002',spuName:'云感降噪头戴耳机',skuName:'雾银 / 长续航版',shop:'叶一优选生活馆',type:'订单占用',stockDelta:0,availableDelta:-1,before:12,after:12,availableBefore:11,availableAfter:10,lockedBefore:1,lockedAfter:2,bizNo:'YM202611260085',operator:'系统',remark:'待支付订单锁定可售库存'},
+  {id:'IL2026112600010',time:'2026-11-26 10:21:33',skuId:'2117483241846420009',spuName:'白茶屏障修护精华',skuName:'30ml',shop:'叶一优选生活馆',type:'取消释放',stockDelta:0,availableDelta:1,before:85,after:85,availableBefore:77,availableAfter:78,lockedBefore:8,lockedAfter:7,bizNo:'YM202611260072',operator:'系统',remark:'超时未支付，释放库存占用'},
+  {id:'IL2026112600009',time:'2026-11-26 09:56:12',skuId:'2117483241846420005',spuName:'弧光人体工学休闲椅',skuName:'晨曦白 / 标准版',shop:'叶一优选生活馆',type:'销售出库',stockDelta:-2,availableDelta:0,before:22,after:20,availableBefore:19,availableAfter:19,lockedBefore:3,lockedAfter:1,bizNo:'YM202611260061',operator:'系统',remark:'订单完成扣减实物库存'},
+  {id:'IL2026112600008',time:'2026-11-26 09:42:47',skuId:'2117483241846420001',spuName:'云感降噪头戴耳机',skuName:'雾银 / 标准版',shop:'叶一优选生活馆',type:'退款入库',stockDelta:1,availableDelta:1,before:18,after:19,availableBefore:15,availableAfter:16,lockedBefore:3,lockedAfter:3,bizNo:'RF202611260004',operator:'系统',remark:'售后退款成功，库存回补'},
+  {id:'IL2026112600007',time:'2026-11-26 09:20:16',skuId:'2117483241846420003',spuName:'云感降噪头戴耳机',skuName:'曜石黑 / 标准版',shop:'叶一优选生活馆',type:'人工调整',stockDelta:4,availableDelta:4,before:2,after:6,availableBefore:1,availableAfter:5,lockedBefore:1,lockedAfter:1,bizNo:'ADJ202611260002',operator:'叶一',remark:'盘点差异修正，来源：仓库实盘'},
+  {id:'IL2026112600006',time:'2026-11-26 09:05:02',skuId:'2117483241846420009',spuName:'白茶屏障修护精华',skuName:'30ml',shop:'叶一优选生活馆',type:'采购入库',stockDelta:50,availableDelta:50,before:35,after:85,availableBefore:27,availableAfter:77,lockedBefore:8,lockedAfter:8,bizNo:'PO202611260011',operator:'叶一',remark:'采购单验收入库'},
+  {id:'IL2026112600005',time:'2026-11-25 18:33:29',skuId:'2117483241846420008',spuName:'弧光人体工学休闲椅',skuName:'曜石黑 / 长续航版',shop:'叶一优选生活馆',type:'订单占用',stockDelta:0,availableDelta:-1,before:3,after:3,availableBefore:3,availableAfter:2,lockedBefore:0,lockedAfter:1,bizNo:'YM202611250194',operator:'系统',remark:'待支付订单锁定可售库存'},
+  {id:'IL2026112600004',time:'2026-11-25 17:48:10',skuId:'2117483241846420003',spuName:'云感降噪头戴耳机',skuName:'曜石黑 / 标准版',shop:'叶一优选生活馆',type:'取消释放',stockDelta:0,availableDelta:1,before:6,after:6,availableBefore:4,availableAfter:5,lockedBefore:2,lockedAfter:1,bizNo:'YM202611250171',operator:'系统',remark:'用户取消订单，释放库存占用'},
+  {id:'IL2026112600003',time:'2026-11-25 16:12:56',skuId:'2117483241846420010',spuName:'白茶屏障修护精华',skuName:'50ml',shop:'叶一优选生活馆',type:'销售出库',stockDelta:-1,availableDelta:0,before:41,after:40,availableBefore:37,availableAfter:37,lockedBefore:4,lockedAfter:3,bizNo:'YM202611250158',operator:'系统',remark:'订单完成扣减实物库存'},
+  {id:'IL2026112600002',time:'2026-11-25 15:30:08',skuId:'2117483241846420004',spuName:'云感降噪头戴耳机',skuName:'曜石黑 / 长续航版',shop:'叶一优选生活馆',type:'库存盘点',stockDelta:-1,availableDelta:-1,before:1,after:0,availableBefore:1,availableAfter:0,lockedBefore:0,lockedAfter:0,bizNo:'PD202611250003',operator:'叶一',remark:'实盘数量为 0，系统修正库存差异'},
+  {id:'IL2026112600001',time:'2026-11-25 14:06:32',skuId:'2117483241846420007',spuName:'弧光人体工学休闲椅',skuName:'曜石黑 / 标准版',shop:'叶一优选生活馆',type:'订单占用',stockDelta:0,availableDelta:-1,before:9,after:9,availableBefore:9,availableAfter:8,lockedBefore:0,lockedAfter:1,bizNo:'YM202611250126',operator:'系统',remark:'待支付订单锁定可售库存'},
+];
+const PROTO_PLATFORM_INVENTORY = [
+  {shop:'叶一优选生活馆',skuCount:14,total:248,locked:17,available:231,warning:7,out:3,updated:'2026-11-26 10:42:18',status:'warning'},
+  {shop:'山海好物旗舰店',skuCount:86,total:3260,locked:124,available:3136,warning:9,out:1,updated:'2026-11-26 10:41:52',status:'normal'},
+  {shop:'南风数码专营店',skuCount:64,total:1582,locked:83,available:1499,warning:5,out:0,updated:'2026-11-26 10:40:09',status:'normal'},
+  {shop:'朴物家居馆',skuCount:52,total:906,locked:31,available:875,warning:4,out:1,updated:'2026-11-26 10:38:44',status:'warning'},
+  {shop:'橙光美妆店',skuCount:73,total:2148,locked:96,available:2052,warning:3,out:0,updated:'2026-11-26 10:37:21',status:'normal'},
+  {shop:'初木文创店',skuCount:41,total:388,locked:12,available:376,warning:2,out:3,updated:'2026-11-26 10:35:06',status:'danger'},
+  {shop:'牧野户外装备',skuCount:58,total:1276,locked:65,available:1211,warning:4,out:0,updated:'2026-11-26 10:32:57',status:'normal'},
+];
+const inventorySigned = (value) => `${value > 0 ? '+' : ''}${value}`;
+const inventoryStockState = (available, threshold) => available <= 0 ? {text:'已售罄',tone:'danger'} : available <= threshold ? {text:'库存预警',tone:'warning'} : {text:'正常',tone:'success'};
+const inventoryLedgerTone = (type) => ['退款入库','采购入库','取消释放','人工调整','库存盘点'].includes(type) ? 'success' : type === '订单占用' ? 'warning' : 'neutral';
+
+function MerchantInventory({ notify, navigate, route }) {
+  const routeSkuId = routeParam(route, 'skuId') || '';
+  const [rows, setRows] = useState(() => MERCHANT_SKUS.map((sku) => {
+    const locked = PROTO_LOCKED_STOCK[sku.id] || 0;
+    return { ...sku, available: sku.stock, locked, physical: sku.stock + locked, updateTime: '2026-11-26 10:42:18' };
+  }));
+  const [threshold, setThreshold] = useState(10);
+  const [draft, setDraft] = useState({ keyword: '', specCode: '', state: '' });
+  const [query, setQuery] = useState({ keyword: '', specCode: '', state: '' });
+  const [dialog, setDialog] = useState(null);
+  const [thresholdDialog, setThresholdDialog] = useState(false);
+  const [thresholdDraft, setThresholdDraft] = useState('10');
+  const filtered = rows.filter((row) => {
+    const state = inventoryStockState(row.available, threshold).text;
+    return (!query.keyword || `${row.spuName}${row.name}`.includes(query.keyword))
+      && (!query.specCode || row.specCode.toLowerCase().includes(query.specCode.toLowerCase()))
+      && (!query.state || state === query.state);
+  });
+  const totalPhysical = rows.reduce((sum, row) => sum + row.physical, 0);
+  const totalAvailable = rows.reduce((sum, row) => sum + row.available, 0);
+  const totalLocked = rows.reduce((sum, row) => sum + row.locked, 0);
+  const warningCount = rows.filter((row) => row.available > 0 && row.available <= threshold).length;
+  const outCount = rows.filter((row) => row.available <= 0).length;
+  const openAdjust = (row, mode) => setDialog({ mode, row, type: mode === 'stocktake' ? '库存盘点' : '采购入库', quantity: '', actual: '', reason: mode === 'stocktake' ? '库存盘点' : '采购入库', remark: '' });
+  const preview = () => {
+    if (!dialog) return null;
+    const { row, mode, quantity, actual } = dialog;
+    if (mode === 'stocktake') {
+      if (actual === '' || Number.isNaN(Number(actual)) || Number(actual) < 0) return null;
+      const nextPhysical = Number(actual);
+      const nextAvailable = Math.max(0, nextPhysical - row.locked);
+      return { delta: nextAvailable - row.available, physicalDelta: nextPhysical - row.physical, nextPhysical, nextAvailable };
+    }
+    if (quantity === '' || Number.isNaN(Number(quantity)) || Number(quantity) <= 0) return null;
+    const amount = Number(quantity);
+    const delta = dialog.type === '采购入库' ? amount : -amount;
+    return { delta, physicalDelta: delta, nextPhysical: row.physical + delta, nextAvailable: row.available + delta };
+  };
+  const result = preview();
+  const saveAdjustment = () => {
+    if (!result || result.nextPhysical < 0 || result.nextAvailable < 0) {
+      notify('调整后的库存不能为负数');
+      return;
+    }
+    if (!dialog.remark.trim()) {
+      notify('请填写调整原因');
+      return;
+    }
+    const target = dialog.row;
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const time = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    PROTO_INVENTORY_LEDGER.unshift({
+      id: `IL${Date.now()}`, time, skuId: target.id, spuName: target.spuName, skuName: target.name,
+      shop: '叶一优选生活馆', type: dialog.mode === 'stocktake' ? '库存盘点' : dialog.type,
+      stockDelta: result.physicalDelta, availableDelta: result.delta,
+      before: target.physical, after: result.nextPhysical,
+      availableBefore: target.available, availableAfter: result.nextAvailable,
+      lockedBefore: target.locked, lockedAfter: target.locked,
+      bizNo: `ADJ${Date.now()}`, operator: '叶一', remark: dialog.remark.trim(),
+    });
+    setRows((current) => current.map((row) => row.id === target.id ? {
+      ...row,
+      stock: result.nextAvailable,
+      available: result.nextAvailable,
+      physical: result.nextPhysical,
+      updateTime: time,
+    } : row));
+    setDialog(null);
+    notify(dialog.mode === 'stocktake' ? '盘点已完成，库存流水已生成' : '库存调整成功，库存流水已生成');
+  };
+  return (
+    <section className="admin-page inventory-page" data-screen-label="商家后台-库存管理">
+      <div className="distribution-proto-metrics inventory-metrics">
+        <article><span>账面库存</span><b>{totalPhysical}</b><small>可售库存 + 锁定库存</small></article>
+        <article><span>可售库存</span><b>{totalAvailable}</b><small>当前可用于下单</small></article>
+        <article><span>锁定库存</span><b>{totalLocked}</b><small>待支付订单占用</small></article>
+        <article><span>库存预警</span><b>{warningCount + outCount}</b><small>预警 {warningCount} · 售罄 {outCount}</small></article>
+      </div>
+      <FilterBar
+        onReset={() => { setDraft({ keyword: '', specCode: '', state: '' }); setQuery({ keyword: '', specCode: '', state: '' }); }}
+        onSearch={() => setQuery({ ...draft })}
+        actions={<>
+          <button className="business-plain" onClick={() => { setThresholdDraft(String(threshold)); setThresholdDialog(true); }}>预警阈值</button>
+          <button className="business-plain" onClick={() => notify('库存报表已导出')}>导出库存</button>
+          <button className="business-primary" onClick={() => navigate('merchant/inventory-ledger')}><AdminIcon name="Document" size={16}/>查看流水</button>
+        </>}>
+        <label><span>商品 / SKU</span><input value={draft.keyword} onChange={(e) => setDraft({ ...draft, keyword: e.target.value })} placeholder="商品名称或 SKU 名称"/></label>
+        <label><span>规格编码</span><input value={draft.specCode} onChange={(e) => setDraft({ ...draft, specCode: e.target.value })} placeholder="请输入规格编码"/></label>
+        <label><span>库存状态</span><select value={draft.state} onChange={(e) => setDraft({ ...draft, state: e.target.value })}><option value="">全部状态</option><option value="正常">正常</option><option value="库存预警">库存预警</option><option value="已售罄">已售罄</option></select></label>
+      </FilterBar>
+      <div className="inventory-section-title"><div><h3>SKU 库存</h3><p>账面库存 = 可售库存 + 锁定库存，所有变更均留痕。</p></div><span className="inventory-live"><i/>数据更新于 2026-11-26 10:42</span></div>
+      <div className="admin-table-frame">
+        <table className="admin-table inventory-table"><thead><tr><th>商品 / SKU</th><th>规格编码</th><th className="numeric">账面库存</th><th className="numeric">锁定库存</th><th className="numeric">可售库存</th><th>库存状态</th><th>更新时间</th><th className="actions">操作</th></tr></thead><tbody>{filtered.map((row) => {
+          const state = inventoryStockState(row.available, threshold);
+          return <tr key={row.id}>
+            <td><div className="cb"><div className="merchant-account-cell"><ProductArt type={MERCHANT_PRODUCTS.find((p) => p.id === row.spuId)?.art || 'headphone'}/><span><b>{row.spuName}</b><small>{row.name} · ID {row.id}</small></span></div></div></td>
+            <td><div className="cb inventory-mono">{row.specCode}</div></td>
+            <td className="numeric"><div className="cb"><b>{row.physical}</b></div></td>
+            <td className="numeric"><div className="cb">{row.locked}</div></td>
+            <td className="numeric"><div className="cb"><b className={state.tone === 'danger' ? 'inventory-danger' : state.tone === 'warning' ? 'inventory-warning' : ''}>{row.available}</b></div></td>
+            <td><div className="cb"><StatusTicket tone={state.tone} small>{state.text}</StatusTicket></div></td>
+            <td><div className="cb mp-time">{row.updateTime}</div></td>
+            <td className="actions"><div className="cb inventory-actions"><button className="table-link" onClick={() => navigate(`merchant/inventory-ledger?skuId=${row.id}`)}>流水</button><button className="table-link" onClick={() => openAdjust(row, 'adjust')}>入库/出库</button><button className="table-link" onClick={() => openAdjust(row, 'stocktake')}>盘点</button></div></td>
+          </tr>;
+        })}</tbody></table>
+        {!filtered.length && <div className="admin-empty"><AdminIcon name="filter" size={28}/><b>没有匹配的库存记录</b><span>调整筛选条件后重试</span></div>}
+        <AdminPagination count={filtered.length}/>
+      </div>
+      {dialog && <div className="dialog-mask" onClick={() => setDialog(null)}><section className="admin-dialog inventory-dialog" style={{ width: '560px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">INVENTORY</span><h2>{dialog.mode === 'stocktake' ? '库存盘点' : '库存调整'}</h2></div><button onClick={() => setDialog(null)}>×</button></div>
+        <div className="inventory-target"><ProductArt type={MERCHANT_PRODUCTS.find((p) => p.id === dialog.row.spuId)?.art || 'headphone'}/><div><b>{dialog.row.spuName}</b><small>{dialog.row.name} · {dialog.row.specCode}</small></div><span>当前可售 <strong>{dialog.row.available}</strong> · 锁定 {dialog.row.locked}</span></div>
+        <div className="module-form-grid">
+          {dialog.mode === 'stocktake' ? <label className="dialog-field wide"><span>实盘数量</span><input type="number" min="0" value={dialog.actual} onChange={(e) => setDialog({ ...dialog, actual: e.target.value })} placeholder="输入仓库实际盘点数量"/></label> : <>
+            <label className="dialog-field"><span>调整类型</span><select value={dialog.type} onChange={(e) => setDialog({ ...dialog, type: e.target.value })}><option value="采购入库">采购入库</option><option value="其他入库">其他入库</option><option value="报损出库">报损出库</option><option value="其他出库">其他出库</option></select></label>
+            <label className="dialog-field"><span>调整数量</span><input type="number" min="1" value={dialog.quantity} onChange={(e) => setDialog({ ...dialog, quantity: e.target.value })} placeholder="请输入正整数"/></label>
+          </>}
+          <label className="dialog-field wide"><span>调整原因</span><input value={dialog.reason} onChange={(e) => setDialog({ ...dialog, reason: e.target.value })} placeholder="例如：采购入库 / 仓库盘点"/></label>
+          <label className="dialog-field wide"><span>备注</span><textarea rows="3" value={dialog.remark} onChange={(e) => setDialog({ ...dialog, remark: e.target.value })} placeholder="补充说明，保存后写入库存流水"/></label>
+        </div>
+        {result && <div className="inventory-preview"><span>可售变化 <b className={result.delta < 0 ? 'inventory-danger' : 'inventory-success'}>{inventorySigned(result.delta)}</b></span><span>调整后账面库存 <b>{result.nextPhysical}</b></span><span>调整后可售库存 <b>{result.nextAvailable}</b></span></div>}
+        <div className="inventory-notice">提交后立即生效，并生成一条不可修改的库存流水。</div>
+        <div className="dialog-actions"><button onClick={() => setDialog(null)}>取 消</button><button className="primary" onClick={saveAdjustment}>确认提交</button></div>
+      </section></div>}
+      {thresholdDialog && <div className="dialog-mask" onClick={() => setThresholdDialog(false)}><section className="admin-dialog" style={{ width: '420px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">ALERT</span><h2>库存预警阈值</h2></div><button onClick={() => setThresholdDialog(false)}>×</button></div>
+        <label className="dialog-field"><span>可售库存预警线</span><input type="number" min="0" value={thresholdDraft} onChange={(e) => setThresholdDraft(e.target.value)}/></label>
+        <p className="inventory-help">当 SKU 可售库存大于 0 且不超过阈值时，标记为库存预警。</p>
+        <div className="dialog-actions"><button onClick={() => setThresholdDialog(false)}>取 消</button><button className="primary" onClick={() => { const value = Number(thresholdDraft); if (!Number.isInteger(value) || value < 0) { notify('请输入大于等于 0 的整数'); return; } setThreshold(value); setThresholdDialog(false); notify('预警阈值已更新'); }}>保 存</button></div>
+      </section></div>}
+    </section>
+  );
+}
+
+function MerchantInventoryLedger({ notify, navigate, route }) {
+  const routeSkuId = routeParam(route, 'skuId') || '';
+  const [rows] = useState(PROTO_INVENTORY_LEDGER);
+  const [draft, setDraft] = useState({ keyword: '', type: '', bizNo: '' });
+  const [query, setQuery] = useState({ keyword: routeSkuId, type: '', bizNo: '' });
+  const [detail, setDetail] = useState(null);
+  const sku = MERCHANT_SKUS.find((item) => item.id === routeSkuId);
+  const filtered = rows.filter((row) => (!routeSkuId || row.skuId === routeSkuId)
+    && (!query.keyword || `${row.spuName}${row.skuName}${row.skuId}`.includes(query.keyword))
+    && (!query.type || row.type === query.type)
+    && (!query.bizNo || row.bizNo.includes(query.bizNo)));
+  const inbound = filtered.filter((row) => row.availableDelta > 0).reduce((sum, row) => sum + row.availableDelta, 0);
+  const outbound = Math.abs(filtered.filter((row) => row.availableDelta < 0).reduce((sum, row) => sum + row.availableDelta, 0));
+  return (
+    <section className="admin-page inventory-page" data-screen-label="商家后台-库存流水">
+      <div className="distribution-proto-metrics inventory-metrics">
+        <article><span>筛选流水</span><b>{filtered.length}</b><small>当前条件下的记录</small></article>
+        <article><span>可售增加</span><b>+{inbound}</b><small>入库、释放、退款回补</small></article>
+        <article><span>可售减少</span><b>-{outbound}</b><small>出库与订单占用</small></article>
+        <article><span>净变化</span><b>{inventorySigned(inbound - outbound)}</b><small>可售库存合计变化</small></article>
+      </div>
+      {sku && <div className="mp-context-bar"><span className="shelf-mark"></span><b>{sku.spuName}</b><small>{sku.name} · {sku.specCode}</small><button onClick={() => navigate('merchant/inventory-ledger')}>查看全部流水</button></div>}
+      <FilterBar
+        onReset={() => { setDraft({ keyword: '', type: '', bizNo: '' }); setQuery({ keyword: routeSkuId, type: '', bizNo: '' }); }}
+        onSearch={() => setQuery({ ...draft })}
+        actions={<><button className="business-plain" onClick={() => notify('库存流水已导出')}>导出流水</button><button className="business-primary" onClick={() => navigate('merchant/inventory')}>返回库存管理</button></>}>
+        <label><span>商品 / SKU</span><input value={draft.keyword} onChange={(e) => setDraft({ ...draft, keyword: e.target.value })} placeholder="商品名称或 SKU ID"/></label>
+        <label><span>业务类型</span><select value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })}><option value="">全部类型</option>{['销售出库','订单占用','取消释放','退款入库','采购入库','人工调整','库存盘点'].map((type) => <option key={type} value={type}>{type}</option>)}</select></label>
+        <label><span>关联单号</span><input value={draft.bizNo} onChange={(e) => setDraft({ ...draft, bizNo: e.target.value })} placeholder="订单 / 采购 / 调整单号"/></label>
+      </FilterBar>
+      <div className="inventory-section-title"><div><h3>库存变动记录</h3><p>按业务发生时间倒序展示，流水只追加、不修改、不删除。</p></div><StatusTicket tone="success" small>流水完整</StatusTicket></div>
+      <div className="admin-table-frame">
+        <table className="admin-table inventory-ledger-table"><thead><tr><th>流水号 / 时间</th><th>商品 / SKU</th><th>业务类型</th><th className="numeric">账面变化</th><th className="numeric">可售变化</th><th className="numeric">变更前 → 变更后</th><th>关联单号</th><th>操作人</th><th className="actions">操作</th></tr></thead><tbody>{filtered.map((row) => <tr key={row.id}>
+          <td><div className="cb"><b className="inventory-mono">{row.id}</b><small className="inventory-block-small">{row.time}</small></div></td>
+          <td><div className="cb"><b>{row.spuName}</b><small className="inventory-block-small">{row.skuName}</small></div></td>
+          <td><div className="cb"><StatusTicket tone={inventoryLedgerTone(row.type)} small>{row.type}</StatusTicket></div></td>
+          <td className="numeric"><div className="cb inventory-delta"><b className={row.stockDelta < 0 ? 'inventory-danger' : row.stockDelta > 0 ? 'inventory-success' : ''}>{inventorySigned(row.stockDelta)}</b></div></td>
+          <td className="numeric"><div className="cb inventory-delta"><b className={row.availableDelta < 0 ? 'inventory-danger' : row.availableDelta > 0 ? 'inventory-success' : ''}>{inventorySigned(row.availableDelta)}</b></div></td>
+          <td className="numeric"><div className="cb inventory-mono">{row.before} → {row.after}</div></td>
+          <td><div className="cb inventory-mono">{row.bizNo}</div></td>
+          <td><div className="cb">{row.operator}</div></td>
+          <td className="actions"><div className="cb"><button className="table-link" onClick={() => setDetail(row)}>详情</button></div></td>
+        </tr>)}</tbody></table>
+        {!filtered.length && <div className="admin-empty"><AdminIcon name="Document" size={28}/><b>暂无库存流水</b><span>调整筛选条件或先进行库存调整</span></div>}
+        <AdminPagination count={filtered.length}/>
+      </div>
+      {detail && <div className="dialog-mask" onClick={() => setDetail(null)}><section className="admin-dialog inventory-dialog" style={{ width: '580px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">LEDGER DETAIL</span><h2>库存流水详情</h2></div><button onClick={() => setDetail(null)}>×</button></div>
+        <div className="inventory-detail-grid">
+          <div><span>流水号</span><b>{detail.id}</b></div><div><span>发生时间</span><b>{detail.time}</b></div>
+          <div><span>业务类型</span><b>{detail.type}</b></div><div><span>关联单号</span><b>{detail.bizNo}</b></div>
+          <div className="wide"><span>商品 / SKU</span><b>{detail.spuName} · {detail.skuName}</b></div>
+          <div><span>账面库存</span><b>{detail.before} → {detail.after}（{inventorySigned(detail.stockDelta)}）</b></div><div><span>可售库存</span><b>{detail.availableBefore} → {detail.availableAfter}（{inventorySigned(detail.availableDelta)}）</b></div>
+          <div><span>锁定库存</span><b>{detail.lockedBefore} → {detail.lockedAfter}</b></div><div><span>操作人</span><b>{detail.operator}</b></div>
+          <div className="wide"><span>流水备注</span><b>{detail.remark}</b></div>
+        </div>
+        <div className="inventory-notice">库存流水为只读审计记录，如需修正请新建一笔调整流水。</div>
+        <div className="dialog-actions"><button className="primary" onClick={() => setDetail(null)}>关闭</button></div>
+      </section></div>}
+    </section>
+  );
+}
+
+function PlatformInventory({ notify }) {
+  const [tab, setTab] = useState('overview');
+  const [draft, setDraft] = useState({ keyword: '', state: '' });
+  const [query, setQuery] = useState({ keyword: '', state: '' });
+  const [detail, setDetail] = useState(null);
+  const filtered = PROTO_PLATFORM_INVENTORY.filter((row) => (!query.keyword || row.shop.includes(query.keyword)) && (!query.state || row.status === query.state));
+  const abnormalLedger = PROTO_INVENTORY_LEDGER.filter((row) => ['人工调整', '库存盘点'].includes(row.type));
+  return (
+    <section className="admin-page inventory-page" data-screen-label="平台后台-库存监管">
+      <div className="distribution-proto-metrics inventory-metrics platform-inventory-metrics">
+        <article><span>在营店铺</span><b>128</b><small>已接入库存监管</small></article>
+        <article><span>库存预警 SKU</span><b>36</b><small>可售库存低于阈值</small></article>
+        <article><span>已售罄 SKU</span><b>8</b><small>建议及时补货</small></article>
+        <article><span>异常调整</span><b>2</b><small>近 24 小时需关注</small></article>
+      </div>
+      <div className="inventory-tabs"><button className={tab === 'overview' ? 'active' : ''} onClick={() => setTab('overview')}>库存总览</button><button className={tab === 'ledger' ? 'active' : ''} onClick={() => setTab('ledger')}>异常流水</button></div>
+      {tab === 'overview' ? <>
+        <FilterBar
+          onReset={() => { setDraft({ keyword: '', state: '' }); setQuery({ keyword: '', state: '' }); }}
+          onSearch={() => setQuery({ ...draft })}
+          actions={<button className="business-plain" onClick={() => notify('平台库存报表已导出')}>导出报表</button>}>
+          <label><span>店铺名称</span><input value={draft.keyword} onChange={(e) => setDraft({ ...draft, keyword: e.target.value })} placeholder="请输入店铺名称"/></label>
+          <label><span>库存状态</span><select value={draft.state} onChange={(e) => setDraft({ ...draft, state: e.target.value })}><option value="">全部状态</option><option value="normal">正常</option><option value="warning">有预警</option><option value="danger">需关注</option></select></label>
+        </FilterBar>
+        <div className="inventory-section-title"><div><h3>店铺库存汇总</h3><p>平台只读监管，不直接修改商家库存；异常数据可下钻至 SKU 与流水。</p></div><span className="inventory-live"><i/>更新于 2026-11-26 10:42</span></div>
+        <div className="admin-table-frame"><table className="admin-table platform-inventory-table"><thead><tr><th>店铺</th><th className="numeric">SKU 数</th><th className="numeric">账面库存</th><th className="numeric">锁定库存</th><th className="numeric">可售库存</th><th className="numeric">预警 SKU</th><th className="numeric">售罄 SKU</th><th>状态</th><th>最近更新</th><th className="actions">操作</th></tr></thead><tbody>{filtered.map((row) => <tr key={row.shop}>
+          <td><div className="cb"><div className="merchant-account-cell"><Avatar name={row.shop} size={34}/><span><b>{row.shop}</b><small>商家店铺</small></span></div></div></td>
+          <td className="numeric"><div className="cb">{row.skuCount}</div></td><td className="numeric"><div className="cb">{row.total}</div></td><td className="numeric"><div className="cb">{row.locked}</div></td><td className="numeric"><div className="cb"><b>{row.available}</b></div></td><td className="numeric"><div className="cb"><b className={row.warning ? 'inventory-warning' : ''}>{row.warning}</b></div></td><td className="numeric"><div className="cb"><b className={row.out ? 'inventory-danger' : ''}>{row.out}</b></div></td>
+          <td><div className="cb"><StatusTicket tone={row.status === 'danger' ? 'danger' : row.status === 'warning' ? 'warning' : 'success'} small>{row.status === 'danger' ? '需关注' : row.status === 'warning' ? '有预警' : '正常'}</StatusTicket></div></td>
+          <td><div className="cb mp-time">{row.updated}</div></td><td className="actions"><div className="cb"><button className="table-link" onClick={() => setDetail(row)}>查看详情</button></div></td>
+        </tr>)}</tbody></table><AdminPagination count={filtered.length}/></div>
+      </> : <>
+        <div className="inventory-section-title"><div><h3>近 24 小时异常库存流水</h3><p>聚焦人工调整与盘点差异，便于平台追踪库存风险。</p></div><StatusTicket tone="warning" small>{abnormalLedger.length} 条待关注</StatusTicket></div>
+        <div className="admin-table-frame"><table className="admin-table inventory-ledger-table"><thead><tr><th>流水号 / 时间</th><th>店铺</th><th>商品 / SKU</th><th>业务类型</th><th className="numeric">账面变化</th><th className="numeric">可售变化</th><th>关联单号</th><th>操作人</th><th className="actions">操作</th></tr></thead><tbody>{abnormalLedger.map((row) => <tr key={row.id}>
+          <td><div className="cb"><b className="inventory-mono">{row.id}</b><small className="inventory-block-small">{row.time}</small></div></td><td><div className="cb">{row.shop}</div></td><td><div className="cb"><b>{row.spuName}</b><small className="inventory-block-small">{row.skuName}</small></div></td><td><div className="cb"><StatusTicket tone="warning" small>{row.type}</StatusTicket></div></td><td className="numeric"><div className="cb inventory-delta"><b className={row.stockDelta < 0 ? 'inventory-danger' : 'inventory-success'}>{inventorySigned(row.stockDelta)}</b></div></td><td className="numeric"><div className="cb inventory-delta"><b className={row.availableDelta < 0 ? 'inventory-danger' : 'inventory-success'}>{inventorySigned(row.availableDelta)}</b></div></td><td><div className="cb inventory-mono">{row.bizNo}</div></td><td><div className="cb">{row.operator}</div></td><td className="actions"><div className="cb"><button className="table-link" onClick={() => notify('已打开流水追溯视图')}>追溯</button></div></td>
+        </tr>)}</tbody></table><AdminPagination count={abnormalLedger.length}/></div>
+      </>}
+      {detail && <div className="dialog-mask" onClick={() => setDetail(null)}><section className="admin-dialog inventory-dialog" style={{ width: '640px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="dialog-head"><div><span className="drawer-kicker">SHOP INVENTORY</span><h2>{detail.shop}</h2></div><button onClick={() => setDetail(null)}>×</button></div>
+        <div className="inventory-shop-summary"><div><span>可售库存</span><b>{detail.available}</b></div><div><span>库存预警</span><b className="inventory-warning">{detail.warning}</b></div><div><span>已售罄</span><b className="inventory-danger">{detail.out}</b></div></div>
+        <div className="inventory-subheading">重点 SKU</div>
+        <table className="admin-table inventory-detail-table"><thead><tr><th>商品 / SKU</th><th className="numeric">账面库存</th><th className="numeric">锁定</th><th className="numeric">可售</th><th>状态</th></tr></thead><tbody>{MERCHANT_SKUS.slice(0, Math.min(5, detail.out + detail.warning || 3)).map((row) => { const locked = PROTO_LOCKED_STOCK[row.id] || 0; const available = row.stock; const physical = available + locked; const state = inventoryStockState(available, 10); return <tr key={row.id}><td><div className="cb"><b>{row.spuName}</b><small className="inventory-block-small">{row.name}</small></div></td><td className="numeric"><div className="cb">{physical}</div></td><td className="numeric"><div className="cb">{locked}</div></td><td className="numeric"><div className="cb">{available}</div></td><td><div className="cb"><StatusTicket tone={state.tone} small>{state.text}</StatusTicket></div></td></tr>; })}</tbody></table>
+        <div className="inventory-notice">平台不直接修改库存，请商家在库存管理中完成调整并留存流水。</div>
+        <div className="dialog-actions"><button onClick={() => setDetail(null)}>关闭</button><button className="primary" onClick={() => { setDetail(null); notify('已通知店铺负责人核查库存'); }}>通知店铺核查</button></div>
       </section></div>}
     </section>
   );
@@ -10177,9 +10569,51 @@ function adminRouteTitle(surface, route) {
     overview:'经营概览', merchants:'商家管理', shops:'店铺管理', members:'会员管理', reviews:'评价管理', points:'积分管理',
     'points-mall':'积分商城', seckill:'秒杀管理', groupbuy:'拼团管理', content:'首页运营', feedback:'意见反馈',
     products:'商品管理', sku:'SKU 管理', categories:surface==='platform'?'平台分类':'分类管理', specs:'规格管理', banner:'轮播图',
-    orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理'
+    orders:'订单管理', coupons:'优惠券管理', shipping:'物流设置', service:'客服消息', settings:'店铺设置', settlement:'结算管理', system:'系统管理', distribution:'分销总览', inventory:'库存监管', 'inventory-ledger':'库存流水'
   };
   return routeParam(route,'tab') || names[page] || '商城管理';
+}
+
+const PROTO_DIST_PROMOTERS = [
+  ['周然','YM8K2QSA','已通过',12,1286.00,'2026-11-20 10:22'],
+  ['陈一','YM4P7TLA','已通过',5,468.50,'2026-11-21 09:18'],
+  ['苏禾','YM9C3NWE','待审核',0,0,'2026-11-23 08:12'],
+  ['顾宁','YM2R6HKD','已停用',3,212.40,'2026-11-10 14:05']
+];
+const PROTO_DIST_PRODUCTS = [
+  ['云感降噪头戴耳机','headphone','10%','5%','启用'],
+  ['白茶屏障修护精华','serum','12%','6%','启用'],
+  ['演示拼配挂耳咖啡','coffee','—','—','停用']
+];
+const PROTO_DIST_COMMISSIONS = [
+  ['YM202611230018','云感降噪头戴耳机','周然','一级',299.00,10,29.90,'可打款','2026-11-23 10:20'],
+  ['YM202611220041','白茶屏障修护精华','周然','二级',189.00,5,9.45,'待结算','2026-11-22 15:36'],
+  ['YM202611210063','演示拼配挂耳咖啡','陈一','一级',71.58,10,7.16,'已打款','2026-11-21 11:08'],
+  ['YM202611200012','随行便携蓝牙音箱','陈一','一级',239.00,10,-23.90,'退款追回','2026-11-20 09:42']
+];
+
+function PlatformDistribution({ notify }) {
+  const metrics = [['分销成交额','¥12,846.00','36 笔分销订单'],['累计佣金','¥1,286.40','商家出资'],['待结算 / 可打款','¥386.20 / ¥512.60','商家线下打款'],['已打款佣金','¥387.60','3 家店铺参与'],['推广员 / 邀请人','18 / 42','全平台累计']];
+  const ranks = [['演示生活店A','12','24','¥8,420.00','¥842.00'],['演示数码生活馆','4','9','¥3,286.00','¥328.60'],['演示茶居生活馆','2','3','¥1,140.00','¥115.80']];
+  return <section className="admin-page distribution-overview-page" data-screen-label="平台后台分销总览">
+    <FilterBar onReset={()=>notify('筛选条件已重置')} onSearch={()=>notify('分销统计已刷新')}><label><span>统计时间</span><input defaultValue="2026-11-01 至 2026-11-23"/></label></FilterBar>
+    <div className="distribution-readonly-note"><AdminIcon name="View" size={17}/><span>平台只读视图：分销由商家自主配置、审核和打款，平台仅查看规模与佣金统计。</span></div>
+    <div className="distribution-proto-metrics">{metrics.map(([label,value,sub])=><article key={label}><span>{label}</span><b>{value}</b><small>{sub}</small></article>)}</div>
+    <div className="admin-table-frame"><table className="admin-table"><thead><tr><th>店铺</th><th>推广员</th><th>分销订单</th><th>分销成交额</th><th>累计佣金</th></tr></thead><tbody>{ranks.map(([shop,promoter,order,amount,commission])=><tr key={shop}><td><div className="cb"><div className="merchant-account-cell"><Avatar name={shop} size={34}/><span><b>{shop}</b><small>平台只读</small></span></div></div></td><td><div className="cb">{promoter}</div></td><td><div className="cb">{order}</div></td><td><div className="cb">{amount}</div></td><td><div className="cb"><b className="distribution-proto-money">{commission}</b></div></td></tr>)}</tbody></table><AdminPagination count={ranks.length}/></div>
+  </section>;
+}
+
+function MerchantDistribution({ route, notify }) {
+  const tabs = ['分销设置','推广员管理','商品费率','佣金记录','打款记录'];
+  const requested = routeParam(route,'tab');
+  const active = tabs.includes(requested)?requested:'分销设置';
+  return <section className="admin-page merchant-distribution-page" data-screen-label="商家后台分销管理">
+    {active==='分销设置'&&<div className="settings-form-card"><div className="settings-section-title"><span className="shelf-mark"></span><div><b>店铺分销设置</b><small>分销由商家自主运营，平台只查看统计</small></div><StatusTicket tone="success">已启用</StatusTicket></div><div className="settings-form-grid"><label><span>分销层级</span><select defaultValue="2"><option value="1">一级分销</option><option value="2">二级分销</option></select></label><label><span>商品范围</span><select defaultValue="1"><option value="1">全部商品</option><option value="2">指定商品</option></select></label><label><span>一级佣金比例</span><input defaultValue="10.00"/></label><label><span>二级佣金比例</span><input defaultValue="5.00"/></label><label><span>佣金冻结天数</span><input defaultValue="7"/></label><label><span>最低打款金额</span><input defaultValue="0.00"/></label></div><div className="settings-save-bar"><span>修改后需保存生效</span><div><button onClick={()=>notify('已恢复加载值')}>重置</button><button className="primary" onClick={()=>notify('分销设置已保存')}>保存设置</button></div></div></div>}
+    {active==='推广员管理'&&<><FilterBar onReset={()=>notify('筛选条件已重置')} onSearch={()=>notify('推广员查询完成')}><label><span>推广员</span><input placeholder="昵称、账号或手机号"/></label><label><span>状态</span><select defaultValue=""><option value="">全部状态</option><option value="1">待审核</option><option value="2">已通过</option><option value="4">已停用</option></select></label></FilterBar><div className="admin-table-frame"><table className="admin-table"><thead><tr><th>推广员</th><th>邀请码</th><th>状态</th><th>邀请人数</th><th>成交金额</th><th className="actions">操作</th></tr></thead><tbody>{PROTO_DIST_PROMOTERS.map(([name,code,status,invitees,amount,time])=><tr key={code}><td><div className="cb"><div className="merchant-account-cell"><Avatar name={name} size={34}/><span><b>{name}</b><small>{time}</small></span></div></div></td><td><div className="cb"><code className="distribution-proto-code">{code}</code></div></td><td><div className="cb"><StatusTicket tone={status==='已通过'?'success':status==='待审核'?'warning':'neutral'} small>{status}</StatusTicket></div></td><td><div className="cb">{invitees}</div></td><td><div className="cb">¥{amount.toFixed(2)}</div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>notify('已打开推广团队')}>团队</button><button className="table-link" onClick={()=>notify(status==='待审核'?'推广员已通过':'推广员状态已更新')}>{status==='待审核'?'通过':'停用/启用'}</button></div></td></tr>)}</tbody></table><AdminPagination count={PROTO_DIST_PROMOTERS.length}/></div></>}
+    {active==='商品费率'&&<><div className="distribution-proto-hint">店铺默认：一级 10% · 二级 5%。商品留空表示继承默认；显式填 0 表示该级不返佣。</div><div className="admin-table-frame"><table className="admin-table"><thead><tr><th>商品</th><th>默认费率</th><th>一级费率</th><th>二级费率</th><th>参与分销</th><th className="actions">操作</th></tr></thead><tbody>{PROTO_DIST_PRODUCTS.map(([name,art,l1,l2,enabled])=><tr key={name}><td><div className="cb"><div className="merchant-account-cell"><ProductArt type={art}/><span><b>{name}</b><small>SPU 演示</small></span></div></div></td><td><div className="cb">10% / 5%</div></td><td><div className="cb"><input defaultValue={l1==='—'?'':l1} placeholder="继承默认"/></div></td><td><div className="cb"><input defaultValue={l2==='—'?'':l2} placeholder="继承默认"/></div></td><td><div className="cb"><StatusTicket tone={enabled==='启用'?'success':'neutral'} small>{enabled}</StatusTicket></div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>notify('商品费率已保存')}>保存</button><button className="table-link" onClick={()=>notify('已恢复默认费率')}>恢复默认</button></div></td></tr>)}</tbody></table><AdminPagination count={PROTO_DIST_PRODUCTS.length}/></div></>}
+    {active==='佣金记录'&&<><div className="distribution-proto-metrics compact">{['待结算 ¥386.20','可打款 ¥512.60','已打款 ¥387.60','已取消 ¥0.00'].map((item)=><article key={item}><b>{item}</b></article>)}</div><div className="admin-table-frame"><table className="admin-table"><thead><tr><th>订单</th><th>商品</th><th>推广员</th><th>层级</th><th>基数</th><th>费率</th><th>佣金</th><th>状态</th><th>可结算时间</th></tr></thead><tbody>{PROTO_DIST_COMMISSIONS.map(([order,product,promoter,level,base,rate,amount,status,time])=><tr key={order+promoter+level}><td><div className="cb"><span className="distribution-proto-order">{order}</span></div></td><td><div className="cb">{product}</div></td><td><div className="cb">{promoter}</div></td><td><div className="cb">{level}</div></td><td><div className="cb">¥{base.toFixed(2)}</div></td><td><div className="cb">{rate}%</div></td><td><div className="cb"><b className={amount<0?'distribution-proto-negative':'distribution-proto-money'}>¥{amount.toFixed(2)}</b></div></td><td><div className="cb"><StatusTicket tone={status==='可打款'||status==='已打款'?'success':status==='退款追回'?'danger':'warning'} small>{status}</StatusTicket></div></td><td><div className="cb">{time}</div></td></tr>)}</tbody></table><AdminPagination count={PROTO_DIST_COMMISSIONS.length}/></div></>}
+    {active==='打款记录'&&<><div className="distribution-proto-hint">打款由商家线下完成，平台只读统计。生成批次后请登记转账流水与凭证。</div><div className="admin-table-frame"><table className="admin-table"><thead><tr><th>可打款推广员</th><th>佣金笔数</th><th>可打款金额</th><th className="actions">操作</th></tr></thead><tbody>{[['周然','3','¥56.48'],['陈一','2','¥40.00']].map(([name,count,amount])=><tr key={name}><td><div className="cb"><div className="merchant-account-cell"><Avatar name={name} size={34}/><span><b>{name}</b><small>已过冻结期</small></span></div></div></td><td><div className="cb">{count}</div></td><td><div className="cb"><b className="distribution-proto-money">{amount}</b></div></td><td className="actions"><div className="cb"><button className="table-link" onClick={()=>notify('打款批次已生成')}>生成打款批次</button></div></td></tr>)}</tbody></table><AdminPagination count={2}/></div></>}
+  </section>;
 }
 
 function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
@@ -10227,9 +10661,14 @@ function AdminPrototype({ surface, route, navigate, notify, currentShopName }) {
   else if (surface === 'merchant' && page === 'banner') content = <MerchantBannerPage notify={notify}/>;
   else if (surface === 'merchant' && page === 'shipping') content = <MerchantShippingPage notify={notify} route={route}/>;
   else if (surface === 'merchant' && page === 'settings') content = <MerchantSettingsPage notify={notify}/>;
+  else if (surface === 'merchant' && page === 'inventory') content = <MerchantInventory notify={notify} navigate={navigate} route={route}/>;
+  else if (surface === 'merchant' && page === 'inventory-ledger') content = <MerchantInventoryLedger notify={notify} navigate={navigate} route={route}/>;
+  else if (surface === 'platform' && page === 'inventory') content = <PlatformInventory notify={notify}/>;
   else if (page === 'settlement') content = <AdminSettlementPage surface={surface} route={route} navigate={navigate} notify={notify} currentShopName={currentShopName}/>;
   else if (surface === 'platform' && page === 'categories') content = <AdminPlatformCategories notify={notify}/>;
   else if (surface === 'platform' && page === 'system') content = <FrameworkReferencePage route={route} notify={notify}/>;
+  else if (surface === 'platform' && page === 'distribution') content = <PlatformDistribution notify={notify}/>;
+  else if (surface === 'merchant' && page === 'distribution') content = <MerchantDistribution route={route} notify={notify}/>;
   else content = <AdminModulePage surface={surface} page={page} route={route} navigate={navigate} notify={notify}/>;
   return (
     <div className={`admin-shell admin-shell-light${sidebarCollapsed?' is-collapsed':''}`} data-screen-label={surface === 'platform' ? '平台后台' : '商家后台'}>

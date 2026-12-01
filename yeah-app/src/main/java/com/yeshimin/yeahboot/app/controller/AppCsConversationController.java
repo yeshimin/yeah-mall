@@ -6,9 +6,11 @@ import com.yeshimin.yeahboot.app.domain.vo.AppCsConversationVo;
 import com.yeshimin.yeahboot.app.service.AppCsConversationService;
 import com.yeshimin.yeahboot.common.controller.base.BaseController;
 import com.yeshimin.yeahboot.common.domain.base.R;
+import com.yeshimin.yeahboot.data.domain.dto.CsConversationReadDto;
 import com.yeshimin.yeahboot.data.domain.entity.CsConversationEntity;
 import com.yeshimin.yeahboot.data.domain.entity.CsMessageEntity;
 import com.yeshimin.yeahboot.data.domain.vo.CsConversationInfoVo;
+import com.yeshimin.yeahboot.data.domain.vo.CsConversationPresenceVo;
 import com.yeshimin.yeahboot.ws.mq.command.BaseCommand;
 import lombok.RequiredArgsConstructor;
 import org.springframework.validation.annotation.Validated;
@@ -49,6 +51,31 @@ public class AppCsConversationController extends BaseController {
     public R<Page<CsMessageEntity>> queryMessages(Page<CsMessageEntity> page, @RequestParam Long conversationId) {
         Long userId = super.getUserId();
         return R.ok(service.queryMessages(userId, page, conversationId));
+    }
+
+    /**
+     * 标记买家已读
+     */
+    @PostMapping("/read")
+    public R<Void> read(@Validated @RequestBody CsConversationReadDto dto) {
+        service.markRead(super.getUserId(), dto);
+        return R.ok();
+    }
+
+    /**
+     * 买家未读汇总
+     */
+    @GetMapping("/unreadCount")
+    public R<Long> unreadCount() {
+        return R.ok(service.unreadCount(super.getUserId()));
+    }
+
+    /**
+     * 会话双方在线状态
+     */
+    @GetMapping("/presence")
+    public R<CsConversationPresenceVo> presence(@RequestParam Long conversationId) {
+        return R.ok(service.presence(super.getUserId(), conversationId));
     }
 
     /**

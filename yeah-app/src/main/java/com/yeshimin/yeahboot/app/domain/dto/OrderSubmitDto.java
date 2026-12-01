@@ -47,4 +47,11 @@ public class OrderSubmitDto extends BaseDomain {
     @NotBlank(message = "订单场景不能为空")
     @EnumValue(enumClass = OrderSceneEnum.class)
     private String scene;
+
+    /**
+     * 支付方式：JSAPI/WX_H5/MOCK，为空时按客户端默认
+     */
+    @EnumValue(enumClass = com.yeshimin.yeahboot.data.common.enums.PaymentMethodEnum.class,
+            message = "支付方式不支持")
+    private String paymentMethod;
 }

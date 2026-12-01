@@ -1,5 +1,7 @@
 package com.yeshimin.yeahboot.data.repository;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.yeshimin.yeahboot.common.repository.base.BaseRepo;
 import com.yeshimin.yeahboot.data.common.enums.OrderStatusEnum;
@@ -12,7 +14,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Repository
@@ -21,11 +27,51 @@ public class OrderRepo extends BaseRepo<OrderMapper, OrderEntity> {
 
     private final OrderMapper orderMapper;
 
+    /** 使用与导出明细完全相同的筛选条件在数据库汇总。 */
+    public Map<String, Object> exportSummary(QueryWrapper<OrderEntity> wrapper) {
+        wrapper.select("COUNT(*) AS orderCount",
+                "COALESCE(SUM(final_amount), 0) AS finalAmount",
+                "COALESCE(SUM(pay_amount), 0) AS payAmount",
+                "COALESCE(SUM(discount_amount), 0) AS discountAmount",
+                "COALESCE(SUM((SELECT SUM(COALESCE(r.real_refund_amount, r.refund_amount)) "
+                        + "FROM s_order_refund r WHERE r.order_id = s_order.id AND r.refund_status = 'SUCCESS')), 0) AS refundAmount");
+        return orderMapper.selectMaps(wrapper).get(0);
+    }
+
     /**
      * findOneByOrderNo
      */
     public OrderEntity findOneByOrderNo(String orderNo) {
         return lambdaQuery().eq(OrderEntity::getOrderNo, orderNo).one();
+    }
+
+    /**
+     * 锁定订单行，使模拟支付与取消/支付状态迁移串行化。
+     */
+    public OrderEntity findOneByIdForUpdate(Long id) {
+        return lambdaQuery().eq(OrderEntity::getId, id).last("FOR UPDATE").one();
+    }
+
+    /**
+     * 查询收货后已到成长值发放期限、且尚无订单完成成长值流水的候选订单。
+     * 调用方按最后一页的 (receiveTime, id) 作为下一页游标，不使用 OFFSET。
+     */
+    public List<OrderEntity> findGrowthReleaseCandidates(LocalDateTime releaseBefore,
+                                                         LocalDateTime afterReceiveTime,
+                                                         Long afterId,
+                                                         int limit) {
+        return orderMapper.selectGrowthReleaseCandidates(releaseBefore, afterReceiveTime, afterId, limit,
+                OrderStatusEnum.COMPLETED.getValue(), OrderStatusEnum.REFUND.getValue(),
+                RefundStatusEnum.NONE.getValue(), RefundStatusEnum.REJECTED.getValue(), "ORDER_COMPLETE");
+    }
+
+    public List<String> findReferencedMemberAvatars(Collection<String> fileKeys) {
+        if (fileKeys == null || fileKeys.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return lambdaQuery().select(OrderEntity::getMemberAvatar)
+                .in(OrderEntity::getMemberAvatar, fileKeys).list().stream()
+                .map(OrderEntity::getMemberAvatar).distinct().collect(Collectors.toList());
     }
 
     /**
@@ -80,6 +126,33 @@ public class OrderRepo extends BaseRepo<OrderMapper, OrderEntity> {
                 .and(wrapper -> wrapper.isNull(OrderEntity::getWxPrepayId)
                         .or().eq(OrderEntity::getWxPrepayId, ""))
                 .set(OrderEntity::getWxPrepayId, prepayId)
+                .update();
+    }
+
+    /**
+     * 仅在订单尚未保存H5支付链接时写入。
+     */
+    public boolean setH5UrlIfAbsent(Long orderId, String h5Url) {
+        return lambdaUpdate()
+                .eq(OrderEntity::getId, orderId)
+                .eq(OrderEntity::getStatus, OrderStatusEnum.WAIT_PAY.getValue())
+                .and(wrapper -> wrapper.isNull(OrderEntity::getWxH5Url)
+                        .or().eq(OrderEntity::getWxH5Url, ""))
+                .set(OrderEntity::getWxH5Url, h5Url)
+                .update();
+    }
+
+    /**
+     * 固化首次发起支付时使用的支付方式。
+     */
+    public boolean setPaymentMethodIfAbsent(Long orderId, String paymentMethod, String tradeType) {
+        return lambdaUpdate()
+                .eq(OrderEntity::getId, orderId)
+                .eq(OrderEntity::getStatus, OrderStatusEnum.WAIT_PAY.getValue())
+                .and(wrapper -> wrapper.isNull(OrderEntity::getPaymentMethod)
+                        .or().eq(OrderEntity::getPaymentMethod, ""))
+                .set(OrderEntity::getPaymentMethod, paymentMethod)
+                .set(OrderEntity::getPaymentTradeType, tradeType)
                 .update();
     }
 

@@ -2,6 +2,7 @@ package com.yeshimin.yeahboot.merchant.ws.handler;
 
 import com.yeshimin.yeahboot.common.common.enums.AuthSubjectEnum;
 import com.yeshimin.yeahboot.service.CsChatService;
+import com.yeshimin.yeahboot.service.CsRealtimeService;
 import com.yeshimin.yeahboot.ws.mq.command.BaseCommand;
 import com.yeshimin.yeahboot.ws.mq.command.BizCommandHandler;
 import com.yeshimin.yeahboot.ws.websocket.domain.SessionKey;
@@ -22,6 +23,7 @@ public class MchCsChatBizHandler implements BizCommandHandler {
 
     private final WebSocketService wsService;
     private final CsChatService csChatService;
+    private final CsRealtimeService csRealtimeService;
 
     @Override
     public String getCommand() {
@@ -36,6 +38,8 @@ public class MchCsChatBizHandler implements BizCommandHandler {
             return;
         }
 
+        // 商家在线主体始终为mchId，不冒充客服员工。
+        csRealtimeService.markOnline(sk.getSubject(), sk.getUserId());
         String subCmd = baseCommand.getSubCmd();
 
         switch (subCmd) {

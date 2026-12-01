@@ -79,7 +79,7 @@ public class AppSeckillService {
         // 按【排序】字段正序
         queryWrapper.orderByAsc(SeckillActivityEntity::getSort);
         // 按【创建时间】字段倒序
-        queryWrapper.orderByDesc(SeckillActivityEntity::getCreateTime);
+        queryWrapper.orderByDesc(SeckillActivityEntity::getCreateTime, SeckillActivityEntity::getId);
 
         return seckillActivityRepo.page(page, queryWrapper)
                 .convert(e -> BeanUtil.copyProperties(e, SeckillActivityVo.class));

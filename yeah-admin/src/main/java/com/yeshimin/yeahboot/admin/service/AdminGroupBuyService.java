@@ -96,7 +96,7 @@ public class AdminGroupBuyService {
         LambdaQueryWrapper<GroupBuyApplyEntity> wrapper = new LambdaQueryWrapper<GroupBuyApplyEntity>()
                 .eq(query.getActivityId() != null, GroupBuyApplyEntity::getActivityId, query.getActivityId())
                 .eq(query.getAuditStatus() != null, GroupBuyApplyEntity::getAuditStatus, query.getAuditStatus())
-                .orderByDesc(GroupBuyApplyEntity::getCreateTime);
+                .orderByDesc(GroupBuyApplyEntity::getCreateTime, GroupBuyApplyEntity::getId);
         if (StrUtil.isNotBlank(query.getMchName())) {
             // 报名表只保存商户ID，先按商户名称找出可筛选的商户集合。
             List<Long> mchIds = merchantRepo.lambdaQuery()
@@ -158,7 +158,7 @@ public class AdminGroupBuyService {
                 .eq(query.getActivityId() != null, GroupBuySpuEntity::getActivityId, query.getActivityId())
                 .eq(query.getAuditStatus() != null, GroupBuySpuEntity::getAuditStatus, query.getAuditStatus())
                 .like(StrUtil.isNotBlank(query.getName()), GroupBuySpuEntity::getName, query.getName())
-                .orderByDesc(GroupBuySpuEntity::getCreateTime);
+                .orderByDesc(GroupBuySpuEntity::getCreateTime, GroupBuySpuEntity::getId);
         return wrapSpuPage(groupBuySpuRepo.page(page, wrapper));
     }
 
@@ -170,7 +170,7 @@ public class AdminGroupBuyService {
                 .eq(query.getActivityId() != null, GroupBuyOrderEntity::getActivityId, query.getActivityId())
                 .like(StrUtil.isNotBlank(query.getOrderNo()), GroupBuyOrderEntity::getOrderNo, query.getOrderNo())
                 .eq(StrUtil.isNotBlank(query.getStatus()), GroupBuyOrderEntity::getStatus, query.getStatus())
-                .orderByDesc(GroupBuyOrderEntity::getCreateTime);
+                .orderByDesc(GroupBuyOrderEntity::getCreateTime, GroupBuyOrderEntity::getId);
         if (StrUtil.isNotBlank(query.getGroupStatus())) {
             // 团状态存储在团表，先取得符合条件的团ID后再过滤参与订单。
             List<Long> groupIds = groupBuyGroupRepo.lambdaQuery()
@@ -192,7 +192,7 @@ public class AdminGroupBuyService {
         IPage<GroupBuyGroupEntity> groupPage = groupBuyGroupRepo.page(page,
                 new LambdaQueryWrapper<GroupBuyGroupEntity>()
                         .eq(GroupBuyGroupEntity::getActivityId, activityId)
-                        .orderByDesc(GroupBuyGroupEntity::getCreateTime));
+                        .orderByDesc(GroupBuyGroupEntity::getCreateTime, GroupBuyGroupEntity::getId));
         return wrapGroupPage(groupPage);
     }
 

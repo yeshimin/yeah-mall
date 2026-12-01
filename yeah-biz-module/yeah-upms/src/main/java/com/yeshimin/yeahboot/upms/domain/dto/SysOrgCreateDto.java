@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Size;
 
 /**
  * 系统组织-创建-DTO
@@ -25,6 +26,7 @@ public class SysOrgCreateDto extends BaseDomain {
      * 名称
      */
     @NotBlank(message = "名称不能为空")
+    @Size(max = 16, message = "名称不能超过16个字符")
     private String name;
 
     /**

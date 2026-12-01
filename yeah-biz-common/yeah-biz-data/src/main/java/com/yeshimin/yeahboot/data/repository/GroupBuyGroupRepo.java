@@ -33,6 +33,13 @@ public class GroupBuyGroupRepo extends BaseRepo<GroupBuyGroupMapper, GroupBuyGro
     }
 
     /**
+     * 已支付成员退款成功后扣减团人数，条件更新防止重复扣减。
+     */
+    public boolean decreaseMemberCountAfterRefund(Long id) {
+        return this.baseMapper.decreaseMemberCountAfterRefund(id) > 0;
+    }
+
+    /**
      * 预占一个团席位。
      */
     public boolean reserveSeatIfAvailable(Long id, String status) {

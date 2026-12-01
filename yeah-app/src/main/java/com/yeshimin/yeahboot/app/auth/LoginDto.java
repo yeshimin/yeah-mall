@@ -44,4 +44,9 @@ public class LoginDto extends BaseDomain {
      */
     @EnumValue(enumClass = AuthTerminalEnum.class, message = "终端不正确")
     private String terminal;
+
+    /**
+     * 店铺分销邀请码
+     */
+    private String inviteCode;
 }

@@ -10,12 +10,15 @@ import com.yeshimin.yeahboot.data.domain.entity.ShopEntity;
 import com.yeshimin.yeahboot.data.domain.entity.ShopSettlementLedgerEntity;
 import com.yeshimin.yeahboot.data.domain.vo.SettlementStatsVo;
 import com.yeshimin.yeahboot.data.repository.ShopSettlementLedgerRepo;
+import com.yeshimin.yeahboot.service.SettlementExportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 /**
  * 商家结算查询服务
@@ -26,6 +29,12 @@ public class MchSettlementService {
 
     private final PermissionService permissionService;
     private final ShopSettlementLedgerRepo ledgerRepo;
+    private final SettlementExportService exportService;
+
+    public void export(Long mchId, SettlementLedgerQueryDto query, HttpServletResponse response) throws IOException {
+        permissionService.getShop(mchId, query.getShopId());
+        exportService.export(response, query, false);
+    }
 
     /**
      * 查询当前店铺结算台账
@@ -34,7 +43,7 @@ public class MchSettlementService {
             Long mchId, Page<ShopSettlementLedgerEntity> page, SettlementLedgerQueryDto query) {
         ShopEntity shop = permissionService.getShop(mchId, query.getShopId());
         IPage<ShopSettlementLedgerEntity> result = ledgerRepo.page(page, this.buildQueryWrapper(mchId, query, true)
-                .orderByDesc(ShopSettlementLedgerEntity::getCreateTime));
+                .orderByDesc(ShopSettlementLedgerEntity::getCreateTime, ShopSettlementLedgerEntity::getId));
         for (ShopSettlementLedgerEntity record : result.getRecords()) {
             record.setShopName(shop.getShopName());
             record.setShopNo(shop.getShopNo());
@@ -87,6 +96,10 @@ public class MchSettlementService {
                 ShopSettlementLedgerEntity::getOrderNo, query.getOrderNo());
         wrapper.eq(StrUtil.isNotBlank(query.getSettlementNo()),
                 ShopSettlementLedgerEntity::getSettlementNo, query.getSettlementNo());
+        wrapper.ge(query.getCreateTimeStart() != null, ShopSettlementLedgerEntity::getCreateTime, query.getCreateTimeStart())
+                .le(query.getCreateTimeEnd() != null, ShopSettlementLedgerEntity::getCreateTime, query.getCreateTimeEnd())
+                .ge(query.getSettledTimeStart() != null, ShopSettlementLedgerEntity::getSettledTime, query.getSettledTimeStart())
+                .le(query.getSettledTimeEnd() != null, ShopSettlementLedgerEntity::getSettledTime, query.getSettledTimeEnd());
         return wrapper;
     }
 }

@@ -6,6 +6,7 @@ import com.yeshimin.yeahboot.common.common.enums.AuthSubjectEnum;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.data.common.enums.CsMsgDirectionEnum;
 import com.yeshimin.yeahboot.data.common.enums.CsMsgTypeEnum;
+import com.yeshimin.yeahboot.data.domain.dto.CsConversationReadDto;
 import com.yeshimin.yeahboot.data.domain.entity.CsConversationEntity;
 import com.yeshimin.yeahboot.data.domain.entity.CsMessageEntity;
 import com.yeshimin.yeahboot.data.repository.CsConversationRepo;
@@ -39,6 +40,9 @@ public class CsChatService {
     public void handleMsgMem2Mch(BaseCommand baseCommand, String userId) {
         MsgCommand command = MsgCommand.parse(baseCommand);
         MsgCommand.Payload payload = command.getPayload();
+        if (payload == null) {
+            throw new BaseException("参数错误");
+        }
         // 参数和消息类型必须在持久化之前完成校验。
         if (validateService.hasError(payload)) {
             throw new BaseException("参数错误");
@@ -48,10 +52,17 @@ public class CsChatService {
             throw new BaseException("type参数错误");
         }
 
-        // 登录买家只能向自己的会话发送消息。
-        CsConversationEntity conversation = csConversationRepo.getOneById(payload.getConversationId(), "会话不存在");
+        // 登录买家只能向自己的会话发送消息；行锁保证clientMsgId并发重放只落库一次。
+        CsConversationEntity conversation = csConversationRepo.getOneByIdForUpdate(payload.getConversationId());
         if (!Objects.equals(userId, String.valueOf(conversation.getMemberId()))) {
             throw new BaseException("会话权限错误");
+        }
+        realtimeService.markOnline("app", userId);
+        CsMessageEntity duplicate = csMessageRepo.findOneByClientMsgId(
+                conversation.getId(), CsMsgDirectionEnum.MEM2MCH.getIntValue(), payload.getClientMsgId());
+        if (duplicate != null) {
+            this.fillMessagePayload(payload, duplicate);
+            return;
         }
 
         this.markMessageFileUsed(payload.getContent(), msgType);
@@ -61,11 +72,12 @@ public class CsChatService {
                 conversation.getMemberId(),
                 conversation.getMchId(),
                 payload.getContent(),
-                payload.getType());
+                payload.getType(),
+                payload.getClientMsgId());
+        csConversationRepo.incrementMchUnread(conversation.getId());
         csConversationRepo.updateLastMessage(
                 conversation, this.getLastMessage(payload.getContent(), msgType), message.getCreateTime());
-        payload.setMessageId(message.getId());
-        payload.setCreateTime(message.getCreateTime());
+        this.fillMessagePayload(payload, message);
 
         // 事件路由由服务端固定，避免客户端构造无法识别或错误方向的推送命令。
         this.normalizeCommand(command, "cs-chat.mem", "msg.mem2mch");
@@ -82,6 +94,9 @@ public class CsChatService {
     public void handleMsgMch2Mem(BaseCommand baseCommand, String userId) {
         MsgCommand command = MsgCommand.parse(baseCommand);
         MsgCommand.Payload payload = command.getPayload();
+        if (payload == null) {
+            throw new BaseException("参数错误");
+        }
         // 参数和消息类型必须在持久化之前完成校验。
         if (validateService.hasError(payload)) {
             throw new BaseException("参数错误");
@@ -92,9 +107,16 @@ public class CsChatService {
         }
 
         // 登录商家只能向本商家的会话发送消息。
-        CsConversationEntity conversation = csConversationRepo.getOneById(payload.getConversationId(), "会话不存在");
+        CsConversationEntity conversation = csConversationRepo.getOneByIdForUpdate(payload.getConversationId());
         if (!Objects.equals(userId, String.valueOf(conversation.getMchId()))) {
             throw new BaseException("会话权限错误");
+        }
+        realtimeService.markOnline("mch", userId);
+        CsMessageEntity duplicate = csMessageRepo.findOneByClientMsgId(
+                conversation.getId(), CsMsgDirectionEnum.MCH2MEM.getIntValue(), payload.getClientMsgId());
+        if (duplicate != null) {
+            this.fillMessagePayload(payload, duplicate);
+            return;
         }
 
         this.markMessageFileUsed(payload.getContent(), msgType);
@@ -104,11 +126,12 @@ public class CsChatService {
                 conversation.getMchId(),
                 conversation.getMemberId(),
                 payload.getContent(),
-                payload.getType());
+                payload.getType(),
+                payload.getClientMsgId());
+        csConversationRepo.incrementMemberUnread(conversation.getId());
         csConversationRepo.updateLastMessage(
                 conversation, this.getLastMessage(payload.getContent(), msgType), message.getCreateTime());
-        payload.setMessageId(message.getId());
-        payload.setCreateTime(message.getCreateTime());
+        this.fillMessagePayload(payload, message);
 
         // 事件路由由服务端固定，避免客户端构造无法识别或错误方向的推送命令。
         this.normalizeCommand(command, "cs-chat.mch", "msg.mch2mem");
@@ -116,6 +139,58 @@ public class CsChatService {
                 JSON.toJSONString(command),
                 AuthSubjectEnum.APP.getValue(),
                 String.valueOf(conversation.getMemberId()));
+    }
+
+    /**
+     * 会员标记已读，只允许读取自己的会话。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void markMemberRead(Long userId, CsConversationReadDto dto) {
+        if (userId == null || dto == null || dto.getConversationId() == null || dto.getLastReadMessageId() == null) {
+            throw new BaseException("参数错误");
+        }
+        CsConversationEntity conversation = csConversationRepo.getOneByIdForUpdate(dto.getConversationId());
+        if (!Objects.equals(userId, conversation.getMemberId())) {
+            throw new BaseException("会话权限错误");
+        }
+        this.validateReadMessage(conversation.getId(), dto.getLastReadMessageId());
+        realtimeService.markOnline("app", String.valueOf(userId));
+        long currentCursor = conversation.getMemberLastReadMessageId() == null
+                ? 0L : conversation.getMemberLastReadMessageId();
+        csConversationRepo.markMemberRead(conversation.getId(),
+                Math.max(currentCursor, dto.getLastReadMessageId()));
+    }
+
+    /**
+     * 商家标记已读，只允许读取本商家的会话。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void markMchRead(Long mchId, CsConversationReadDto dto) {
+        if (mchId == null || dto == null || dto.getConversationId() == null || dto.getLastReadMessageId() == null) {
+            throw new BaseException("参数错误");
+        }
+        CsConversationEntity conversation = csConversationRepo.getOneByIdForUpdate(dto.getConversationId());
+        if (!Objects.equals(mchId, conversation.getMchId())) {
+            throw new BaseException("会话权限错误");
+        }
+        this.validateReadMessage(conversation.getId(), dto.getLastReadMessageId());
+        realtimeService.markOnline("mch", String.valueOf(mchId));
+        long currentCursor = conversation.getMchLastReadMessageId() == null
+                ? 0L : conversation.getMchLastReadMessageId();
+        csConversationRepo.markMchRead(conversation.getId(),
+                Math.max(currentCursor, dto.getLastReadMessageId()));
+    }
+
+    private void validateReadMessage(Long conversationId, Long lastReadMessageId) {
+        CsMessageEntity message = csMessageRepo.getOneById(lastReadMessageId, "消息不存在");
+        if (!Objects.equals(conversationId, message.getConversationId())) {
+            throw new BaseException("消息不属于当前会话");
+        }
+    }
+
+    private void fillMessagePayload(MsgCommand.Payload payload, CsMessageEntity message) {
+        payload.setMessageId(message.getId());
+        payload.setCreateTime(message.getCreateTime());
     }
 
     private void normalizeCommand(MsgCommand command, String commandName, String subCommand) {

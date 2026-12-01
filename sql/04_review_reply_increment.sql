@@ -23,23 +23,48 @@ CREATE TABLE IF NOT EXISTS s_product_sku_review_reply (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品评价公开回复表';
 
 -- 2. 将旧的单条商家回复迁移为首条公开回复。
---    迁移回复复用评价ID作为主键，仅影响新表中尚无该评价回复的数据。
-INSERT INTO s_product_sku_review_reply
-    (id, create_time, create_by, update_time, update_by, mch_id, shop_id, member_id,
-     review_id, parent_id, sender_type, sender_id, content)
-SELECT r.id, COALESCE(r.reply_time, r.update_time), r.reply_by, COALESCE(r.reply_time, r.update_time), r.reply_by,
-       r.mch_id, r.shop_id, r.member_id, r.id, 0, 2, r.mch_id, r.reply_content
-FROM s_product_sku_review r
-WHERE r.deleted = 0
-  AND r.reply_content <> ''
-  AND NOT EXISTS (
-      SELECT 1
-      FROM s_product_sku_review_reply rr
-      WHERE rr.review_id = r.id
-  );
+--    仅当三个旧字段都存在时执行，避免脚本重复运行或字段已部分清理时误删数据。
+SET @review_reply_old_columns_exist := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 's_product_sku_review'
+      AND column_name IN ('reply_content', 'reply_time', 'reply_by')
+);
+
+SET @review_reply_migrate_sql := IF(
+    @review_reply_old_columns_exist = 3,
+    'INSERT INTO s_product_sku_review_reply
+        (id, create_time, create_by, update_time, update_by, mch_id, shop_id, member_id,
+         review_id, parent_id, sender_type, sender_id, content)
+     SELECT r.id, COALESCE(r.reply_time, r.update_time), r.reply_by,
+            COALESCE(r.reply_time, r.update_time), r.reply_by,
+            r.mch_id, r.shop_id, r.member_id, r.id, 0, 2, r.mch_id, r.reply_content
+     FROM s_product_sku_review r
+     WHERE r.deleted = 0
+       AND r.reply_content <> ''''
+       AND NOT EXISTS (
+           SELECT 1
+           FROM s_product_sku_review_reply rr
+           WHERE rr.review_id = r.id
+       )',
+    'SELECT 1'
+);
+
+PREPARE review_reply_migrate_stmt FROM @review_reply_migrate_sql;
+EXECUTE review_reply_migrate_stmt;
+DEALLOCATE PREPARE review_reply_migrate_stmt;
 
 -- 3. 完成迁移后，删除评价主表的旧单条回复字段。
-ALTER TABLE s_product_sku_review
-    DROP COLUMN reply_content,
-    DROP COLUMN reply_time,
-    DROP COLUMN reply_by;
+SET @review_reply_drop_columns_sql := IF(
+    @review_reply_old_columns_exist = 3,
+    'ALTER TABLE s_product_sku_review
+        DROP COLUMN reply_content,
+        DROP COLUMN reply_time,
+        DROP COLUMN reply_by',
+    'SELECT 1'
+);
+
+PREPARE review_reply_drop_columns_stmt FROM @review_reply_drop_columns_sql;
+EXECUTE review_reply_drop_columns_stmt;
+DEALLOCATE PREPARE review_reply_drop_columns_stmt;

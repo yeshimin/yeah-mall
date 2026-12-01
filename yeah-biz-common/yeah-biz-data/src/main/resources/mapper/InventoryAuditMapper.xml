@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeshimin.yeahboot.data.mapper.InventoryAuditMapper">
+
+    <select id="lockSeckillSku" resultType="com.yeshimin.yeahboot.data.domain.entity.SeckillSkuEntity">
+        SELECT * FROM s_seckill_sku WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="lockGroupBuySku" resultType="com.yeshimin.yeahboot.data.domain.entity.GroupBuySkuEntity">
+        SELECT * FROM s_group_buy_sku WHERE id = #{id} FOR UPDATE
+    </select>
+    <select id="lockPointsSku" resultType="com.yeshimin.yeahboot.data.domain.entity.PointsSkuEntity">
+        SELECT * FROM s_points_sku WHERE id = #{id} FOR UPDATE
+    </select>
+</mapper>

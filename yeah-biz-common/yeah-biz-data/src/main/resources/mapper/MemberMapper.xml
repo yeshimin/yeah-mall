@@ -22,6 +22,9 @@
             member.avatar,
             member.gender,
             member.birthday,
+            member.growth_value AS growthValue,
+            member.level_id AS levelId,
+            level.name AS levelName,
             COALESCE(points.balance, 0) AS pointsBalance,
             COALESCE(points.total_earned, 0) AS totalPointsEarned,
             COALESCE(points.total_used, 0) AS totalPointsUsed,
@@ -31,6 +34,9 @@
         LEFT JOIN s_member_points_account points
             ON points.member_id = member.id
             AND points.deleted = 0
+        LEFT JOIN s_member_level level
+            ON level.id = member.level_id
+            AND level.deleted = 0
         WHERE member.deleted = 0
         <if test="memberId != null">
             AND member.id = #{memberId}
@@ -55,6 +61,6 @@
         <if test="registerEnd != null and registerEnd != ''">
             AND member.create_time &lt;= CONCAT(#{registerEnd}, ' 23:59:59')
         </if>
-        ORDER BY member.create_time DESC
+        ORDER BY member.create_time DESC, member.id DESC
     </select>
 </mapper>

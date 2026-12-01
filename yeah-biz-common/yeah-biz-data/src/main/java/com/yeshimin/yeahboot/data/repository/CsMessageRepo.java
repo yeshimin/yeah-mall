@@ -15,7 +15,8 @@ public class CsMessageRepo extends BaseRepo<CsMessageMapper, CsMessageEntity> {
      * createOne
      */
     public CsMessageEntity createOne(CsConversationEntity conversation, Integer msgDirection,
-                                     Long msgFrom, Long msgTo, String msgContent, Integer msgType) {
+                                     Long msgFrom, Long msgTo, String msgContent, Integer msgType,
+                                     String clientMsgId) {
         CsMessageEntity entity = new CsMessageEntity();
         entity.setMchId(conversation.getMchId());
         entity.setShopId(conversation.getShopId());
@@ -26,7 +27,22 @@ public class CsMessageRepo extends BaseRepo<CsMessageMapper, CsMessageEntity> {
         entity.setMsgTo(msgTo);
         entity.setMsgContent(msgContent);
         entity.setMsgType(msgType);
+        entity.setClientMsgId(clientMsgId == null || clientMsgId.trim().isEmpty() ? null : clientMsgId);
         this.save(entity);
         return entity;
+    }
+
+    /**
+     * 查询同一会话、同一发送方的客户端消息，用于幂等重放。
+     */
+    public CsMessageEntity findOneByClientMsgId(Long conversationId, Integer msgDirection, String clientMsgId) {
+        if (clientMsgId == null || clientMsgId.trim().isEmpty()) {
+            return null;
+        }
+        return lambdaQuery()
+                .eq(CsMessageEntity::getConversationId, conversationId)
+                .eq(CsMessageEntity::getMsgDirection, msgDirection)
+                .eq(CsMessageEntity::getClientMsgId, clientMsgId)
+                .one();
     }
 }

@@ -4,7 +4,7 @@ This matrix separates actual registered pages from supplementary interaction ref
 
 Coverage boundary:
 
-- Current page-inventory coverage is 100% for the 44 registered App pages and 40 mall-owned admin business pages listed below.
+- Current page-inventory coverage is 100% for the 48 registered App pages and 41 mall-owned admin business pages listed below.
 - This does not mean every CRUD field, validation branch, permission combination, loading/empty/error state or platform-specific interaction has an independent mockup.
 - Unique and high-risk flows receive dedicated interactive screens. Repetitive CRUD pages map to reviewed shared templates and are refined again when production implementation reaches that module.
 
@@ -17,7 +17,7 @@ Current production batch:
 - App shared shell: global tokens and capsule-aware custom navigation.
 - App pages: home, category, cart, profile, product list, product detail, order confirmation, order list and order detail.
 - Admin shared shell: yeahboot-compatible visual theme for login, sidebar, header, Element Plus controls and system-management pages.
-- Admin mall pages: merchant, shop, member, SPU, order, review and member-points management.
+- Admin mall pages: merchant, shop, member, SPU, order, review, member-points, distribution overview (platform, read-only), merchant distribution settings, promoters, product rates, commissions and payouts.
 
 Pages not named above remain prototype-covered but are not yet considered production-restyled. A page is only marked complete after its business bindings are preserved, both target builds pass and the rendered page is visually reviewed.
 
@@ -66,6 +66,10 @@ Pages not named above remain prototype-covered but are not yet considered produc
 | `pages/seckill/product-list` | `app/seckill-products` | Dedicated |
 | `pages/group-buy/list` | `app/groupbuy` | Dedicated |
 | `pages/group-buy/product-list` | `app/groupbuy-products` | Dedicated |
+| `pages/distribution/center` | `app/distribution-center` | Dedicated |
+| `pages/distribution/team` | `app/distribution-team` | Dedicated |
+| `pages/distribution/commissions` | `app/distribution-commissions` | Dedicated |
+| `pages/distribution/payouts` | `app/distribution-payouts` | Dedicated |
 | `pages/coupons/list` | `app/coupons` | Dedicated |
 | `pages/coupons/center` | `app/coupon-center` | Dedicated |
 | `pages/coupons/select` | `app/coupon-select` | Dedicated |

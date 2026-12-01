@@ -87,6 +87,16 @@ public class MchCouponEntity extends ShopConditionBaseEntity<MchCouponEntity> {
     private Boolean isPointsExchangeEnabled;
 
     /**
+     * 是否生日券
+     */
+    private Boolean isBirthdayCoupon;
+
+    /**
+     * 生日券领取后有效天数
+     */
+    private Integer birthdayValidDays;
+
+    /**
      * 有效期起始时间
      */
     private LocalDateTime beginTime;

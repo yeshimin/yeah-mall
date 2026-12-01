@@ -64,6 +64,16 @@ public class ProductVo extends BaseDomain {
     private String mainImage;
 
     /**
+     * 商品视频文件key
+     */
+    private String videoFileKey;
+
+    /**
+     * 商品视频封面文件key
+     */
+    private String videoCoverFileKey;
+
+    /**
      * 详细描述
      */
     private String detailDesc;

@@ -61,7 +61,7 @@ public class AdminSettlementAccountService {
             });
         }
         wrapper.orderByAsc(ShopSettlementAccountEntity::getStatus);
-        wrapper.orderByDesc(ShopSettlementAccountEntity::getCreateTime);
+        wrapper.orderByDesc(ShopSettlementAccountEntity::getCreateTime, ShopSettlementAccountEntity::getId);
 
         IPage<ShopSettlementAccountEntity> entityPage = accountRepo.page(page, wrapper);
         Map<Long, ShopEntity> shopMap = this.loadShopMap(entityPage.getRecords());

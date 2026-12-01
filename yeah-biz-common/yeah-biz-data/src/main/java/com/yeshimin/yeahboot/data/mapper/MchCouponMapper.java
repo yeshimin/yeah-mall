@@ -12,6 +12,11 @@ import org.apache.ibatis.annotations.Param;
 public interface MchCouponMapper extends BaseMapper<MchCouponEntity> {
 
     /**
+     * 锁定优惠券行，串行化同一优惠券的领取请求。
+     */
+    MchCouponEntity selectByIdForUpdate(@Param("id") Long id);
+
+    /**
      * 查询领券中心优惠券列表
      */
     Page<CouponVo> queryCenterList(Page<CouponVo> page,

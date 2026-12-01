@@ -65,4 +65,10 @@ public class MemberEntity extends ConditionBaseEntity<MemberEntity> {
      */
     @Schema(description = "生日")
     private LocalDate birthday;
+
+    @Schema(description = "成长值")
+    private Long growthValue;
+
+    @Schema(description = "会员等级ID")
+    private Long levelId;
 }

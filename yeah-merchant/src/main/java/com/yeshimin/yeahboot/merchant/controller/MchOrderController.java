@@ -8,7 +8,10 @@ import com.google.gson.Gson;
 import com.yeshimin.yeahboot.auth.common.config.security.PublicAccess;
 import com.yeshimin.yeahboot.common.controller.base.CrudController;
 import com.yeshimin.yeahboot.common.controller.validation.Query;
+import com.yeshimin.yeahboot.common.common.enums.SysLogCategoryEnum;
+import com.yeshimin.yeahboot.common.common.log.SysLog;
 import com.yeshimin.yeahboot.common.domain.base.R;
+import com.yeshimin.yeahboot.data.domain.dto.OrderExportQueryDto;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
 import com.yeshimin.yeahboot.data.mapper.OrderMapper;
 import com.yeshimin.yeahboot.data.repository.OrderRepo;
@@ -16,6 +19,8 @@ import com.yeshimin.yeahboot.merchant.common.properties.Kuaidi100Properties;
 import com.yeshimin.yeahboot.merchant.domain.dto.*;
 import com.yeshimin.yeahboot.merchant.domain.vo.OrderDetailVo;
 import com.yeshimin.yeahboot.merchant.service.MchOrderService;
+import com.yeshimin.yeahboot.merchant.service.PermissionService;
+import com.yeshimin.yeahboot.service.OrderExportService;
 import com.yeshimin.yeahboot.merchant.third.kuaidi100sdk.api.COrder;
 import com.yeshimin.yeahboot.merchant.third.kuaidi100sdk.contant.ApiInfoConstant;
 import com.yeshimin.yeahboot.merchant.third.kuaidi100sdk.contant.CompanyConstant;
@@ -26,6 +31,7 @@ import com.yeshimin.yeahboot.merchant.third.kuaidi100sdk.utils.SignUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.BeanUtils;
 import org.springframework.util.DigestUtils;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -33,6 +39,8 @@ import org.springframework.web.bind.annotation.*;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 /**
  * 商家端订单
@@ -44,6 +52,12 @@ public class MchOrderController extends CrudController<OrderMapper, OrderEntity,
 
     @Autowired
     private MchOrderService service;
+
+    @Autowired
+    private OrderExportService orderExportService;
+
+    @Autowired
+    private PermissionService permissionService;
 
     @Autowired
     private Kuaidi100Properties kuaidi100Properties;
@@ -139,6 +153,24 @@ public class MchOrderController extends CrudController<OrderMapper, OrderEntity,
         Long userId = super.getUserId();
         IPage<OrderEntity> pageResult = service.queryOrder(userId, page, query);
         return R.ok(pageResult);
+    }
+
+    /**
+     * 流式导出本店铺订单对账
+     */
+    @PreAuthorize("isAuthenticated()")
+    @SysLog(value = "导出商家订单对账", category = SysLogCategoryEnum.DATA)
+    @GetMapping("/export")
+    public void exportOrder(@Validated(Query.class) MchOrderQueryDto query,
+                            HttpServletResponse response) throws IOException {
+        query.normalizeDateRanges();
+        Long userId = super.getUserId();
+        permissionService.checkMchAndShop(userId, query);
+        OrderExportQueryDto exportQuery = new OrderExportQueryDto();
+        BeanUtils.copyProperties(query, exportQuery);
+        exportQuery.setMchId(userId);
+        exportQuery.setShopId(query.getShopId());
+        orderExportService.export(response, exportQuery, false);
     }
 
     /**

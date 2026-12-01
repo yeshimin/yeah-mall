@@ -12,9 +12,9 @@ Use the surface switcher to move between App, platform admin and merchant admin.
 
 Coverage:
 
-- App: all 41 registered pages are mapped, plus 6 supplementary flow/state references.
-- Platform admin: all current platform mall pages are mapped, including platform categories, settlement account audit, settlement ledger and payment channels; the YeahBoot system-management menu remains visible and framework-owned.
-- Merchant admin: all current merchant mall pages are mapped, including SPU, SKU, specifications, marketing, service, logistics, settings, settlement records, collection account and independent App payment.
+- App: all 48 registered pages are mapped, including the four distribution pages (promotion center, team, commissions, payouts), plus 6 supplementary flow/state references.
+- Platform admin: all current platform mall pages are mapped, including platform categories, settlement account audit, settlement ledger, payment channels and read-only distribution overview; the YeahBoot system-management menu remains visible and framework-owned.
+- Merchant admin: all current merchant mall pages are mapped, including SPU, SKU, specifications, marketing, service, logistics, settings, settlement records, collection account, independent App payment and the distribution module (settings, promoters, product rates, commissions, payouts).
 
 See `COVERAGE.md` for the exact actual-page-to-prototype mapping.
 

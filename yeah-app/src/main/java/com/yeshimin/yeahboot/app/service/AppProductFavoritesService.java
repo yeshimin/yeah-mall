@@ -91,7 +91,7 @@ public class AppProductFavoritesService {
         wrapper.eq(ProductFavoritesEntity::getMemberId, userId);
         wrapper.eq(mallAppContextService.isShopMode(), ProductFavoritesEntity::getShopId,
                 mallAppContextService.getShopId());
-        wrapper.orderByDesc(ProductFavoritesEntity::getCreateTime);
+        wrapper.orderByDesc(ProductFavoritesEntity::getCreateTime, ProductFavoritesEntity::getId);
         Page<ProductFavoritesEntity> pageResult = productFavoritesRepo.page(page, wrapper);
 
         // 查询商品SPU

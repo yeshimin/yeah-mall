@@ -1,27 +1,38 @@
 package com.yeshimin.yeahboot;
 
-import com.alibaba.fastjson2.JSON;
-import com.yeshimin.yeahboot.admin.YeahAdminApplication;
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.yeshimin.yeahboot.auth.common.properties.AuthTokenProperties;
+import com.yeshimin.yeahboot.auth.common.properties.JwtProperties;
 import com.yeshimin.yeahboot.auth.domain.vo.JwtPayloadVo;
 import com.yeshimin.yeahboot.auth.service.JwtService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.yeshimin.yeahboot.common.common.consts.CommonConsts;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.TestConstructor;
 
-@Slf4j
-@SpringBootTest(classes = YeahAdminApplication.class)
-@TestConstructor(autowireMode = TestConstructor.AutowireMode.ALL)
-@RequiredArgsConstructor
-public class JwtServiceTests {
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
 
-    private final JwtService jwtService;
+class JwtServiceTests {
 
     @Test
-    public void testDecode() {
-        String token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJhdWQiOiIxIiwiaWF0IjoxNzUwMjIzMDEwLCJzdWIiOiJhZG1pbiIsImV4cCI6MTc1MDI1OTAxMCwidGVybSI6IndlYiJ9.xg6TKmji0ir1dfUc1fz_0xDPIYocAyVpC1rs3xQeTWw";
+    void decodesIssuedPayloadWithoutUsingAnExpiredFixture() {
+        JwtService jwtService = new JwtService(mock(JwtProperties.class), mock(AuthTokenProperties.class));
+        long issuedAt = System.currentTimeMillis();
+        long expiresAt = issuedAt + 60_000L;
+        String token = JWT.create()
+                .withAudience("1")
+                .withSubject("admin")
+                .withClaim(CommonConsts.JWT_CLAIM_TERMINAL, "web")
+                .withClaim(CommonConsts.JWT_CLAIM_IAT_MS, issuedAt)
+                .withClaim(CommonConsts.JWT_CLAIM_EXP_MS, expiresAt)
+                .sign(Algorithm.HMAC256("unit-test-secret"));
+
         JwtPayloadVo result = jwtService.decodePayload(token);
-        log.info("result: {}", JSON.toJSONString(result));
+
+        assertEquals("1", result.getAud());
+        assertEquals("admin", result.getSub());
+        assertEquals("web", result.getTerm());
+        assertEquals(issuedAt, result.getIatMs().longValue());
+        assertEquals((int) (expiresAt / 1000), result.getExp().intValue());
     }
 }

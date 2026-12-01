@@ -14,6 +14,71 @@
         GROUP BY shop_id
     </select>
 
+    <!-- App商品搜索：筛选和关键词条件先于分页执行，EXISTS避免SKU重复 -->
+    <select id="selectAppProductPage"
+            resultType="com.yeshimin.yeahboot.data.domain.entity.ProductSpuEntity">
+        SELECT spu.*
+        FROM s_product_spu spu
+        WHERE spu.deleted = 0
+          AND spu.is_enabled = 1
+          AND spu.shop_id IN
+        <foreach collection="shopIds" item="shopId" open="(" separator="," close=")">
+            #{shopId}
+        </foreach>
+        <if test="query.categoryId != null">
+            AND spu.category_id = #{query.categoryId}
+        </if>
+        <if test="query.minPrice != null">
+            AND spu.max_price &gt;= #{query.minPrice}
+        </if>
+        <if test="query.maxPrice != null">
+            AND spu.min_price &lt;= #{query.maxPrice}
+        </if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                spu.name LIKE CONCAT('%', #{query.keyword}, '%')
+                OR spu.subtitle LIKE CONCAT('%', #{query.keyword}, '%')
+                OR EXISTS (
+                    SELECT 1
+                    FROM s_product_sku sku
+                    WHERE sku.deleted = 0
+                      AND sku.spu_id = spu.id
+                      AND (
+                          sku.name LIKE CONCAT('%', #{query.keyword}, '%')
+                          OR EXISTS (
+                              SELECT 1
+                              FROM s_product_sku_spec sku_spec
+                              JOIN s_product_spec_opt_def spec_opt
+                                ON spec_opt.id = sku_spec.opt_id
+                               AND spec_opt.deleted = 0
+                              WHERE sku_spec.deleted = 0
+                                AND sku_spec.spu_id = spu.id
+                                AND sku_spec.sku_id = sku.id
+                                AND spec_opt.opt_name LIKE CONCAT('%', #{query.keyword}, '%')
+                          )
+                      )
+                )
+            )
+        </if>
+        <choose>
+            <when test="query.sortBy == '2'">
+                ORDER BY spu.sales ASC, spu.id ASC
+            </when>
+            <when test="query.sortBy == '3'">
+                ORDER BY spu.sales DESC, spu.id ASC
+            </when>
+            <when test="query.sortBy == '4'">
+                ORDER BY spu.min_price ASC, spu.id ASC
+            </when>
+            <when test="query.sortBy == '5'">
+                ORDER BY spu.max_price DESC, spu.id ASC
+            </when>
+            <otherwise>
+                ORDER BY spu.create_time DESC, spu.id ASC
+            </otherwise>
+        </choose>
+    </select>
+
     <!-- 支付成功后原子累计商品销量 -->
     <update id="increaseSales">
         UPDATE s_product_spu

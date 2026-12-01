@@ -45,7 +45,7 @@ public class ProductSpecDefService {
         permissionService.checkMchAndShop(userId, query);
 
         LambdaQueryWrapper<ProductSpecDefEntity> wrapper = QueryHelper.getQueryWrapper(query);
-        wrapper.orderByDesc(ProductSpecDefEntity::getCreateTime);
+        wrapper.orderByDesc(ProductSpecDefEntity::getCreateTime, ProductSpecDefEntity::getId);
         IPage<ProductSpecDefEntity> pageResult = productSpecDefRepo.page(page, wrapper);
 
         List<Long> specIds = pageResult.getRecords().stream()

@@ -1,6 +1,8 @@
 package com.yeshimin.yeahboot.data.domain.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.annotation.FieldStrategy;
 import com.yeshimin.yeahboot.common.controller.validation.Create;
 import com.yeshimin.yeahboot.common.controller.validation.Query;
 import com.yeshimin.yeahboot.data.domain.base.ShopConditionBaseEntity;
@@ -43,10 +45,21 @@ public class ProductSkuEntity extends ShopConditionBaseEntity<ProductSkuEntity> 
     private BigDecimal price;
 
     /**
+     * 会员价
+     */
+    @TableField(updateStrategy = FieldStrategy.IGNORED)
+    private BigDecimal memberPrice;
+
+    /**
      * 库存
      */
     @NotNull(message = "库存不能为空", groups = {Create.class})
     private Integer stock;
+
+    /**
+     * 锁定库存。账面库存 = 可售库存stock + 锁定库存lockedStock
+     */
+    private Integer lockedStock;
 
     /**
      * 主图

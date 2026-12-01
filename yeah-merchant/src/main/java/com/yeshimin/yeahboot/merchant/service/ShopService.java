@@ -41,6 +41,9 @@ public class ShopService {
         if (dto.getIsOpen() != null) {
             shop.setIsOpen(dto.getIsOpen());
         }
+        if (dto.getVideoEnabled() != null) {
+            shop.setVideoEnabled(dto.getVideoEnabled());
+        }
         if (StrUtil.isNotBlank(dto.getShopLogo()) && !Objects.equals(dto.getShopLogo(), shop.getShopLogo())) {
             storageManager.markUse(dto.getShopLogo());
             storageManager.unmarkUse(shop.getShopLogo());

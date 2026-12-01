@@ -7,7 +7,9 @@ import com.yeshimin.yeahboot.common.domain.base.BaseDomain;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import javax.validation.constraints.DecimalMin;
 import javax.validation.constraints.NotNull;
+import java.math.BigDecimal;
 
 /**
  * app端商品查询DTO
@@ -27,6 +29,18 @@ public class ProductSpuQueryDto extends BaseDomain {
      * 店铺商品分类ID
      */
     private Long categoryId;
+
+    /**
+     * 最低价格（与商品价格区间有交集）
+     */
+    @DecimalMin(value = "0", message = "最低价格不能小于0")
+    private BigDecimal minPrice;
+
+    /**
+     * 最高价格（与商品价格区间有交集）
+     */
+    @DecimalMin(value = "0", message = "最高价格不能小于0")
+    private BigDecimal maxPrice;
 
     /**
      * 排序选项

@@ -1,6 +1,7 @@
 package com.yeshimin.yeahboot.storage;
 
 import cn.hutool.core.util.StrUtil;
+import java.io.InputStream;
 import com.yeshimin.yeahboot.common.common.enums.StorageTypeEnum;
 import com.yeshimin.yeahboot.data.domain.entity.SysStorageEntity;
 
@@ -18,6 +19,11 @@ public interface StorageProvider {
      * put
      */
     SysStorageEntity put(String bucket, String path, byte[] fileBytes, String fileOriginName, boolean isPublic);
+
+    /**
+     * 流式写入；实现方消费流但不应关闭调用方传入的流。
+     */
+    SysStorageEntity put(String bucket, String path, InputStream file, String fileOriginName, boolean isPublic);
 
     /**
      * get

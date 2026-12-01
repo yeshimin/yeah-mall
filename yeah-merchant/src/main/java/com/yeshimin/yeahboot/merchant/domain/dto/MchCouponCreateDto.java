@@ -90,6 +90,16 @@ public class MchCouponCreateDto extends ShopDataBaseDomain {
     private Boolean isPointsExchangeEnabled;
 
     /**
+     * 是否生日券
+     */
+    private Boolean isBirthdayCoupon;
+
+    /**
+     * 生日券领取后有效天数
+     */
+    private Integer birthdayValidDays;
+
+    /**
      * 有效期起始时间
      */
     @NotNull(message = "有效期起始时间不能为空")

@@ -1,5 +1,7 @@
 package com.yeshimin.yeahboot.merchant.auth;
 
+import com.yeshimin.yeahboot.common.common.sensitive.SensitiveData;
+import com.yeshimin.yeahboot.common.common.sensitive.SensitiveScene;
 import com.yeshimin.yeahboot.common.domain.base.BaseDomain;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -14,5 +16,6 @@ public class LoginVo extends BaseDomain {
     /**
      * Token
      */
+    @SensitiveData(scenes = SensitiveScene.LOG)
     private String token;
 }

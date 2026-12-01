@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -55,6 +57,14 @@ public class MchSettlementController extends BaseController {
     @GetMapping("/stats")
     public R<SettlementStatsVo> stats(@Validated SettlementLedgerQueryDto query) {
         return R.ok(service.stats(super.getUserId(), query));
+    }
+
+    /** 流式导出本店铺结算台账，汇总由 SQL 按同条件计算。 */
+    @PreAuthorize("isAuthenticated()")
+    @SysLog(value = "导出商家结算对账", category = SysLogCategoryEnum.DATA)
+    @GetMapping("/export")
+    public void export(@Validated SettlementLedgerQueryDto query, HttpServletResponse response) throws IOException {
+        service.export(super.getUserId(), query, response);
     }
 
     /**

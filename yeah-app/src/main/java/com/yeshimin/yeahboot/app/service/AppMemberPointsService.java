@@ -64,7 +64,7 @@ public class AppMemberPointsService {
             query.lt(MemberPointsLedgerEntity::getChangePoints, 0);
         }
         Page<MemberPointsLedgerEntity> result = query
-                .orderByDesc(MemberPointsLedgerEntity::getCreateTime)
+                .orderByDesc(MemberPointsLedgerEntity::getCreateTime, MemberPointsLedgerEntity::getId)
                 .page(page);
         return result.convert(entity -> BeanUtil.copyProperties(entity, MemberPointsLedgerVo.class));
     }

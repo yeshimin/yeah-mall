@@ -8,6 +8,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yeshimin.yeahboot.common.common.config.mybatis.QueryHelper;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.domain.base.IdNameVo;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.enums.SeckillActivityApplyAuditStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.SeckillActivityStatusEnum;
 import com.yeshimin.yeahboot.data.domain.entity.*;
@@ -16,6 +17,7 @@ import com.yeshimin.yeahboot.merchant.domain.dto.SeckillApplySkuItemDto;
 import com.yeshimin.yeahboot.merchant.domain.dto.SeckillApplySubmitDto;
 import com.yeshimin.yeahboot.merchant.domain.vo.SeckillActivityVo;
 import com.yeshimin.yeahboot.merchant.domain.vo.SeckillSessionVo;
+import com.yeshimin.yeahboot.service.InventoryService;
 import com.yeshimin.yeahboot.storage.StorageManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +48,7 @@ public class MchSeckillActivityService {
     private final SeckillActivityApplyRepo seckillActivityApplyRepo;
 
     private final PermissionService permissionService;
+    private final InventoryService inventoryService;
     private final StorageManager storageManager;
 
     /**
@@ -232,6 +235,11 @@ public class MchSeckillActivityService {
             return seckillSku;
         }).collect(Collectors.toList());
         seckillSkuRepo.saveBatch(seckillSkuList);
+        for (SeckillSkuEntity seckillSku : seckillSkuList) {
+            inventoryService.auditSeckill(seckillSku.getId(), seckillSku.getStock(), InventoryConsts.BIZ_SKU_INIT,
+                    String.valueOf(seckillSku.getId()), InventoryConsts.POOL_SECKILL + ":SKU_INIT:" + seckillSku.getId(),
+                    String.valueOf(userId));
+        }
 
         // 设置秒杀spu的轮播图
         List<SeckillSpuImageEntity> seckillSpuImageList = dto.getImages().stream().map(item -> {

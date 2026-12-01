@@ -32,6 +32,12 @@ public class MsgCommand extends BaseCommand {
         private Integer type;
 
         /**
+         * 客户端生成的防重复发送ID，允许为空
+         */
+        @Length(max = 64, message = "clientMsgId长度不能超过64")
+        private String clientMsgId;
+
+        /**
          * 已落库消息ID，仅由服务端推送时填写
          */
         @JSONField(serializeFeatures = JSONWriter.Feature.WriteLongAsString)

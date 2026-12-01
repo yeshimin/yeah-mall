@@ -42,6 +42,11 @@ public class ProductSkuCreateDto extends ShopDataBaseDomain {
     private BigDecimal price;
 
     /**
+     * 会员价
+     */
+    private BigDecimal memberPrice;
+
+    /**
      * 库存
      */
     @NotNull(message = "库存不能为空")

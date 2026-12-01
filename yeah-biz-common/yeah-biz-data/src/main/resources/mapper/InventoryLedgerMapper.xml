@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeshimin.yeahboot.data.mapper.InventoryLedgerMapper">
+
+    <sql id="available">COALESCE(sku.stock, 0)</sql>
+    <sql id="locked">COALESCE(sku.locked_stock, 0)</sql>
+    <sql id="physical">(<include refid="available"/> + <include refid="locked"/>)</sql>
+    <sql id="threshold">COALESCE(cfg.warning_threshold, 10)</sql>
+    <sql id="ledgerJoins">
+        LEFT JOIN s_product_sku sku ON l.pool_type = 'SOURCE' AND sku.id = l.sku_id AND sku.deleted = 0
+        LEFT JOIN s_product_spu spu ON sku.spu_id = spu.id AND spu.deleted = 0
+        LEFT JOIN s_shop shop ON l.shop_id = shop.id AND shop.deleted = 0
+    </sql>
+
+    <select id="querySkus" resultType="com.yeshimin.yeahboot.data.domain.vo.InventorySkuVo">
+        SELECT sku.id AS skuId,
+               sku.id AS id,
+               sku.shop_id AS shopId,
+               sku.spu_id AS spuId,
+               spu.name AS spuName,
+               sku.name AS skuName,
+               COALESCE(NULLIF(sku.name, ''), spu.name) AS name,
+               sku.spec_code AS specCode,
+               <include refid="physical"/> AS physical,
+               <include refid="available"/> AS available,
+               <include refid="locked"/> AS locked,
+               <include refid="threshold"/> AS warningThreshold,
+               CASE WHEN <include refid="available"/> &lt;= 0 THEN 'out'
+                    WHEN <include refid="available"/> &lt;= <include refid="threshold"/> THEN 'warning'
+                    ELSE 'normal' END AS status,
+               sku.update_time AS updateTime
+        FROM s_product_sku sku
+        INNER JOIN s_product_spu spu ON sku.spu_id = spu.id AND spu.deleted = 0
+        LEFT JOIN s_inventory_config cfg ON cfg.shop_id = sku.shop_id
+        WHERE sku.deleted = 0
+          AND sku.shop_id = #{query.shopId}
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (spu.name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR sku.name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR sku.spec_code LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.specCode != null and query.specCode != ''">
+            AND sku.spec_code = #{query.specCode}
+        </if>
+        <if test="query.state == 'out'">
+            AND <include refid="available"/> &lt;= 0
+        </if>
+        <if test="query.state == 'warning'">
+            AND <include refid="available"/> &gt; 0 AND <include refid="available"/> &lt;= <include refid="threshold"/>
+        </if>
+        <if test="query.state == 'normal'">
+            AND <include refid="available"/> &gt; <include refid="threshold"/>
+        </if>
+        ORDER BY
+            CASE WHEN <include refid="available"/> &lt;= 0 THEN 0
+                 WHEN <include refid="available"/> &lt;= <include refid="threshold"/> THEN 1 ELSE 2 END,
+            sku.update_time DESC
+    </select>
+
+    <select id="statsByShop" resultType="com.yeshimin.yeahboot.data.domain.vo.InventoryStatsVo">
+        SELECT COUNT(*) AS skuCount,
+               COALESCE(SUM(<include refid="physical"/>), 0) AS physical,
+               COALESCE(SUM(<include refid="available"/>), 0) AS available,
+               COALESCE(SUM(<include refid="locked"/>), 0) AS locked,
+               COALESCE(SUM(CASE WHEN <include refid="available"/> &gt; 0
+                                  AND <include refid="available"/> &lt;= <include refid="threshold"/> THEN 1 ELSE 0 END), 0) AS warningCount,
+               COALESCE(SUM(CASE WHEN <include refid="available"/> &lt;= 0 THEN 1 ELSE 0 END), 0) AS outCount
+        FROM s_product_sku sku
+        LEFT JOIN s_inventory_config cfg ON cfg.shop_id = sku.shop_id
+        WHERE sku.deleted = 0 AND sku.shop_id = #{shopId}
+    </select>
+
+    <select id="queryLedger" resultType="com.yeshimin.yeahboot.data.domain.vo.InventoryLedgerVo">
+        SELECT l.*,
+               shop.shop_name AS shopName,
+               spu.name AS spuName,
+               sku.name AS skuName,
+               sku.spec_code AS specCode
+        FROM s_inventory_ledger l
+        <include refid="ledgerJoins"/>
+        WHERE 1 = 1
+        <if test="query.shopId != null">AND l.shop_id = #{query.shopId}</if>
+        <if test="query.skuId != null">AND l.sku_id = #{query.skuId}</if>
+        <if test="query.type != null and query.type != ''">AND l.biz_type = #{query.type}</if>
+        <if test="query.bizNo != null and query.bizNo != ''">AND l.biz_no = #{query.bizNo}</if>
+        <if test="query.abnormal != null and query.abnormal">
+            AND l.biz_type IN ('MANUAL_ADJUST', 'STOCKTAKE', 'SKU_EDIT', 'PURCHASE_IN', 'OTHER_IN', 'DAMAGE_OUT', 'OTHER_OUT')
+        </if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (shop.shop_name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR spu.name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR sku.name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR sku.spec_code LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR l.biz_no LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR l.operator_name LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        ORDER BY l.create_time DESC, l.id DESC
+    </select>
+
+    <select id="detail" resultType="com.yeshimin.yeahboot.data.domain.vo.InventoryLedgerVo">
+        SELECT l.*,
+               shop.shop_name AS shopName,
+               spu.name AS spuName,
+               sku.name AS skuName,
+               sku.spec_code AS specCode
+        FROM s_inventory_ledger l
+        <include refid="ledgerJoins"/>
+        WHERE l.id = #{id}
+        <if test="shopId != null">AND l.shop_id = #{shopId}</if>
+    </select>
+
+    <select id="queryShops" resultType="com.yeshimin.yeahboot.data.domain.vo.InventoryShopSummaryVo">
+        SELECT shop.id AS shopId,
+               shop.shop_name AS shopName,
+               COUNT(sku.id) AS skuCount,
+               COALESCE(SUM(<include refid="physical"/>), 0) AS physical,
+               COALESCE(SUM(<include refid="locked"/>), 0) AS locked,
+               COALESCE(SUM(<include refid="available"/>), 0) AS available,
+               COALESCE(SUM(CASE WHEN <include refid="available"/> &gt; 0
+                                  AND <include refid="available"/> &lt;= <include refid="threshold"/> THEN 1 ELSE 0 END), 0) AS warningCount,
+               COALESCE(SUM(CASE WHEN <include refid="available"/> &lt;= 0 THEN 1 ELSE 0 END), 0) AS outCount,
+               CASE WHEN COALESCE(SUM(CASE WHEN <include refid="available"/> &lt;= 0 THEN 1 ELSE 0 END), 0) &gt; 0 THEN 'danger'
+                    WHEN COALESCE(SUM(CASE WHEN <include refid="available"/> &gt; 0
+                                           AND <include refid="available"/> &lt;= <include refid="threshold"/> THEN 1 ELSE 0 END), 0) &gt; 0 THEN 'warning'
+                    ELSE 'normal' END AS status,
+               MAX(sku.update_time) AS updateTime
+        FROM s_shop shop
+        LEFT JOIN s_product_sku sku ON sku.shop_id = shop.id AND sku.deleted = 0
+        LEFT JOIN s_inventory_config cfg ON cfg.shop_id = shop.id
+        WHERE shop.deleted = 0
+          AND EXISTS (SELECT 1 FROM s_product_sku existsSku
+                      WHERE existsSku.shop_id = shop.id AND existsSku.deleted = 0)
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (shop.shop_name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR shop.shop_no LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        GROUP BY shop.id, shop.shop_name, shop.shop_no, cfg.warning_threshold
+        <if test="query.state == 'danger'">
+            HAVING COALESCE(SUM(CASE WHEN <include refid="available"/> &lt;= 0 THEN 1 ELSE 0 END), 0) &gt; 0
+        </if>
+        <if test="query.state == 'warning'">
+            HAVING COALESCE(SUM(CASE WHEN <include refid="available"/> &lt;= 0 THEN 1 ELSE 0 END), 0) = 0
+               AND COALESCE(SUM(CASE WHEN <include refid="available"/> &gt; 0
+                                      AND <include refid="available"/> &lt;= <include refid="threshold"/> THEN 1 ELSE 0 END), 0) &gt; 0
+        </if>
+        <if test="query.state == 'normal'">
+            HAVING COALESCE(SUM(CASE WHEN <include refid="available"/> &lt;= 0 THEN 1 ELSE 0 END), 0) = 0
+               AND COALESCE(SUM(CASE WHEN <include refid="available"/> &gt; 0
+                                      AND <include refid="available"/> &lt;= <include refid="threshold"/> THEN 1 ELSE 0 END), 0) = 0
+        </if>
+        ORDER BY outCount DESC, warningCount DESC, shop.id DESC
+    </select>
+</mapper>

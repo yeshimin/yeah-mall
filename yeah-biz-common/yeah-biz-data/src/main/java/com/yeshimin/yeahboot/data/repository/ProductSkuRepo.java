@@ -117,6 +117,26 @@ public class ProductSkuRepo extends BaseRepo<ProductSkuMapper, ProductSkuEntity>
     }
 
     /**
+     * 锁定SKU行。
+     */
+    public ProductSkuEntity findOneByIdForUpdate(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("id不能为空");
+        }
+        return productSkuMapper.findOneByIdForUpdate(id);
+    }
+
+    /**
+     * 条件变更可售与锁定库存。
+     */
+    public boolean changeStockAndLocked(Long id, Integer availableDelta, Integer lockedDelta) {
+        if (id == null || availableDelta == null || lockedDelta == null) {
+            throw new IllegalArgumentException("库存变更参数不能为空");
+        }
+        return productSkuMapper.changeStockAndLocked(id, availableDelta, lockedDelta) > 0;
+    }
+
+    /**
      * findListBySpuId
      */
     public List<ProductSkuEntity> findListBySpuId(Long spuId) {

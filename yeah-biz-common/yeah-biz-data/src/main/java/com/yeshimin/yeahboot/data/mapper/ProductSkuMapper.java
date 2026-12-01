@@ -17,4 +17,16 @@ public interface ProductSkuMapper extends BaseMapper<ProductSkuEntity> {
      * 增加库存
      */
     boolean increaseStock(@Param("id") Long id, @Param("quantity") Integer quantity);
+
+    /**
+     * 锁定源SKU行，供库存变更与流水在同一事务内执行。
+     */
+    ProductSkuEntity findOneByIdForUpdate(@Param("id") Long id);
+
+    /**
+     * 条件变更可售与锁定库存，禁止任一余额变为负数。
+     */
+    int changeStockAndLocked(@Param("id") Long id,
+                             @Param("availableDelta") Integer availableDelta,
+                             @Param("lockedDelta") Integer lockedDelta);
 }

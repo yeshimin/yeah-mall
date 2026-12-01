@@ -40,4 +40,9 @@ public class ShopVo extends BaseDomain {
      * 商家是否营业
      */
     private Boolean isOpen;
+
+    /**
+     * 是否展示商品视频
+     */
+    private Boolean videoEnabled;
 }

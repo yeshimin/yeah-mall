@@ -6,12 +6,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.manticoresearch.client.model.HitsHits;
 import com.manticoresearch.client.model.SearchResponse;
 import com.yeshimin.yeahboot.app.common.enums.ProductSortEnum;
 import com.yeshimin.yeahboot.app.domain.dto.HotProductSpuQueryDto;
 import com.yeshimin.yeahboot.app.domain.dto.ProductSpuQueryDto;
 import com.yeshimin.yeahboot.app.domain.vo.*;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.domain.dto.ProductSpuSearchQuery;
 import com.yeshimin.yeahboot.data.domain.entity.*;
 import com.yeshimin.yeahboot.data.domain.vo.ProductSpecOptVo;
 import com.yeshimin.yeahboot.data.domain.vo.ProductSpecVo;
@@ -20,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -30,6 +33,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class AppProductSpuService {
+
+    private static final int MAX_FULLTEXT_SCAN_PAGES = 100;
 
     private final ProductSpuRepo productSpuRepo;
     private final ProductSpuImageRepo productSpuImageRepo;
@@ -49,20 +54,23 @@ public class AppProductSpuService {
      * 查询
      */
     public AppProductQueryVo query(ProductSpuQueryDto query) {
+        this.validatePriceRange(query);
         Set<Long> visibleShopIds = mallAppContextService.queryVisibleShopIds();
         if (visibleShopIds.isEmpty()) {
             return this.emptyProductQueryVo();
         }
         ProductSortEnum sort = ProductSortEnum.of(query.getSortBy());
         if (mallAppContextService.isShopMode() || query.getCategoryId() != null
-                || sort == ProductSortEnum.SALES_ASC || sort == ProductSortEnum.SALES_DESC) {
-            // 销量在支付成功后实时写入业务库，销量排序直接查库，避免全文索引同步延迟。
+                || query.getMinPrice() != null || query.getMaxPrice() != null
+                || sort == ProductSortEnum.SALES_ASC || sort == ProductSortEnum.SALES_DESC
+                || StrUtil.isBlank(query.getKeyword())) {
+            // 索引未保存分类、价格等筛选字段；这些条件以及实时销量排序直接查库，避免静默失效。
             return this.queryByDatabase(query, visibleShopIds);
         }
         try {
             return this.queryByFullText(query, visibleShopIds);
         } catch (RuntimeException exception) {
-            // 全文检索不可用时降级查询业务库，保证商城基础浏览能力可用。
+            // 全文检索不可用或扫描超过保护上限时降级查询业务库，保证商城基础浏览能力可用。
             log.warn("商品全文检索不可用，降级查询业务库", exception);
             return this.queryByDatabase(query, visibleShopIds);
         }
@@ -72,42 +80,54 @@ public class AppProductSpuService {
      * 使用全文检索查询商品
      */
     private AppProductQueryVo queryByFullText(ProductSpuQueryDto query, Set<Long> visibleShopIds) {
-        // 从全文检索引擎搜索
-        SearchResponse searchResponse = fullTextSearchService.searchProduct(query.getKeyword(),
-                ProductSortEnum.of(query.getSortBy()), query.getScrollToken(), query.getPageSize());
+        int pageSize = this.normalizePageSize(query.getPageSize(), 20);
+        long current = this.parsePageToken(query.getScrollToken());
+        ProductSortEnum sort = ProductSortEnum.of(query.getSortBy());
+        List<ProductSpuEntity> visibleProducts = new ArrayList<>();
+        Set<Long> scannedIds = new HashSet<>();
+        String indexScrollToken = null;
 
-        // 剩余总数（包含当前返回的）
-        Integer total = searchResponse.getHits().getTotal();
-        // 当前匹配返回的
-        Integer size = searchResponse.getHits().getHits().size();
-        // 滚动token
-        String scrollToken = searchResponse.getScroll();
-        // to List<Map>
-        List<Map<String, Object>> listData = searchResponse.getHits().getHits().stream().map(hit -> {
-            Map<String, Object> source = ((Map<String, Object>) hit.getSource());
-            source.put("id", hit.getId());
-            return source;
-        }).collect(Collectors.toList());
+        // 索引total未包含店铺和上架状态过滤，必须扫描候选并按业务库结果重新计数。
+        for (int scanPage = 1; scanPage <= MAX_FULLTEXT_SCAN_PAGES; scanPage++) {
+            SearchResponse response = fullTextSearchService.searchProduct(query.getKeyword(), sort,
+                    indexScrollToken, pageSize);
+            if (response == null || response.getHits() == null || response.getHits().getHits() == null
+                    || Boolean.TRUE.equals(response.getTimedOut())) {
+                throw new IllegalStateException("商品全文检索返回无效结果");
+            }
+            List<HitsHits> hits = response.getHits().getHits();
+            if (hits.isEmpty()) {
+                break;
+            }
+            List<Long> ids = hits.stream().map(HitsHits::getId).filter(Objects::nonNull)
+                    .filter(scannedIds::add).collect(Collectors.toList());
+            if (!ids.isEmpty()) {
+                Map<Long, ProductSpuEntity> spuMap = productSpuRepo.findListByIds(ids).stream()
+                        .collect(Collectors.toMap(ProductSpuEntity::getId, spu -> spu));
+                for (Long id : ids) {
+                    ProductSpuEntity spu = spuMap.get(id);
+                    if (spu != null && Boolean.TRUE.equals(spu.getIsEnabled())
+                            && visibleShopIds.contains(spu.getShopId())) {
+                        visibleProducts.add(spu);
+                    }
+                }
+            }
+            indexScrollToken = response.getScroll();
+            if (StrUtil.isBlank(indexScrollToken)) {
+                break;
+            }
+            if (scanPage == MAX_FULLTEXT_SCAN_PAGES) {
+                throw new IllegalStateException("商品全文检索候选超过保护上限");
+            }
+        }
 
-        List<Long> ids = listData.stream().map(e -> (Long) e.get("id")).collect(Collectors.toList());
-
-        // 查业务库
-        List<ProductSpuEntity> listSpu = productSpuRepo.findListByIds(ids).stream()
-                .filter(spu -> Boolean.TRUE.equals(spu.getIsEnabled()))
-                .filter(spu -> visibleShopIds.contains(spu.getShopId()))
-                .collect(Collectors.toList());
-        // list to map
-        Map<Long, ProductSpuEntity> mapSpu =
-                listSpu.stream().collect(Collectors.toMap(ProductSpuEntity::getId, spu -> spu));
-        Map<Long, String> categoryNameMap = this.queryCategoryNameMap(listSpu);
-
-        List<ProductVo> listVo = listData.stream().filter(source -> {
-            Long id = (Long) source.get("id");
-            return mapSpu.containsKey(id);
-        }).map(source -> {
-            Long id = (Long) source.get("id");
-            ProductSpuEntity spu = mapSpu.get(id);
-
+        int total = visibleProducts.size();
+        long offset = current - 1L > total / pageSize ? total : (current - 1L) * pageSize;
+        int fromIndex = (int) Math.min(offset, total);
+        int toIndex = (int) Math.min(offset + pageSize, total);
+        List<ProductSpuEntity> pageProducts = visibleProducts.subList(fromIndex, toIndex);
+        Map<Long, String> categoryNameMap = this.queryCategoryNameMap(pageProducts);
+        List<ProductVo> products = pageProducts.stream().map(spu -> {
             ProductVo vo = new ProductVo();
             vo.setId(spu.getId());
             vo.setCategoryId(spu.getCategoryId());
@@ -121,11 +141,12 @@ public class AppProductSpuService {
             return vo;
         }).collect(Collectors.toList());
 
+        boolean hasMore = offset + pageSize < total;
         AppProductQueryVo result = new AppProductQueryVo();
-        result.setData(listVo);
+        result.setData(products);
         result.setTotal(total);
-        result.setScrollToken(scrollToken);
-        result.setHasMore(total > size);
+        result.setHasMore(hasMore);
+        result.setScrollToken(hasMore ? String.valueOf(current + 1L) : null);
         return result;
     }
 
@@ -135,28 +156,27 @@ public class AppProductSpuService {
     private AppProductQueryVo queryByDatabase(ProductSpuQueryDto query, Set<Long> visibleShopIds) {
         int pageSize = this.normalizePageSize(query.getPageSize(), 20);
         long current = this.parsePageToken(query.getScrollToken());
-        ProductSortEnum sort = ProductSortEnum.of(query.getSortBy());
+        ProductSpuSearchQuery searchQuery = new ProductSpuSearchQuery();
+        searchQuery.setKeyword(StrUtil.isNotBlank(query.getKeyword()) ? query.getKeyword() : null);
+        searchQuery.setCategoryId(query.getCategoryId());
+        searchQuery.setMinPrice(query.getMinPrice());
+        searchQuery.setMaxPrice(query.getMaxPrice());
+        searchQuery.setSortBy(query.getSortBy());
 
-        LambdaQueryWrapper<ProductSpuEntity> wrapper = Wrappers.lambdaQuery();
-        wrapper.eq(ProductSpuEntity::getIsEnabled, true);
-        wrapper.in(ProductSpuEntity::getShopId, visibleShopIds);
-        wrapper.eq(query.getCategoryId() != null, ProductSpuEntity::getCategoryId, query.getCategoryId());
-        wrapper.like(StrUtil.isNotBlank(query.getKeyword()), ProductSpuEntity::getName, query.getKeyword());
-        if (sort == ProductSortEnum.SALES_ASC) {
-            wrapper.orderByAsc(ProductSpuEntity::getSales);
-        } else if (sort == ProductSortEnum.SALES_DESC) {
-            wrapper.orderByDesc(ProductSpuEntity::getSales);
-        } else if (sort == ProductSortEnum.PRICE_ASC) {
-            wrapper.orderByAsc(ProductSpuEntity::getMinPrice);
-        } else if (sort == ProductSortEnum.PRICE_DESC) {
-            wrapper.orderByDesc(ProductSpuEntity::getMaxPrice);
-        } else {
-            wrapper.orderByDesc(ProductSpuEntity::getCreateTime);
-        }
-        wrapper.orderByAsc(ProductSpuEntity::getId);
-
-        IPage<ProductSpuEntity> pageResult = productSpuRepo.page(new Page<>(current, pageSize), wrapper);
+        Page<ProductSpuEntity> pageResult = productSpuRepo.findAppPage(new Page<>(current, pageSize),
+                visibleShopIds, searchQuery);
         return this.toProductQueryVo(pageResult);
+    }
+
+    /**
+     * 校验价格区间，避免反向条件命中错误商品。
+     */
+    private void validatePriceRange(ProductSpuQueryDto query) {
+        BigDecimal minPrice = query.getMinPrice();
+        BigDecimal maxPrice = query.getMaxPrice();
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            throw new BaseException("最低价格不能高于最高价格");
+        }
     }
 
     /**
@@ -195,6 +215,10 @@ public class AppProductSpuService {
 
         ProductDetailVo result = new ProductDetailVo();
         ProductVo productVo = BeanUtil.copyProperties(entity, ProductVo.class);
+        if (!Boolean.TRUE.equals(shop.getVideoEnabled())) {
+            productVo.setVideoFileKey(null);
+            productVo.setVideoCoverFileKey(null);
+        }
         result.setProduct(productVo);
         result.setBanners(banners);
         result.setSpecs(specs);
@@ -238,7 +262,8 @@ public class AppProductSpuService {
                     return product;
                 })
                 .collect(Collectors.toList());
-        boolean hasMore = pageResult.getCurrent() < pageResult.getPages();
+        boolean hasMore = (pageResult.getCurrent() - 1) * pageResult.getSize()
+                + pageResult.getRecords().size() < pageResult.getTotal();
 
         AppProductQueryVo result = new AppProductQueryVo();
         result.setData(products);

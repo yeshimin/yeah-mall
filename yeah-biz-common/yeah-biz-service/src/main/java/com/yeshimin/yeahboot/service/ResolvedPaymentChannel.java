@@ -79,6 +79,13 @@ public class ResolvedPaymentChannel {
     }
 
     /**
+     * 获取路由配置的H5支付AppID
+     */
+    public String getH5AppId() {
+        return route == null ? null : route.getH5AppId();
+    }
+
+    /**
      * 获取当前付款人OpenID所属的AppID
      */
     public String getAppId() {

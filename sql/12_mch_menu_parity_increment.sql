@@ -96,6 +96,6 @@ UPDATE mch_res SET name = '拼团商品', icon = 'Goods',           sort = 3, up
 UPDATE mch_res SET name = '拼团订单', icon = 'Tickets',         sort = 4, update_time = NOW() WHERE deleted = 0 AND component = 'mall/mch-group-buy/order/index';
 
 -- ---------- 10. 商城管理根图标 ----------
-UPDATE mch_res SET icon = 'ShoppingBag', sort = 1, update_time = NOW() WHERE deleted = 0 AND component = 'Layout' AND path = '/mall';
+UPDATE mch_res SET name = '商城管理', icon = 'ShoppingBag', sort = 1, update_time = NOW() WHERE deleted = 0 AND component = 'Layout' AND path = '/mall';
 
 COMMIT;

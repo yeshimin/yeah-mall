@@ -47,4 +47,9 @@ public class CsMessageEntity extends ShopConditionBaseEntity<CsMessageEntity> {
      * 消息类型（见代码枚举类）
      */
     private Integer msgType;
+
+    /**
+     * 客户端消息ID，用于同一会话、同一发送方防重复提交
+     */
+    private String clientMsgId;
 }

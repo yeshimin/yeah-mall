@@ -194,19 +194,79 @@ CREATE TABLE IF NOT EXISTS s_points_order_log (
     KEY idx_order_create (order_id, create_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分订单状态日志';
 
-ALTER TABLE s_mch_coupon
-    ADD COLUMN is_points_exchange_enabled TINYINT(1) NOT NULL DEFAULT 0
-    COMMENT '是否允许作为积分商品兑换'
-    AFTER is_support_group_buy;
+SET @points_mch_coupon_column_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 's_mch_coupon'
+      AND column_name = 'is_points_exchange_enabled'
+);
+SET @points_mch_coupon_column_ddl := IF(
+    @points_mch_coupon_column_exists = 0,
+    'ALTER TABLE s_mch_coupon
+        ADD COLUMN is_points_exchange_enabled TINYINT(1) NOT NULL DEFAULT 0
+        COMMENT ''是否允许作为积分商品兑换''
+        AFTER is_support_group_buy',
+    'SELECT 1'
+);
+PREPARE points_mch_coupon_column_stmt FROM @points_mch_coupon_column_ddl;
+EXECUTE points_mch_coupon_column_stmt;
+DEALLOCATE PREPARE points_mch_coupon_column_stmt;
 
-ALTER TABLE s_member_coupon
-    ADD COLUMN receive_channel TINYINT NOT NULL DEFAULT 1
-    COMMENT '领取渠道：1普通领取，2积分兑换'
-    AFTER is_support_group_buy,
-    ADD COLUMN source_points_order_id BIGINT DEFAULT NULL
-    COMMENT '来源积分订单ID'
-    AFTER receive_channel,
-    ADD KEY idx_source_points_order (source_points_order_id);
+SET @points_member_coupon_receive_channel_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 's_member_coupon'
+      AND column_name = 'receive_channel'
+);
+SET @points_member_coupon_receive_channel_ddl := IF(
+    @points_member_coupon_receive_channel_exists = 0,
+    'ALTER TABLE s_member_coupon
+        ADD COLUMN receive_channel TINYINT NOT NULL DEFAULT 1
+        COMMENT ''领取渠道：1普通领取，2积分兑换''
+        AFTER is_support_group_buy',
+    'SELECT 1'
+);
+PREPARE points_member_coupon_receive_channel_stmt FROM @points_member_coupon_receive_channel_ddl;
+EXECUTE points_member_coupon_receive_channel_stmt;
+DEALLOCATE PREPARE points_member_coupon_receive_channel_stmt;
+
+SET @points_member_coupon_source_order_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.columns
+    WHERE table_schema = DATABASE()
+      AND table_name = 's_member_coupon'
+      AND column_name = 'source_points_order_id'
+);
+SET @points_member_coupon_source_order_ddl := IF(
+    @points_member_coupon_source_order_exists = 0,
+    'ALTER TABLE s_member_coupon
+        ADD COLUMN source_points_order_id BIGINT DEFAULT NULL
+        COMMENT ''来源积分订单ID''
+        AFTER receive_channel',
+    'SELECT 1'
+);
+PREPARE points_member_coupon_source_order_stmt FROM @points_member_coupon_source_order_ddl;
+EXECUTE points_member_coupon_source_order_stmt;
+DEALLOCATE PREPARE points_member_coupon_source_order_stmt;
+
+SET @points_member_coupon_source_order_index_exists := (
+    SELECT COUNT(*)
+    FROM information_schema.statistics
+    WHERE table_schema = DATABASE()
+      AND table_name = 's_member_coupon'
+      AND index_name = 'idx_source_points_order'
+);
+SET @points_member_coupon_source_order_index_ddl := IF(
+    @points_member_coupon_source_order_index_exists = 0,
+    'ALTER TABLE s_member_coupon
+        ADD KEY idx_source_points_order (source_points_order_id)',
+    'SELECT 1'
+);
+PREPARE points_member_coupon_source_order_index_stmt FROM @points_member_coupon_source_order_index_ddl;
+EXECUTE points_member_coupon_source_order_index_stmt;
+DEALLOCATE PREPARE points_member_coupon_source_order_index_stmt;
 
 INSERT INTO sys_config
     (id, group_code, config_key, config_name, config_value, value_type, status, public_access, sort, remark)

@@ -6,6 +6,7 @@ import com.yeshimin.yeahboot.data.mapper.OrderItemMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -38,6 +39,15 @@ public class OrderItemRepo extends BaseRepo<OrderItemMapper, OrderItemEntity> {
     public Set<Long> findIdSetByOrderId(Long orderId) {
         return super.lambdaQuery().eq(OrderItemEntity::getOrderId, orderId).select(OrderItemEntity::getId)
                 .list().stream().map(OrderItemEntity::getId).collect(Collectors.toSet());
+    }
+
+    public List<String> findReferencedSpuMainImages(Collection<String> fileKeys) {
+        if (fileKeys == null || fileKeys.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return lambdaQuery().select(OrderItemEntity::getSpuMainImage)
+                .in(OrderItemEntity::getSpuMainImage, fileKeys).list().stream()
+                .map(OrderItemEntity::getSpuMainImage).distinct().collect(Collectors.toList());
     }
 
     /**

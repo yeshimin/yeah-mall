@@ -1,5 +1,6 @@
 package com.yeshimin.yeahboot.data.domain.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.yeshimin.yeahboot.data.domain.base.ShopConditionBaseEntity;
 import lombok.Data;
@@ -72,6 +73,16 @@ public class OrderEntity extends ShopConditionBaseEntity<OrderEntity> {
     private String appTarget;
 
     /**
+     * 订单支付方式：JSAPI/WX_H5/MOCK
+     */
+    private String paymentMethod;
+
+    /**
+     * 微信交易类型快照
+     */
+    private String paymentTradeType;
+
+    /**
      * 支付收款模式：1平台普通商户直收，2服务商代子商户收款，3独立店铺普通商户直收
      */
     private String collectionMode;
@@ -140,6 +151,11 @@ public class OrderEntity extends ShopConditionBaseEntity<OrderEntity> {
      * 微信预支付ID
      */
     private String wxPrepayId;
+
+    /**
+     * 微信H5支付链接
+     */
+    private String wxH5Url;
 
     /**
      * 微信支付订单号
@@ -393,4 +409,10 @@ public class OrderEntity extends ShopConditionBaseEntity<OrderEntity> {
      * 签收备注
      */
     private String receiveRemark;
+
+    @TableField(exist = false)
+    private String shopName;
+
+    @TableField(exist = false)
+    private String merchantName;
 }

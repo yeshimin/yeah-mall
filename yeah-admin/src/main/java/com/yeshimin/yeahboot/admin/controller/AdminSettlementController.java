@@ -30,6 +30,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import com.yeshimin.yeahboot.service.PaymentChannelConfigService;
 import java.util.List;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
 
 /**
  * 平台商家结算
@@ -60,6 +62,13 @@ public class AdminSettlementController {
     @PreAuthorize("@pms.hasPermission('mall:settlement:query')")
     public R<SettlementStatsVo> stats(@Validated SettlementLedgerQueryDto query) {
         return R.ok(service.stats(query));
+    }
+
+    @PreAuthorize("@pms.hasPermission('mall:settlement:export')")
+    @SysLog(value = "导出平台结算对账", category = SysLogCategoryEnum.DATA)
+    @GetMapping("/export")
+    public void export(@Validated SettlementLedgerQueryDto query, HttpServletResponse response) throws IOException {
+        service.export(query, response);
     }
 
     /**

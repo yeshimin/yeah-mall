@@ -51,6 +51,11 @@ public class PaymentChannelEntity extends ConditionBaseEntity<PaymentChannelEnti
     private String appId;
 
     /**
+     * H5支付AppID，独立店铺可覆盖全局配置
+     */
+    private String h5AppId;
+
+    /**
      * 微信应用AppSecret
      */
     @SensitiveData(scenes = SensitiveScene.LOG)

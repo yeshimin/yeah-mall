@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yeshimin.yeahboot.common.domain.base.IdDto;
 import com.yeshimin.yeahboot.common.domain.base.R;
 import com.yeshimin.yeahboot.data.domain.dto.CsConversationQueryDto;
+import com.yeshimin.yeahboot.data.domain.dto.CsConversationReadDto;
 import com.yeshimin.yeahboot.data.domain.entity.CsConversationEntity;
 import com.yeshimin.yeahboot.data.domain.entity.CsMessageEntity;
 import com.yeshimin.yeahboot.data.domain.vo.CsConversationInfoVo;
+import com.yeshimin.yeahboot.data.domain.vo.CsConversationPresenceVo;
 import com.yeshimin.yeahboot.data.domain.vo.CsConversationVo;
 import com.yeshimin.yeahboot.data.mapper.CsConversationMapper;
 import com.yeshimin.yeahboot.data.repository.CsConversationRepo;
@@ -65,6 +67,34 @@ public class MchCsConversationController
     public R<CsConversationInfoVo> initConversation(@Validated @RequestBody IdDto dto) {
         Long userId = super.getUserId();
         return R.ok(service.initConversation(userId, dto.getId()));
+    }
+
+    /**
+     * 标记商家已读
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/read")
+    public R<Void> read(@Validated @RequestBody CsConversationReadDto dto) {
+        service.markRead(super.getUserId(), dto);
+        return R.ok();
+    }
+
+    /**
+     * 商家未读汇总
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/unreadCount")
+    public R<Long> unreadCount() {
+        return R.ok(service.unreadCount(super.getUserId()));
+    }
+
+    /**
+     * 会话双方在线状态
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/presence")
+    public R<CsConversationPresenceVo> presence(@RequestParam Long conversationId) {
+        return R.ok(service.presence(super.getUserId(), conversationId));
     }
 
     /**

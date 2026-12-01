@@ -2,6 +2,15 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.yeshimin.yeahboot.data.mapper.MchCouponMapper">
 
+    <!-- 锁定优惠券行，串行化同一优惠券的领取请求。 -->
+    <select id="selectByIdForUpdate" resultType="com.yeshimin.yeahboot.data.domain.entity.MchCouponEntity">
+        SELECT *
+        FROM s_mch_coupon
+        WHERE id = #{id}
+          AND deleted = 0
+        FOR UPDATE
+    </select>
+
     <!-- 查询领券中心优惠券列表 -->
     <select id="queryCenterList" resultType="com.yeshimin.yeahboot.data.domain.vo.CouponVo">
         select
@@ -32,6 +41,7 @@
             inner join s_shop shop on shop.id = cp.shop_id and shop.deleted = 0 and shop.is_enabled = 1
         where cp.deleted = 0
         and cp.is_enabled = 1
+        and coalesce(cp.is_birthday_coupon, 0) = 0
         and now() between cp.begin_time and cp.end_time
         and cp.received &lt; cp.quantity
         <if test="query.shopId != null">

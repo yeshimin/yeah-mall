@@ -1,6 +1,8 @@
 package com.yeshimin.yeahboot.service;
 
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
+import com.yeshimin.yeahboot.data.domain.dto.InventoryCommand;
 import com.yeshimin.yeahboot.data.domain.entity.GroupBuySkuEntity;
 import com.yeshimin.yeahboot.data.repository.GroupBuySkuRepo;
 import com.yeshimin.yeahboot.data.repository.ProductSkuRepo;
@@ -20,6 +22,7 @@ public class GroupBuyStockService {
 
     private final GroupBuySkuRepo groupBuySkuRepo;
     private final ProductSkuRepo productSkuRepo;
+    private final InventoryService inventoryService;
 
     /**
      * 审核通过后，将拼团库存从源SKU中预留出来。
@@ -55,6 +58,18 @@ public class GroupBuyStockService {
             if (!marked) {
                 throw new BaseException("拼团库存预留状态更新失败");
             }
+            inventoryService.recordExistingSourceDelta(InventoryCommand.builder()
+                    .skuId(groupBuySku.getSkuId())
+                    .shopId(groupBuySku.getShopId())
+                    .spuId(groupBuySku.getSpuId())
+                    .availableDelta(-reserveStock)
+                    .bizType(InventoryConsts.BIZ_GROUP_RESERVE)
+                    .bizNo(String.valueOf(groupBuySku.getId()))
+                    .idempotentKey(InventoryConsts.POOL_SOURCE + ":GROUP_RESERVE:" + groupBuySku.getId())
+                    .operatorType(InventoryConsts.OPERATOR_MERCHANT)
+                    .operatorName(InventoryConsts.OPERATOR_MERCHANT)
+                    .remark("拼团活动审核预留源库存")
+                    .build());
         }
     }
 
@@ -89,6 +104,20 @@ public class GroupBuyStockService {
                     .update();
             if (!released) {
                 throw new BaseException("拼团库存回补状态更新失败");
+            }
+            if (remainingStock > 0) {
+                inventoryService.recordExistingSourceDelta(InventoryCommand.builder()
+                        .skuId(groupBuySku.getSkuId())
+                        .shopId(groupBuySku.getShopId())
+                        .spuId(groupBuySku.getSpuId())
+                        .availableDelta(remainingStock)
+                        .bizType(InventoryConsts.BIZ_GROUP_RELEASE)
+                        .bizNo(String.valueOf(groupBuySku.getId()))
+                        .idempotentKey(InventoryConsts.POOL_SOURCE + ":GROUP_RELEASE:" + groupBuySku.getId())
+                        .operatorType(InventoryConsts.OPERATOR_SYSTEM)
+                        .operatorName(InventoryConsts.OPERATOR_SYSTEM)
+                        .remark("拼团活动结束释放未售预留库存")
+                        .build());
             }
         }
     }

@@ -60,7 +60,6 @@ public class SeckillMqListener implements MqListener {
             OrderEntity order = appOrderService.submitForSeckill(
                     userId, payloadObj, payloadObj.getShopId(), payloadObj.getAppTarget());
 
-            // 生成支付信息
             WxPayInfoVo payInfoVo = appOrderService.genPayInfoForAsync(userId, order.getId());
 
             OrderSubmitVo vo = BeanUtil.copyProperties(payInfoVo, OrderSubmitVo.class);

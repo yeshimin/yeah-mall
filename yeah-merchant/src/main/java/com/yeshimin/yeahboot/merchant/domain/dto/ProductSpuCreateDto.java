@@ -53,4 +53,14 @@ public class ProductSpuCreateDto extends ShopDataBaseDomain {
      * 详情描述富文本中的图片集合
      */
     private List<String> detailImages;
+
+    /**
+     * 商品视频文件key
+     */
+    private String videoFileKey;
+
+    /**
+     * 商品视频封面文件key
+     */
+    private String videoCoverFileKey;
 }

@@ -4,6 +4,7 @@ import cn.hutool.core.util.StrUtil;
 import cn.hutool.http.HttpUtil;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
+import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.properties.JuheApiProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +25,14 @@ public class JuheExpService {
     private final JuheApiProperties juheApiProperties;
 
     /**
+     * 是否已配置聚合快递密钥。
+     */
+    public boolean isConfigured() {
+        String key = this.juheApiProperties.getKey();
+        return StrUtil.isNotBlank(key) && !key.startsWith("OVERWRITE_ME");
+    }
+
+    /**
      * 查询快递信息
      *
      * @param com           快递公司编号
@@ -33,6 +42,9 @@ public class JuheExpService {
      * @return 查询结果
      */
     public JSONObject queryExpress(String com, String no, String senderPhone, String receiverPhone) {
+        if (!this.isConfigured()) {
+            throw new BaseException("聚合快递未配置");
+        }
         try {
             // 设置请求参数
             Map<String, Object> params = new HashMap<>();
@@ -67,6 +79,9 @@ public class JuheExpService {
      * @return 快递公司列表
      */
     public JSONObject getExpressCompanyList() {
+        if (!this.isConfigured()) {
+            throw new BaseException("聚合快递未配置");
+        }
         try {
             // 设置请求参数
             Map<String, Object> params = new HashMap<>();

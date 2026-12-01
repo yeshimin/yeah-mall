@@ -81,6 +81,9 @@ public class AdminShopService {
         if (entity.getIsEnabled() == null) {
             entity.setIsEnabled(true);
         }
+        if (entity.getVideoEnabled() == null) {
+            entity.setVideoEnabled(false);
+        }
         if (entity.getSettlementCommissionRate() == null) {
             entity.setSettlementCommissionRate(BigDecimal.ZERO);
         }

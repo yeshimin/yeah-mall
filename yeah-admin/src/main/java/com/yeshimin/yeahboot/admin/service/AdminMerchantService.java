@@ -94,7 +94,7 @@ public class AdminMerchantService {
             });
         }
         wrapper.eq(query.getIsEnabled() != null, MerchantEntity::getIsEnabled, query.getIsEnabled())
-                .orderByDesc(MerchantEntity::getCreateTime);
+                .orderByDesc(MerchantEntity::getCreateTime, MerchantEntity::getId);
 
         Page<MerchantEntity> pageResult = merchantRepo.page(page, wrapper);
         Map<Long, List<ShopEntity>> shopMap = this.getShopMap(pageResult.getRecords());

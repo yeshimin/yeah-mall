@@ -46,6 +46,11 @@ public class ShopEntity extends MchConditionBaseEntity<ShopEntity> {
     private Boolean isOpen;
 
     /**
+     * 是否展示商品视频
+     */
+    private Boolean videoEnabled;
+
+    /**
      * 平台结算佣金比例，单位百分比
      */
     private BigDecimal settlementCommissionRate;

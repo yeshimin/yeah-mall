@@ -42,7 +42,7 @@
             and cp.is_used = 0
             and now() > cp.end_time
         </if>
-        order by cp.create_time desc
+        order by cp.create_time desc, cp.id desc
     </select>
 
     <!-- 查询商家优惠券领取和使用记录 -->
@@ -111,7 +111,7 @@
                 and cp.is_used = 0 and now() &gt; cp.end_time
             </if>
         </if>
-        order by cp.used_time desc, cp.create_time desc
+        order by cp.used_time desc, cp.create_time desc, cp.id desc
     </select>
 
 </mapper>

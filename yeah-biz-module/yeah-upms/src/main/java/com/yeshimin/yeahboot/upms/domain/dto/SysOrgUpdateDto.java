@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 
 import javax.validation.constraints.Min;
 import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
 
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -27,6 +28,7 @@ public class SysOrgUpdateDto extends BaseDomain {
     /**
      * 名称
      */
+    @Size(max = 16, message = "名称不能超过16个字符")
     private String name;
 
     /**

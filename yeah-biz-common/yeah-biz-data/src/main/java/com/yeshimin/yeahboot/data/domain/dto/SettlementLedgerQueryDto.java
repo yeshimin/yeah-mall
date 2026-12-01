@@ -7,6 +7,8 @@ import com.yeshimin.yeahboot.data.common.enums.SettlementLedgerStatusEnum;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDateTime;
+
 /**
  * 商家结算台账查询参数
  */
@@ -40,4 +42,14 @@ public class SettlementLedgerQueryDto extends BaseDomain {
      * 结算批次编号
      */
     private String settlementNo;
+
+    /** 台账创建时间范围（列表与导出共用） */
+    private LocalDateTime createTimeStart;
+
+    private LocalDateTime createTimeEnd;
+
+    /** 结算时间范围 */
+    private LocalDateTime settledTimeStart;
+
+    private LocalDateTime settledTimeEnd;
 }

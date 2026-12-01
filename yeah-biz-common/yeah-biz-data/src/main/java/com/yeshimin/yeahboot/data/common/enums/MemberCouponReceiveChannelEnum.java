@@ -10,7 +10,8 @@ import lombok.Getter;
 public enum MemberCouponReceiveChannelEnum implements IValueEnum {
 
     NORMAL_RECEIVE("1", "普通领取"),
-    POINTS_EXCHANGE("2", "积分兑换");
+    POINTS_EXCHANGE("2", "积分兑换"),
+    BIRTHDAY_GRANT("3", "生日发放");
 
     private final String value;
     private final String desc;

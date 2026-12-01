@@ -20,6 +20,7 @@ import com.yeshimin.yeahboot.common.service.CacheService;
 import com.yeshimin.yeahboot.common.service.IdService;
 import com.yeshimin.yeahboot.common.utils.WxPayUtils;
 import com.yeshimin.yeahboot.data.common.consts.BizConsts;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.enums.*;
 import com.yeshimin.yeahboot.data.common.properties.SeckillProperties;
 import com.yeshimin.yeahboot.data.domain.entity.*;
@@ -30,11 +31,15 @@ import com.yeshimin.yeahboot.data.domain.vo.SeckillSkuCacheVo;
 import com.yeshimin.yeahboot.data.repository.*;
 import com.yeshimin.yeahboot.service.JuheExpService;
 import com.yeshimin.yeahboot.service.MemberPointsService;
+import com.yeshimin.yeahboot.service.MemberPriceService;
 import com.yeshimin.yeahboot.service.GroupBuyImageService;
 import com.yeshimin.yeahboot.service.GroupBuyTradeService;
+import com.yeshimin.yeahboot.service.InventoryService;
 import com.yeshimin.yeahboot.service.OrderService;
+import com.yeshimin.yeahboot.service.OrderSnapshotStorageService;
 import com.yeshimin.yeahboot.service.PaymentChannelService;
 import com.yeshimin.yeahboot.service.ResolvedPaymentChannel;
+import com.yeshimin.yeahboot.service.DistributionCommissionService;
 import com.yeshimin.yeahboot.service.ShopSettlementService;
 import com.yeshimin.yeahboot.service.WxPayInfoVo;
 import com.yeshimin.yeahboot.service.WxPayService;
@@ -99,9 +104,13 @@ public class AppOrderService {
     private final OrderService orderService;
     private final GroupBuyImageService groupBuyImageService;
     private final GroupBuyTradeService groupBuyTradeService;
+    private final InventoryService inventoryService;
     private final CacheService cacheService;
     private final MemberPointsService memberPointsService;
+    private final MemberPriceService memberPriceService;
     private final ShopSettlementService shopSettlementService;
+    private final DistributionCommissionService distributionCommissionService;
+    private final OrderSnapshotStorageService orderSnapshotStorageService;
     private final MallAppContextService mallAppContextService;
     private final StorageManager storageManager;
     private final TransactionTemplate transactionTemplate;
@@ -183,10 +192,13 @@ public class AppOrderService {
             orderItem.setSkuName(sku.getName());
             orderItem.setSpuId(sku.getSpuId());
             orderItem.setSpuName(spu.getName());
-            orderItem.setSpuMainImage(spu.getMainImage());
-            orderItem.setUnitPrice(sku.getPrice());
+            orderItem.setSpuMainImage(orderSnapshotStorageService.copyForOrder(spu.getMainImage()));
+            BigDecimal unitPrice = memberPriceService.resolve(userId, sku);
+            orderItem.setOriginalUnitPrice(sku.getPrice());
+            orderItem.setMemberDiscountAmount(sku.getPrice().subtract(unitPrice));
+            orderItem.setUnitPrice(unitPrice);
             orderItem.setQuantity(item.getQuantity());
-            orderItem.setTotalPrice(sku.getPrice().multiply(new BigDecimal(item.getQuantity())));
+            orderItem.setTotalPrice(unitPrice.multiply(new BigDecimal(item.getQuantity())));
             orderItems.add(orderItem);
 
             // 累加总金额
@@ -226,15 +238,9 @@ public class AppOrderService {
                     .findFirst()
                     .orElseThrow(() -> new BaseException("SKU ID " + item.getSkuId() + " 不存在"));
 
-            if (sku.getStock() < item.getQuantity()) {
-                throw new BaseException("SKU " + sku.getName() + " 库存不足");
-            }
-
-            boolean r = productSkuRepo.occurStock(item.getSkuId(), item.getQuantity());
-            log.info("sku[{},{}] 扣减库存结果：{}", sku.getId(), sku.getName(), r);
-            if (!r) {
-                throw new BaseException("SKU " + sku.getName() + " 库存不足");
-            }
+            // 普通订单统一由InventoryService加行锁并执行“可售转锁定”，不再直接扣减stock。
+            inventoryService.reserve(item.getSkuId(), item.getQuantity(), orderNo,
+                    InventoryConsts.BIZ_ORDER_RESERVE + ":" + orderNo + ":" + item.getSkuId());
         }
 
         // 查询买家信息
@@ -247,14 +253,14 @@ public class AppOrderService {
         });
         order.setMemberId(userId);
         order.setMemberNickname(member.getNickname());
-        order.setMemberAvatar(member.getAvatar());
+        order.setMemberAvatar(orderSnapshotStorageService.copyForOrder(member.getAvatar()));
         order.setOrderNo(orderNo);
         order.setBuyerRemark(Optional.ofNullable(dto.getBuyerRemark()).map(String::trim).orElse(""));
         order.setOrderType(OrderTypeEnum.NORMAL.getIntValue()); // 设置订单类型
         order.setTotalAmount(totalAmount);
         order.setDiscountAmount(discountAmount);
         order.setFinalAmount(finalAmount);
-        this.initializePaymentSnapshot(order, mallAppContextService.getAppTarget());
+        this.initializePaymentSnapshot(order, mallAppContextService.getAppTarget(), dto.getPaymentMethod());
         order.setStatus(OrderStatusEnum.WAIT_PAY.getValue()); // 设置订单状态为待付款
         // 计算并设置支付超时时间
         order.setPayExpireTime(this.calcOrderPayExpireTime());
@@ -264,6 +270,8 @@ public class AppOrderService {
         // 保存订单明细
         orderItems.forEach(orderItem -> orderItem.setOrderId(order.getId()));
         orderItemRepo.saveBatch(orderItems);
+        // 分销佣金按订单明细逐商品生成待生效记录
+        distributionCommissionService.createForOrder(order, orderItems);
 
         // 保存订单优惠券快照
         if (couponResult != null) {
@@ -359,14 +367,14 @@ public class AppOrderService {
         order.setShopId(groupBuySku.getShopId());
         order.setMemberId(userId);
         order.setMemberNickname(member.getNickname());
-        order.setMemberAvatar(member.getAvatar());
+        order.setMemberAvatar(orderSnapshotStorageService.copyForOrder(member.getAvatar()));
         order.setOrderNo(orderNo);
         order.setBuyerRemark(Optional.ofNullable(dto.getBuyerRemark()).map(String::trim).orElse(""));
         order.setOrderType(OrderTypeEnum.GROUP_BUY.getIntValue());
         order.setTotalAmount(totalAmount);
         order.setDiscountAmount(discountAmount);
         order.setFinalAmount(finalAmount);
-        this.initializePaymentSnapshot(order, mallAppContextService.getAppTarget());
+        this.initializePaymentSnapshot(order, mallAppContextService.getAppTarget(), dto.getPaymentMethod());
         order.setStatus(OrderStatusEnum.WAIT_PAY.getValue());
         order.setPayExpireTime(this.calcOrderPayExpireTime());
         this.setOrderReceiverAddress(order, address);
@@ -383,11 +391,19 @@ public class AppOrderService {
         orderItem.setSkuName(groupBuySku.getName());
         orderItem.setSpuId(sourceSpu.getId());
         orderItem.setSpuName(groupBuySpu.getName());
-        orderItem.setSpuMainImage(groupBuyImageService.resolveSpuMainImage(groupBuySpu));
+        orderItem.setSpuMainImage(orderSnapshotStorageService.copyForOrder(
+                groupBuyImageService.resolveSpuMainImage(groupBuySpu)));
         orderItem.setUnitPrice(groupBuySku.getGroupPrice());
         orderItem.setQuantity(1);
         orderItem.setTotalPrice(totalAmount);
         orderItem.insert();
+        // 拼团独立池保留原条件扣减，只在同一事务追加审计，不改变锁定库存语义。
+        inventoryService.auditGroupBuy(groupBuySku.getId(), -1, InventoryConsts.BIZ_ORDER_RESERVE,
+                orderNo, InventoryConsts.POOL_GROUP_BUY + ":" + orderNo + ":" + orderItem.getId(),
+                InventoryConsts.OPERATOR_SYSTEM);
+        // 拼团订单同样按订单明细生成分销佣金
+        distributionCommissionService.createForOrder(
+                order, java.util.Collections.singletonList(orderItem));
 
         if (couponResult != null) {
             // 保存订单与会员券关联，自动退款或取消时据此释放优惠券。
@@ -534,6 +550,8 @@ public class AppOrderService {
         if (listSku.size() != skuIds.size()) {
             throw new BaseException("订单项中存在无效的SKU ID");
         }
+        // 异步下单可能跨越活动或场次边界，必须重新校验数据库实时状态，不能只依赖抢购资格缓存。
+        this.validateSeckillActivityAndSession(listSku);
         // 检查：是否属于多家店铺
         Set<Long> shopIds = listSku.stream().map(SeckillSkuEntity::getShopId).collect(Collectors.toSet());
         if (shopIds.size() > 1) {
@@ -600,7 +618,7 @@ public class AppOrderService {
             orderItem.setSkuName(sku.getName());
             orderItem.setSpuId(sku.getSeckillSpuId()); // 这里用秒杀spuId
             orderItem.setSpuName(spu.getName());
-            orderItem.setSpuMainImage(spu.getMainImage());
+            orderItem.setSpuMainImage(orderSnapshotStorageService.copyForOrder(spu.getMainImage()));
             orderItem.setUnitPrice(sku.getSeckillPrice());
             orderItem.setQuantity(item.getQuantity());
             orderItem.setTotalPrice(sku.getSeckillPrice().multiply(new BigDecimal(item.getQuantity())));
@@ -620,14 +638,14 @@ public class AppOrderService {
         });
         order.setMemberId(userId);
         order.setMemberNickname(member.getNickname());
-        order.setMemberAvatar(member.getAvatar());
+        order.setMemberAvatar(orderSnapshotStorageService.copyForOrder(member.getAvatar()));
         order.setOrderNo(orderNo);
         order.setBuyerRemark(Optional.ofNullable(dto.getBuyerRemark()).map(String::trim).orElse(""));
         order.setOrderType(OrderTypeEnum.SECKILL.getIntValue()); // 设置订单类型
         order.setTotalAmount(totalAmount);
         order.setDiscountAmount(BigDecimal.ZERO);
         order.setFinalAmount(totalAmount);
-        this.initializePaymentSnapshot(order, contextAppTarget);
+        this.initializePaymentSnapshot(order, contextAppTarget, dto.getPaymentMethod());
         order.setStatus(OrderStatusEnum.WAIT_PAY.getValue()); // 设置订单状态为待付款
         // 计算并设置支付超时时间
         order.setPayExpireTime(this.calcOrderPayExpireTimeForSeckill()); // 秒杀场景
@@ -637,11 +655,56 @@ public class AppOrderService {
         // 保存订单明细
         orderItems.forEach(orderItem -> orderItem.setOrderId(order.getId()));
         orderItemRepo.saveBatch(orderItems);
+        // 秒杀独立池保留原条件扣减/Redis语义，只追加审计流水。
+        for (OrderItemEntity orderItem : orderItems) {
+            inventoryService.auditSeckill(orderItem.getSkuId(), -orderItem.getQuantity(),
+                    InventoryConsts.BIZ_ORDER_RESERVE, orderNo,
+                    InventoryConsts.POOL_SECKILL + ":" + orderNo + ":" + orderItem.getId(),
+                    InventoryConsts.OPERATOR_SYSTEM);
+        }
+        // 分销佣金按订单明细逐商品生成待生效记录
+        distributionCommissionService.createForOrder(order, orderItems);
 
         // 如果是【购物车下单】场景，则清除对应的购物车商品
         // NOTE 秒杀场景暂不需要这个逻辑
 
         return order;
+    }
+
+    /**
+     * 校验秒杀活动、场次实时状态与有效时间。
+     */
+    private void validateSeckillActivityAndSession(List<SeckillSkuEntity> skus) {
+        LocalDateTime now = LocalDateTime.now();
+        for (SeckillSkuEntity sku : skus) {
+            SeckillActivityEntity activity = seckillActivityRepo.findOneById(sku.getActivityId());
+            if (activity == null) {
+                throw new BaseException("秒杀活动不存在");
+            }
+            if (!Boolean.TRUE.equals(activity.getIsEnabled())
+                    || !SeckillActivityStatusEnum.ACTIVITY_STARTED.equalsValue(activity.getStatus())) {
+                throw new BaseException("秒杀活动已结束或暂停");
+            }
+            if (activity.getActivityBeginTime() == null || activity.getActivityEndTime() == null
+                    || now.isBefore(activity.getActivityBeginTime()) || now.isAfter(activity.getActivityEndTime())) {
+                throw new BaseException("不在秒杀活动期间");
+            }
+
+            SeckillSessionEntity session = seckillSessionRepo.findOneById(sku.getSessionId());
+            if (session == null) {
+                throw new BaseException("秒杀场次不存在");
+            }
+            if (!Objects.equals(session.getActivityId(), sku.getActivityId())) {
+                throw new BaseException("秒杀场次与活动不匹配");
+            }
+            if (!Boolean.TRUE.equals(session.getIsEnabled())) {
+                throw new BaseException("秒杀场次已停用");
+            }
+            if (session.getBeginTime() == null || session.getEndTime() == null
+                    || now.isBefore(session.getBeginTime()) || now.isAfter(session.getEndTime())) {
+                throw new BaseException("不在当前秒杀场次期间");
+            }
+        }
     }
 
     /**
@@ -681,6 +744,37 @@ public class AppOrderService {
             throw new BaseException("订单已超过支付时间");
         }
 
+        PaymentMethodEnum method = PaymentMethodEnum.of(StrUtil.blankToDefault(order.getPaymentMethod(),
+                PaymentMethodEnum.JSAPI.getValue()));
+        if (method == null) {
+            throw new BaseException("支付方式不支持");
+        }
+        if (PaymentMethodEnum.MOCK == method) {
+            WxPayInfoVo info = new WxPayInfoVo();
+            info.setMockPayment(true);
+            info.setPaymentMethod(method.getValue());
+            info.setTradeType("MOCK");
+            return info;
+        }
+        if (PaymentMethodEnum.WX_H5 == method) {
+            String h5Url = order.getWxH5Url();
+            if (StrUtil.isBlank(h5Url)) {
+                h5Url = wxPayService.prepayH5(order, "商品描述" + System.currentTimeMillis());
+                if (!orderRepo.setH5UrlIfAbsent(order.getId(), h5Url)) {
+                    OrderEntity latest = orderRepo.findOneById(order.getId());
+                    if (latest == null || StrUtil.isBlank(latest.getWxH5Url())) {
+                        throw new BaseException("订单状态已变化，请刷新后重试");
+                    }
+                    h5Url = latest.getWxH5Url();
+                }
+            }
+            WxPayInfoVo info = new WxPayInfoVo();
+            info.setPaymentMethod(method.getValue());
+            info.setTradeType("H5");
+            info.setH5Url(h5Url);
+            return info;
+        }
+
         String prepayId;
         // 如果还没有预支付订单，则创建一个
         if (StrUtil.isBlank(order.getWxPrepayId())) {
@@ -697,7 +791,10 @@ public class AppOrderService {
             prepayId = order.getWxPrepayId();
         }
 
-        return wxPayService.genWxPayInfo(order, prepayId);
+        WxPayInfoVo info = wxPayService.genWxPayInfo(order, prepayId);
+        info.setPaymentMethod(method.getValue());
+        info.setTradeType("JSAPI");
+        return info;
     }
 
     /**
@@ -743,17 +840,38 @@ public class AppOrderService {
      * 回调尚未到达时主动查询微信订单并同步支付结果
      */
     private OrderEntity reconcilePayResult(OrderEntity order) {
-        if (!OrderStatusEnum.WAIT_PAY.equalsValue(order.getStatus())
-                || StrUtil.isBlank(order.getWxPrepayId())) {
+        if (PaymentMethodEnum.MOCK.getValue().equals(order.getPaymentMethod())) {
+            return order;
+        }
+        boolean h5 = PaymentMethodEnum.WX_H5.getValue().equals(order.getPaymentMethod());
+        if (h5 ? StrUtil.isBlank(order.getWxH5Url()) : StrUtil.isBlank(order.getWxPrepayId())) {
+            return order;
+        }
+        // 主订单已支付但拼团参与补偿未提交时，直接按本地已支付状态修复，避免再次依赖微信查单。
+        if (OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())
+                && OrderStatusEnum.WAIT_GROUP.equalsValue(order.getStatus())) {
+            transactionTemplate.executeWithoutResult(status -> groupBuyTradeService.handleOrderPaid(order.getId()));
+            OrderEntity updated = orderRepo.findOneById(order.getId());
+            return updated == null ? order : updated;
+        }
+        if (!OrderStatusEnum.WAIT_PAY.equalsValue(order.getStatus())) {
             return order;
         }
         try {
             Transaction transaction = wxPayService.queryOrderByOutTradeNo(order);
-            if (transaction != null && transaction.getTradeState() == Transaction.TradeStateEnum.SUCCESS
-                    && orderService.handlePaySuccessByQuery(transaction)) {
-                if (OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())) {
-                    groupBuyTradeService.handleOrderPaid(order.getId());
-                }
+            if (transaction != null && transaction.getTradeState() == Transaction.TradeStateEnum.SUCCESS) {
+                // 主订单支付状态与拼团人数补偿必须同事务提交，否则会留下无法再次查单的待成团订单。
+                transactionTemplate.executeWithoutResult(status -> {
+                    if (!orderService.handlePaySuccessByQuery(transaction)) {
+                        return;
+                    }
+                    if (OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())) {
+                        OrderEntity current = orderRepo.findOneById(order.getId());
+                        if (current != null && OrderStatusEnum.WAIT_GROUP.equalsValue(current.getStatus())) {
+                            groupBuyTradeService.handleOrderPaid(order.getId());
+                        }
+                    }
+                });
                 OrderEntity updated = orderRepo.findOneById(order.getId());
                 OrderEntity result = updated == null ? order : updated;
                 this.markSeckillPaySuccess(result);
@@ -855,7 +973,7 @@ public class AppOrderService {
         // --------------------------------------------------------------------------------
 
         List<OrderShopProductVo> listOrderShopProductVo =
-                this.queryOrderShopProductForPreview(listSku, new ArrayList<>(skuIds), mapSkuQuantity);
+                this.queryOrderShopProductForPreview(userId, listSku, new ArrayList<>(skuIds), mapSkuQuantity);
 
         // --------------------------------------------------------------------------------
 
@@ -1402,9 +1520,11 @@ public class AppOrderService {
         order.setStatus(OrderStatusEnum.COMPLETED.getValue());
         order.setReceiveTime(receiveTime);
         order.setReceiveRemark(receiveRemark);
-        // 订单完成是“订单完成奖励”唯一触发点，记账服务按订单ID保证重复签收不重复赠送。
+        // 订单完成立即发放积分；成长值由到期任务按收货时间延迟发放。
         memberPointsService.grantForOrderComplete(order);
         shopSettlementService.recordOrderCompleted(order);
+        // 分销佣金在订单完成后进入冻结期
+        distributionCommissionService.activateForOrder(order);
     }
 
     // ================================================================================
@@ -1460,7 +1580,8 @@ public class AppOrderService {
     /**
      * 订单预览场景
      */
-    private List<OrderShopProductVo> queryOrderShopProductForPreview(List<ProductSkuEntity> listSku, List<Long> skuIds,
+    private List<OrderShopProductVo> queryOrderShopProductForPreview(Long userId, List<ProductSkuEntity> listSku,
+                                                                     List<Long> skuIds,
                                                                      Map<Long, Integer> mapSkuQuantity) {
         // 查询店铺信息
         Set<Long> shopIds = listSku.stream().map(ProductSkuEntity::getShopId).collect(Collectors.toSet());
@@ -1497,7 +1618,7 @@ public class AppOrderService {
             });
             vo.setSkuId(sku.getId());
             vo.setSkuName(sku.getName());
-            vo.setPrice(sku.getPrice());
+            vo.setPrice(memberPriceService.resolve(userId, sku));
             vo.setQuantity(mapSkuQuantity.get(sku.getId()));
 
             // specs
@@ -1836,7 +1957,7 @@ public class AppOrderService {
     /**
      * 标记秒杀订单已经支付，避免超时任务继续发起取消。
      */
-    private void markSeckillPaySuccess(OrderEntity order) {
+    public void markSeckillPaySuccess(OrderEntity order) {
         if (order == null || !OrderTypeEnum.SECKILL.equalsValue(order.getOrderType())) {
             return;
         }
@@ -1909,7 +2030,15 @@ public class AppOrderService {
     /**
      * 保存支付和结算模式快照
      */
-    private void initializePaymentSnapshot(OrderEntity order, String appTarget) {
+    private void initializePaymentSnapshot(OrderEntity order, String appTarget, String paymentMethod) {
+        PaymentMethodEnum method = PaymentMethodEnum.of(StrUtil.blankToDefault(paymentMethod,
+                PaymentMethodEnum.JSAPI.getValue()));
+        if (method == null) {
+            throw new BaseException("支付方式不支持");
+        }
+        order.setPaymentMethod(method.getValue());
+        order.setPaymentTradeType(PaymentMethodEnum.WX_H5 == method ? "H5"
+                : PaymentMethodEnum.MOCK == method ? "MOCK" : "JSAPI");
         // 测试阶段网关实际扣款固定为1分，后续切换生产金额时只调整此入口。
         order.setPayAmount(BigDecimal.valueOf(WxPayService.TEST_PAYMENT_AMOUNT_FEN, 2));
         order.setAppTarget(StrUtil.blankToDefault(appTarget, "platform"));

@@ -96,7 +96,7 @@ public class MchGroupBuyService {
                         .eq(GroupBuyApplyEntity::getShopId, shopId)
                         .eq(query.getActivityId() != null, GroupBuyApplyEntity::getActivityId, query.getActivityId())
                         .eq(query.getAuditStatus() != null, GroupBuyApplyEntity::getAuditStatus, query.getAuditStatus())
-                        .orderByDesc(GroupBuyApplyEntity::getCreateTime);
+                        .orderByDesc(GroupBuyApplyEntity::getCreateTime, GroupBuyApplyEntity::getId);
         if (StrUtil.isNotBlank(query.getActivityName())) {
             // 活动名称不在报名表中，先转换为活动ID集合再应用到报名查询。
             List<Long> activityIds = groupBuyActivityRepo.lambdaQuery()
@@ -135,7 +135,7 @@ public class MchGroupBuyService {
                         .eq(query.getActivityId() != null, GroupBuySpuEntity::getActivityId, query.getActivityId())
                         .eq(query.getAuditStatus() != null, GroupBuySpuEntity::getAuditStatus, query.getAuditStatus())
                         .like(StrUtil.isNotBlank(query.getName()), GroupBuySpuEntity::getName, query.getName())
-                        .orderByDesc(GroupBuySpuEntity::getCreateTime)));
+                        .orderByDesc(GroupBuySpuEntity::getCreateTime, GroupBuySpuEntity::getId)));
     }
 
     /**
@@ -150,7 +150,7 @@ public class MchGroupBuyService {
                         .eq(GroupBuyOrderEntity::getShopId, shopId)
                         .like(StrUtil.isNotBlank(query.getOrderNo()), GroupBuyOrderEntity::getOrderNo, query.getOrderNo())
                         .eq(StrUtil.isNotBlank(query.getStatus()), GroupBuyOrderEntity::getStatus, query.getStatus())
-                        .orderByDesc(GroupBuyOrderEntity::getCreateTime);
+                        .orderByDesc(GroupBuyOrderEntity::getCreateTime, GroupBuyOrderEntity::getId);
         if (StrUtil.isNotBlank(query.getGroupStatus())) {
             // 团状态属于团表，先查本店铺匹配团，再过滤参与订单。
             List<Long> groupIds = groupBuyGroupRepo.lambdaQuery()
@@ -178,7 +178,7 @@ public class MchGroupBuyService {
                         .eq(GroupBuyGroupEntity::getActivityId, activityId)
                         .eq(GroupBuyGroupEntity::getMchId, mchId)
                         .eq(GroupBuyGroupEntity::getShopId, shopId)
-                        .orderByDesc(GroupBuyGroupEntity::getCreateTime));
+                        .orderByDesc(GroupBuyGroupEntity::getCreateTime, GroupBuyGroupEntity::getId));
         return wrapGroupPage(groupPage);
     }
 

@@ -40,6 +40,11 @@ public class ShopCreateDto extends BaseDomain {
     private Boolean isEnabled;
 
     /**
+     * 是否展示商品视频
+     */
+    private Boolean videoEnabled;
+
+    /**
      * 平台结算佣金比例，单位百分比
      */
     @DecimalMin(value = "0", message = "结算佣金比例不能小于0")

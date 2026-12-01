@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -37,7 +38,9 @@ public class PublicStorageController {
     @PublicAccess
     @ApiEncryption(ApiEncryptionPolicy.BYPASS)
     @GetMapping("/preview")
-    public ResponseEntity<InputStreamResource> preview(@RequestParam("fileKey") String fileKey) {
-        return storageService.preview(fileKey, true);
+    public ResponseEntity<InputStreamResource> preview(
+            @RequestParam("fileKey") String fileKey,
+            @RequestHeader(value = "Range", required = false) String range) {
+        return storageService.preview(fileKey, true, range);
     }
 }

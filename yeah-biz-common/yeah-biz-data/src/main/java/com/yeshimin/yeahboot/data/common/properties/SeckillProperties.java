@@ -22,7 +22,7 @@ public class SeckillProperties {
                 "orderTimeoutMinutes: {}, payTimeoutMinutes: {}", orderTimeoutMinutes, payTimeoutMinutes);
     }
 
-    private Integer orderTimeoutMinutes;
+    private Integer orderTimeoutMinutes = 1;
 
-    private Integer payTimeoutMinutes;
+    private Integer payTimeoutMinutes = 5;
 }

@@ -46,7 +46,7 @@ public class AdminMemberPointsService {
         return ledgerRepo.lambdaQuery()
                 .eq(memberId != null, MemberPointsLedgerEntity::getMemberId, memberId)
                 .eq(bizType != null && !bizType.trim().isEmpty(), MemberPointsLedgerEntity::getBizType, bizType)
-                .orderByDesc(MemberPointsLedgerEntity::getCreateTime).page(page);
+                .orderByDesc(MemberPointsLedgerEntity::getCreateTime, MemberPointsLedgerEntity::getId).page(page);
     }
 
     /**

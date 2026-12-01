@@ -34,6 +34,11 @@ public class ProductSkuVo extends BaseDomain {
     private BigDecimal price;
 
     /**
+     * 会员价
+     */
+    private BigDecimal memberPrice;
+
+    /**
      * 原价；营销商品用于展示划线价
      */
     private BigDecimal originPrice;

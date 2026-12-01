@@ -12,6 +12,8 @@ import com.wechat.pay.java.service.payments.jsapi.model.Payer;
 import com.wechat.pay.java.service.payments.jsapi.model.PrepayRequest;
 import com.wechat.pay.java.service.payments.jsapi.model.PrepayResponse;
 import com.wechat.pay.java.service.payments.jsapi.model.QueryOrderByOutTradeNoRequest;
+import com.wechat.pay.java.service.payments.h5.H5Service;
+import com.wechat.pay.java.service.payments.h5.model.H5Info;
 import com.wechat.pay.java.service.payments.model.Transaction;
 import com.wechat.pay.java.service.payments.model.TransactionAmount;
 import com.wechat.pay.java.service.refund.RefundService;
@@ -20,9 +22,11 @@ import com.wechat.pay.java.service.refund.model.CreateRequest;
 import com.wechat.pay.java.service.refund.model.QueryByOutRefundNoRequest;
 import com.wechat.pay.java.service.refund.model.Refund;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
+import com.yeshimin.yeahboot.common.properties.WxH5PayProperties;
 import com.yeshimin.yeahboot.common.properties.WxPayProperties;
 import com.yeshimin.yeahboot.common.utils.WxPayUtils;
 import com.yeshimin.yeahboot.data.common.enums.PaymentCollectionModeEnum;
+import com.yeshimin.yeahboot.data.common.enums.PaymentMethodEnum;
 import com.yeshimin.yeahboot.data.domain.entity.MemberWxIdentityEntity;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
 import com.yeshimin.yeahboot.data.domain.entity.PaymentChannelEntity;
@@ -59,6 +63,7 @@ public class WxPayService {
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
 
     private final WxPayProperties wxPayProperties;
+    private final WxH5PayProperties wxH5PayProperties;
     private final PaymentChannelService paymentChannelService;
     private final MemberWxIdentityRepo memberWxIdentityRepo;
 
@@ -91,6 +96,38 @@ public class WxPayService {
     }
 
     /**
+     * 生成H5预支付链接，不依赖小程序OpenID。
+     */
+    public String prepayH5(OrderEntity order, String description) {
+        if (!wxH5PayProperties.isEnabled()) {
+            throw new BaseException("H5支付尚未启用");
+        }
+        WxH5PayProperties.SceneInfo scene = wxH5PayProperties.getSceneInfo();
+        if (scene == null || StrUtil.hasBlank(scene.getAppName(), scene.getAppUrl())) {
+            throw new BaseException("H5支付场景配置不完整");
+        }
+        ResolvedPaymentChannel channel = paymentChannelService.resolveForOrder(order);
+        PaymentRuntime runtime = this.getRuntime(channel);
+        String appId = StrUtil.blankToDefault(channel.getH5AppId(), wxH5PayProperties.getAppId());
+        if (StrUtil.isBlank(appId)) {
+            throw new BaseException("H5支付AppID未配置");
+        }
+        try {
+            String h5Url = this.isPartner(channel)
+                    ? this.partnerPrepayH5(order, description, appId, scene, channel, runtime)
+                    : this.directPrepayH5(order, description, appId, scene, channel, runtime);
+            if (StrUtil.isBlank(h5Url)) {
+                throw new BaseException("微信支付未返回H5支付链接");
+            }
+            log.info("微信H5预支付单创建成功，订单ID：{}，支付通道：{}", order.getId(), channel.getChannelCode());
+            return h5Url;
+        } catch (ServiceException e) {
+            log.warn("微信H5预支付失败，订单ID：{}，错误码：{}", order.getId(), e.getErrorCode());
+            throw new BaseException("微信H5支付下单失败，请稍后重试");
+        }
+    }
+
+    /**
      * 生成微信支付调起参数
      */
     public WxPayInfoVo genWxPayInfo(OrderEntity order, String prepayId) {
@@ -112,18 +149,35 @@ public class WxPayService {
      * 查询订单
      */
     public Transaction queryOrderByOutTradeNo(OrderEntity order) {
+        if (PaymentMethodEnum.MOCK.getValue().equals(order.getPaymentMethod())) {
+            return null;
+        }
         ResolvedPaymentChannel channel = paymentChannelService.resolveForOrder(order);
         PaymentRuntime runtime = this.getRuntime(channel);
+        boolean h5 = this.isH5(order);
         try {
             if (!this.isPartner(channel)) {
-                // 普通商户和店铺直连使用直连商户查单接口。
+                if (h5) {
+                    com.wechat.pay.java.service.payments.h5.model.QueryOrderByOutTradeNoRequest request =
+                            new com.wechat.pay.java.service.payments.h5.model.QueryOrderByOutTradeNoRequest();
+                    request.setOutTradeNo(order.getOrderNo());
+                    request.setMchid(channel.getMchId());
+                    return runtime.directH5Service.queryOrderByOutTradeNo(request);
+                }
                 QueryOrderByOutTradeNoRequest request = new QueryOrderByOutTradeNoRequest();
                 request.setOutTradeNo(order.getOrderNo());
                 request.setMchid(channel.getMchId());
                 return runtime.directService.queryOrderByOutTradeNo(request);
             }
 
-            // 服务商查单必须同时传服务商商户号和订单所属子商户号。
+            if (h5) {
+                com.wechat.pay.java.service.partnerpayments.h5.model.QueryOrderByOutTradeNoRequest request =
+                        new com.wechat.pay.java.service.partnerpayments.h5.model.QueryOrderByOutTradeNoRequest();
+                request.setOutTradeNo(order.getOrderNo());
+                request.setSpMchid(channel.getMchId());
+                request.setSubMchid(channel.getSubMchId());
+                return this.convertPartnerH5Transaction(runtime.partnerH5Service.queryOrderByOutTradeNo(request));
+            }
             com.wechat.pay.java.service.partnerpayments.jsapi.model.QueryOrderByOutTradeNoRequest request =
                     new com.wechat.pay.java.service.partnerpayments.jsapi.model.QueryOrderByOutTradeNoRequest();
             request.setOutTradeNo(order.getOrderNo());
@@ -222,17 +276,35 @@ public class WxPayService {
      * 关闭订单
      */
     public boolean closeOrder(OrderEntity order) {
+        if (PaymentMethodEnum.MOCK.getValue().equals(order.getPaymentMethod())) {
+            return false;
+        }
         ResolvedPaymentChannel channel = paymentChannelService.resolveForOrder(order);
         PaymentRuntime runtime = this.getRuntime(channel);
+        boolean h5 = this.isH5(order);
         try {
             if (this.isPartner(channel)) {
-                // 服务商关单使用服务商与子商户组合定位微信订单。
-                com.wechat.pay.java.service.partnerpayments.jsapi.model.CloseOrderRequest request =
-                        new com.wechat.pay.java.service.partnerpayments.jsapi.model.CloseOrderRequest();
+                if (h5) {
+                    com.wechat.pay.java.service.partnerpayments.h5.model.CloseOrderRequest request =
+                            new com.wechat.pay.java.service.partnerpayments.h5.model.CloseOrderRequest();
+                    request.setOutTradeNo(order.getOrderNo());
+                    request.setSpMchid(channel.getMchId());
+                    request.setSubMchid(channel.getSubMchId());
+                    runtime.partnerH5Service.closeOrder(request);
+                } else {
+                    com.wechat.pay.java.service.partnerpayments.jsapi.model.CloseOrderRequest request =
+                            new com.wechat.pay.java.service.partnerpayments.jsapi.model.CloseOrderRequest();
+                    request.setOutTradeNo(order.getOrderNo());
+                    request.setSpMchid(channel.getMchId());
+                    request.setSubMchid(channel.getSubMchId());
+                    runtime.partnerService.closeOrder(request);
+                }
+            } else if (h5) {
+                com.wechat.pay.java.service.payments.h5.model.CloseOrderRequest request =
+                        new com.wechat.pay.java.service.payments.h5.model.CloseOrderRequest();
                 request.setOutTradeNo(order.getOrderNo());
-                request.setSpMchid(channel.getMchId());
-                request.setSubMchid(channel.getSubMchId());
-                runtime.partnerService.closeOrder(request);
+                request.setMchid(channel.getMchId());
+                runtime.directH5Service.closeOrder(request);
             } else {
                 CloseOrderRequest request = new CloseOrderRequest();
                 request.setOutTradeNo(order.getOrderNo());
@@ -305,6 +377,74 @@ public class WxPayService {
         return runtime.partnerService.prepay(request).getPrepayId();
     }
 
+    private String directPrepayH5(OrderEntity order, String description, String appId,
+                                  WxH5PayProperties.SceneInfo scene, ResolvedPaymentChannel channel,
+                                  PaymentRuntime runtime) {
+        com.wechat.pay.java.service.payments.h5.model.PrepayRequest request =
+                new com.wechat.pay.java.service.payments.h5.model.PrepayRequest();
+        request.setAppid(appId);
+        request.setMchid(channel.getMchId());
+        request.setDescription(description);
+        request.setOutTradeNo(order.getOrderNo());
+        request.setTimeExpire(this.formatTimeExpire(order));
+        request.setNotifyUrl(this.withChannelCode(channel.getPayNotifyUrl(), channel.getChannelCode()));
+        com.wechat.pay.java.service.payments.h5.model.Amount amount =
+                new com.wechat.pay.java.service.payments.h5.model.Amount();
+        amount.setTotal(this.toFen(order.getPayAmount()));
+        amount.setCurrency("CNY");
+        request.setAmount(amount);
+        request.setSceneInfo(this.buildDirectH5Scene(scene));
+        return runtime.directH5Service.prepay(request).getH5Url();
+    }
+
+    private String partnerPrepayH5(OrderEntity order, String description, String appId,
+                                   WxH5PayProperties.SceneInfo scene, ResolvedPaymentChannel channel,
+                                   PaymentRuntime runtime) {
+        PaymentChannelEntity route = channel.getRoute();
+        com.wechat.pay.java.service.partnerpayments.h5.model.PrepayRequest request =
+                new com.wechat.pay.java.service.partnerpayments.h5.model.PrepayRequest();
+        request.setSpAppid(appId);
+        request.setSpMchid(channel.getMchId());
+        request.setSubAppid(StrUtil.blankToDefault(route.getSubAppId(), null));
+        request.setSubMchid(route.getSubMchId());
+        request.setDescription(description);
+        request.setOutTradeNo(order.getOrderNo());
+        request.setTimeExpire(this.formatTimeExpire(order));
+        request.setNotifyUrl(this.withChannelCode(channel.getPayNotifyUrl(), channel.getChannelCode()));
+        com.wechat.pay.java.service.partnerpayments.h5.model.Amount amount =
+                new com.wechat.pay.java.service.partnerpayments.h5.model.Amount();
+        amount.setTotal(this.toFen(order.getPayAmount()));
+        amount.setCurrency("CNY");
+        request.setAmount(amount);
+        request.setSceneInfo(this.buildPartnerH5Scene(scene));
+        return runtime.partnerH5Service.prepay(request).getH5Url();
+    }
+
+    private com.wechat.pay.java.service.payments.h5.model.SceneInfo buildDirectH5Scene(
+            WxH5PayProperties.SceneInfo scene) {
+        H5Info h5Info = new H5Info();
+        h5Info.setType(StrUtil.blankToDefault(scene.getType(), "Wap"));
+        h5Info.setAppName(scene.getAppName());
+        h5Info.setAppUrl(scene.getAppUrl());
+        com.wechat.pay.java.service.payments.h5.model.SceneInfo result =
+                new com.wechat.pay.java.service.payments.h5.model.SceneInfo();
+        result.setH5Info(h5Info);
+        return result;
+    }
+
+    private com.wechat.pay.java.service.partnerpayments.h5.model.SceneInfo buildPartnerH5Scene(
+            WxH5PayProperties.SceneInfo scene) {
+        com.wechat.pay.java.service.partnerpayments.h5.model.H5Info h5Info =
+                new com.wechat.pay.java.service.partnerpayments.h5.model.H5Info();
+        h5Info.setType(StrUtil.blankToDefault(scene.getType(), "Wap"));
+        h5Info.setAppName(scene.getAppName());
+        h5Info.setAppUrl(scene.getAppUrl());
+        com.wechat.pay.java.service.partnerpayments.h5.model.SceneInfo result =
+                new com.wechat.pay.java.service.partnerpayments.h5.model.SceneInfo();
+        result.setH5Info(h5Info);
+        return result;
+    }
+
     /**
      * 获取或创建支付通道运行时客户端
      */
@@ -351,9 +491,13 @@ public class WxPayService {
             com.wechat.pay.java.service.partnerpayments.jsapi.JsapiService partnerService =
                     new com.wechat.pay.java.service.partnerpayments.jsapi.JsapiService.Builder()
                             .config(config).build();
+            H5Service directH5Service = new H5Service.Builder().config(config).build();
+            com.wechat.pay.java.service.partnerpayments.h5.H5Service partnerH5Service =
+                    new com.wechat.pay.java.service.partnerpayments.h5.H5Service.Builder()
+                            .config(config).build();
             RefundService refundService = new RefundService.Builder().config(config).build();
             return new PaymentRuntime(privateKey, publicKey, apiV3Key,
-                    directService, partnerService, refundService);
+                    directService, partnerService, directH5Service, partnerH5Service, refundService);
         } catch (Exception e) {
             log.warn("支付通道初始化失败，支付通道：{}，异常类型：{}",
                     channel.getChannelCode(), e.getClass().getSimpleName());
@@ -448,6 +592,36 @@ public class WxPayService {
         return target;
     }
 
+    private Transaction convertPartnerH5Transaction(
+            com.wechat.pay.java.service.partnerpayments.h5.model.Transaction source) {
+        if (source == null) {
+            return null;
+        }
+        Transaction target = new Transaction();
+        target.setAppid(StrUtil.blankToDefault(source.getSubAppid(), source.getSpAppid()));
+        target.setMchid(StrUtil.blankToDefault(source.getSubMchid(), source.getSpMchid()));
+        target.setOutTradeNo(source.getOutTradeNo());
+        target.setTransactionId(source.getTransactionId());
+        target.setSuccessTime(source.getSuccessTime());
+        target.setTradeStateDesc(source.getTradeStateDesc());
+        if (source.getTradeState() != null) {
+            target.setTradeState(Transaction.TradeStateEnum.valueOf(source.getTradeState().name()));
+        }
+        if (source.getAmount() != null) {
+            TransactionAmount amount = new TransactionAmount();
+            amount.setCurrency(source.getAmount().getCurrency());
+            amount.setPayerCurrency(source.getAmount().getPayerCurrency());
+            amount.setPayerTotal(source.getAmount().getPayerTotal());
+            amount.setTotal(source.getAmount().getTotal());
+            target.setAmount(amount);
+        }
+        return target;
+    }
+
+    private boolean isH5(OrderEntity order) {
+        return PaymentMethodEnum.WX_H5.getValue().equals(order.getPaymentMethod());
+    }
+
     /**
      * 支付通道运行时客户端集合
      */
@@ -457,6 +631,8 @@ public class WxPayService {
         private final String apiV3Key;
         private final JsapiService directService;
         private final com.wechat.pay.java.service.partnerpayments.jsapi.JsapiService partnerService;
+        private final H5Service directH5Service;
+        private final com.wechat.pay.java.service.partnerpayments.h5.H5Service partnerH5Service;
         private final RefundService refundService;
 
         /**
@@ -465,12 +641,16 @@ public class WxPayService {
         private PaymentRuntime(PrivateKey privateKey, PublicKey publicKey, String apiV3Key,
                                JsapiService directService,
                                com.wechat.pay.java.service.partnerpayments.jsapi.JsapiService partnerService,
+                               H5Service directH5Service,
+                               com.wechat.pay.java.service.partnerpayments.h5.H5Service partnerH5Service,
                                RefundService refundService) {
             this.privateKey = privateKey;
             this.publicKey = publicKey;
             this.apiV3Key = apiV3Key;
             this.directService = directService;
             this.partnerService = partnerService;
+            this.directH5Service = directH5Service;
+            this.partnerH5Service = partnerH5Service;
             this.refundService = refundService;
         }
     }

@@ -18,6 +18,13 @@ public class MchCouponRepo extends BaseRepo<MchCouponMapper, MchCouponEntity> {
     private final MchCouponMapper mchCouponMapper;
 
     /**
+     * 锁定优惠券行，串行化同一优惠券的领取请求。
+     */
+    public MchCouponEntity findOneByIdForUpdate(Long id) {
+        return mchCouponMapper.selectByIdForUpdate(id);
+    }
+
+    /**
      * 查询领券中心优惠券列表
      */
     public Page<CouponVo> queryCenterList(Long userId, Page<CouponVo> page, CouponCenterQueryDto query) {

@@ -78,7 +78,7 @@ public class AppFeedbackService {
     public IPage<FeedbackDetailVo> query(Long userId, Page<MemberFeedbackEntity> page) {
         Page<MemberFeedbackEntity> feedbackPage = memberFeedbackRepo.lambdaQuery()
                 .eq(MemberFeedbackEntity::getMemberId, userId)
-                .orderByDesc(MemberFeedbackEntity::getCreateTime)
+                .orderByDesc(MemberFeedbackEntity::getCreateTime, MemberFeedbackEntity::getId)
                 .page(page);
         // 当前页图片一次批量查询，避免反馈列表产生N+1图片查询。
         Map<Long, List<String>> images = toImageMap(feedbackPage.getRecords());

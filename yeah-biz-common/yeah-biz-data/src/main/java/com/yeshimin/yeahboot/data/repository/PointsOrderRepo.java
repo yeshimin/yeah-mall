@@ -8,6 +8,10 @@ import com.yeshimin.yeahboot.data.mapper.PointsOrderMapper;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Repository
 public class PointsOrderRepo extends BaseRepo<PointsOrderMapper, PointsOrderEntity> {
@@ -35,6 +39,15 @@ public class PointsOrderRepo extends BaseRepo<PointsOrderMapper, PointsOrderEnti
         return baseMapper.completeShipped(id, completeTime,
                 PointsOrderStatusEnum.SHIPPED.getValue(),
                 PointsOrderStatusEnum.COMPLETED.getValue()) > 0;
+    }
+
+    public List<String> findReferencedProductImages(Collection<String> fileKeys) {
+        if (fileKeys == null || fileKeys.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return lambdaQuery().select(PointsOrderEntity::getProductImage)
+                .in(PointsOrderEntity::getProductImage, fileKeys).list().stream()
+                .map(PointsOrderEntity::getProductImage).distinct().collect(Collectors.toList());
     }
 
     public long sumExchangedQuantity(Long memberId, Long spuId) {

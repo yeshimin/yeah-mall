@@ -83,7 +83,7 @@ public class AppGroupBuyService {
                         GroupBuyActivityStatusEnum.ACTIVITY_FINISHED.getValue())
                 .orderByAsc(GroupBuyActivityEntity::getStatus)
                 .orderByAsc(GroupBuyActivityEntity::getSort)
-                .orderByDesc(GroupBuyActivityEntity::getCreateTime);
+                .orderByDesc(GroupBuyActivityEntity::getCreateTime, GroupBuyActivityEntity::getId);
         wrapper.in(GroupBuyActivityEntity::getId, activityIds);
         return groupBuyActivityRepo.page(page, wrapper)
                 .convert(entity -> BeanUtil.copyProperties(entity, GroupBuyActivityVo.class));
@@ -104,7 +104,7 @@ public class AppGroupBuyService {
                         .eq(GroupBuySpuEntity::getActivityId, activityId)
                         .in(GroupBuySpuEntity::getShopId, visibleShopIds)
                         .eq(GroupBuySpuEntity::getAuditStatus, GroupBuyApplyAuditStatusEnum.PASSED.getIntValue())
-                        .orderByDesc(GroupBuySpuEntity::getCreateTime));
+                        .orderByDesc(GroupBuySpuEntity::getCreateTime, GroupBuySpuEntity::getId));
         Set<Long> spuIds = spuPage.getRecords().stream()
                 .map(GroupBuySpuEntity::getId)
                 .collect(Collectors.toSet());

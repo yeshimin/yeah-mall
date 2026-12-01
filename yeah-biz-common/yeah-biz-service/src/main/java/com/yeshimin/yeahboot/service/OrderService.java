@@ -1,5 +1,6 @@
 package com.yeshimin.yeahboot.service;
 
+import com.alibaba.fastjson2.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.wechat.pay.java.service.payments.model.Transaction;
 import com.wechat.pay.java.service.payments.model.TransactionAmount;
@@ -8,11 +9,14 @@ import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.service.CacheService;
 import com.yeshimin.yeahboot.common.utils.WxPayUtils;
 import com.yeshimin.yeahboot.data.common.consts.BizConsts;
+import com.yeshimin.yeahboot.data.common.consts.InventoryConsts;
 import com.yeshimin.yeahboot.data.common.enums.OrderStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.OrderTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.RefundStatusEnum;
+import com.yeshimin.yeahboot.data.common.enums.RefundTypeEnum;
 import com.yeshimin.yeahboot.data.common.enums.WxRefundStatusEnum;
 import com.yeshimin.yeahboot.data.domain.entity.*;
+import com.yeshimin.yeahboot.data.domain.dto.InventoryCommand;
 import com.yeshimin.yeahboot.data.domain.vo.OrderShopProductVo;
 import com.yeshimin.yeahboot.data.domain.vo.ProductSpecOptVo;
 import com.yeshimin.yeahboot.data.repository.*;
@@ -39,6 +43,7 @@ import java.util.stream.Collectors;
 public class OrderService {
 
     private final ProductSpuRepo productSpuRepo;
+    private final ProductSkuRepo productSkuRepo;
     private final ShopRepo shopRepo;
     private final ProductSkuSpecRepo productSkuSpecRepo;
     private final ProductSpecDefRepo productSpecDefRepo;
@@ -46,19 +51,20 @@ public class OrderService {
     private final OrderRepo orderRepo;
     private final OrderRefundRepo orderRefundRepo;
     private final OrderCouponRepo orderCouponRepo;
-    private final ProductSkuRepo productSkuRepo;
     private final OrderItemRepo orderItemRepo;
     private final SeckillSkuRepo seckillSkuRepo;
     private final GroupBuySkuRepo groupBuySkuRepo;
     private final GroupBuyOrderRepo groupBuyOrderRepo;
     private final MemberCouponRepo memberCouponRepo;
     private final MchCouponRepo mchCouponRepo;
+    private final InventoryService inventoryService;
 
     private final CacheService cacheService;
     private final WxPayService wxPayService;
     private final RefundDispatchService refundDispatchService;
     private final MemberPointsService memberPointsService;
     private final ShopSettlementService shopSettlementService;
+    private final DistributionCommissionService distributionCommissionService;
     private final TransactionTemplate transactionTemplate;
 
     /**
@@ -146,31 +152,12 @@ public class OrderService {
         }
 
         // 状态成功切为关闭后才释放库存，避免重复取消导致多次回补。
-        List<OrderItemEntity> orderItems = orderItemRepo.findListByOrderId(order.getId());
-        for (OrderItemEntity item : orderItems) {
-            if (OrderTypeEnum.SECKILL.equalsValue(order.getOrderType())) {
-                // 秒杀订单明细保存秒杀SKU ID，直接回补秒杀库存。
-                seckillSkuRepo.increaseStock(item.getSkuId(), item.getQuantity());
-            } else if (OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())) {
-                GroupBuyOrderEntity groupBuyOrder = groupBuyOrderRepo.lambdaQuery()
-                        .eq(GroupBuyOrderEntity::getOrderId, order.getId()).one();
-                if (groupBuyOrder != null) {
-                    GroupBuySkuEntity groupBuySku = groupBuySkuRepo.findOneById(groupBuyOrder.getGroupBuySkuId());
-                    if (groupBuySku != null && Boolean.TRUE.equals(groupBuySku.getIsStockReserved())) {
-                        // 活动未结算时库存仍预留在拼团SKU中。
-                        groupBuySkuRepo.increaseStock(groupBuySku.getId(), item.getQuantity());
-                    } else if (groupBuySku != null) {
-                        // 活动结束后拼团余量已释放，取消订单需直接回补源SKU。
-                        productSkuRepo.increaseStock(groupBuySku.getSkuId(), item.getQuantity());
-                    }
-                }
-            } else {
-                productSkuRepo.increaseStock(item.getSkuId(), item.getQuantity());
-            }
-        }
+        this.releaseOrderInventory(order);
 
         // 订单取消后恢复已占用的会员券。
         this.releaseCouponIfNecessary(order.getId());
+        // 订单取消后作废尚未生效的分销佣金。
+        distributionCommissionService.cancelForOrder(order.getId());
         // 秒杀订单取消后同步释放Redis名额、事件和库存，允许用户重新参与。
         this.tryReleaseSeckillCache(order);
     }
@@ -218,7 +205,7 @@ public class OrderService {
     /**
      * 校验支付金额并更新本地订单状态。
      */
-    private boolean handlePaySuccess(String outTradeNo, String transactionId, Integer amountTotal, String currency,
+    public boolean handlePaySuccess(String outTradeNo, String transactionId, Integer amountTotal, String currency,
                                      LocalDateTime paySuccessTime) {
         // 查询业务订单
         OrderEntity order = orderRepo.findOneByOrderNo(outTradeNo);
@@ -332,33 +319,67 @@ public class OrderService {
             return true;
         }
 
-        // 查询订单明细
-        List<OrderItemEntity> orderItems = orderItemRepo.findListByOrderId(order.getId());
-        // 释放库存
-        for (OrderItemEntity item : orderItems) {
-            if (OrderTypeEnum.SECKILL.equalsValue(order.getOrderType())) {
-                seckillSkuRepo.increaseStock(item.getSkuId(), item.getQuantity());
-            } else if (OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())) {
-                GroupBuyOrderEntity groupBuyOrder = groupBuyOrderRepo.lambdaQuery()
-                        .eq(GroupBuyOrderEntity::getOrderId, order.getId()).one();
-                if (groupBuyOrder != null) {
-                    GroupBuySkuEntity groupBuySku = groupBuySkuRepo.findOneById(groupBuyOrder.getGroupBuySkuId());
-                    if (groupBuySku != null && Boolean.TRUE.equals(groupBuySku.getIsStockReserved())) {
-                        groupBuySkuRepo.increaseStock(groupBuySku.getId(), item.getQuantity());
-                    } else if (groupBuySku != null) {
-                        productSkuRepo.increaseStock(groupBuySku.getSkuId(), item.getQuantity());
-                    }
-                }
-            } else {
-                productSkuRepo.increaseStock(item.getSkuId(), item.getQuantity());
-            }
-        }
+        // 支付关闭回调与主动关单共用同一套幂等库存释放逻辑。
+        this.releaseOrderInventory(order);
 
         this.releaseCouponIfNecessary(order.getId());
+
+        // 超时关闭订单同样需要作废尚未生效的分销佣金。
+        distributionCommissionService.cancelForOrder(order.getId());
 
         // 如果是秒杀订单，需要清除相应缓存数据
         this.tryReleaseSeckillCache(order);
         return true;
+    }
+
+    /**
+     * 关单库存释放。业务状态CAS成功后调用；各库存池使用不同幂等命名空间。
+     */
+    private void releaseOrderInventory(OrderEntity order) {
+        List<OrderItemEntity> orderItems = orderItemRepo.findListByOrderId(order.getId());
+        for (OrderItemEntity item : orderItems) {
+            if (OrderTypeEnum.SECKILL.equalsValue(order.getOrderType())) {
+                seckillSkuRepo.increaseStock(item.getSkuId(), item.getQuantity());
+                inventoryService.auditSeckill(item.getSkuId(), item.getQuantity(),
+                        InventoryConsts.BIZ_ORDER_CANCEL, order.getOrderNo(),
+                        InventoryConsts.POOL_SECKILL + ":" + order.getOrderNo() + ":" + item.getId()
+                                + ":" + InventoryConsts.BIZ_ORDER_CANCEL,
+                        InventoryConsts.OPERATOR_SYSTEM);
+            } else if (OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())) {
+                GroupBuyOrderEntity groupBuyOrder = groupBuyOrderRepo.lambdaQuery()
+                        .eq(GroupBuyOrderEntity::getOrderId, order.getId()).one();
+                if (groupBuyOrder == null) {
+                    continue;
+                }
+                GroupBuySkuEntity groupBuySku = groupBuySkuRepo.findOneByIdForUpdate(groupBuyOrder.getGroupBuySkuId());
+                if (groupBuySku != null && Boolean.TRUE.equals(groupBuySku.getIsStockReserved())) {
+                    groupBuySkuRepo.increaseStock(groupBuySku.getId(), item.getQuantity());
+                    inventoryService.auditGroupBuy(groupBuySku.getId(), item.getQuantity(),
+                            InventoryConsts.BIZ_ORDER_CANCEL, order.getOrderNo(),
+                            InventoryConsts.POOL_GROUP_BUY + ":" + order.getOrderNo() + ":" + item.getId()
+                                    + ":" + InventoryConsts.BIZ_ORDER_CANCEL,
+                            InventoryConsts.OPERATOR_SYSTEM);
+                } else if (groupBuySku != null) {
+                    // 活动结算后源SKU已释放活动预留，取消订单再回补该订单对应的源库存。
+                    productSkuRepo.increaseStock(groupBuySku.getSkuId(), item.getQuantity());
+                    inventoryService.recordExistingSourceDelta(InventoryCommand.builder()
+                            .skuId(groupBuySku.getSkuId())
+                            .shopId(groupBuySku.getShopId())
+                            .spuId(groupBuySku.getSpuId())
+                            .availableDelta(item.getQuantity())
+                            .bizType(InventoryConsts.BIZ_ORDER_CANCEL)
+                            .bizNo(order.getOrderNo())
+                            .idempotentKey(InventoryConsts.POOL_SOURCE + ":" + order.getOrderNo() + ":"
+                                    + item.getId() + ":" + InventoryConsts.BIZ_ORDER_CANCEL)
+                            .operatorType(InventoryConsts.OPERATOR_SYSTEM)
+                            .operatorName(InventoryConsts.OPERATOR_SYSTEM)
+                            .build());
+                }
+            } else {
+                inventoryService.releaseLocked(item.getSkuId(), item.getQuantity(), order.getOrderNo(),
+                        InventoryConsts.BIZ_ORDER_CANCEL + ":" + order.getOrderNo() + ":" + item.getId());
+            }
+        }
     }
 
     /**
@@ -369,16 +390,34 @@ public class OrderService {
         if (Objects.equals(order.getOrderType(), OrderTypeEnum.SECKILL.getIntValue())) {
             // 查询订单明细，秒杀订单只有一个orderItem
             List<OrderItemEntity> orderItems = orderItemRepo.findListByOrderId(order.getId());
+            if (orderItems.isEmpty()) {
+                log.warn("秒杀订单没有订单明细，跳过缓存释放，orderId={}", order.getId());
+                return;
+            }
             Long skuId = orderItems.get(0).getSkuId();
             Long userId = order.getMemberId();
 
-            // 删除抢占名额、旧版下单记录和event信息；新版attempt下单记录随活动缓存统一过期。
+            // 新版下单记录以attemptId为成员，必须先读取事件缓存再删除，兼容旧版userId记录。
             String seckillEventKey = String.format(BizConsts.SECKILL_EVENT_KEY, skuId, userId);
+            String attemptId = String.valueOf(userId);
+            String eventJson = cacheService.get(seckillEventKey);
+            if (eventJson != null) {
+                try {
+                    JSONObject event = JSONObject.parseObject(eventJson);
+                    String cachedAttemptId = event.getString("attemptId");
+                    if (cachedAttemptId != null && !cachedAttemptId.trim().isEmpty()) {
+                        attemptId = cachedAttemptId;
+                    }
+                } catch (Exception e) {
+                    log.warn("解析秒杀事件缓存失败，orderId={}，error={}", order.getId(), e.getClass().getSimpleName());
+                }
+            }
+
             String quotaKey = String.format(BizConsts.SECKILL_QUOTA_KEY, skuId);
             String orderKey = String.format(BizConsts.SECKILL_ORDER_KEY, skuId);
             cacheService.delete(seckillEventKey);
             cacheService.removeMember(quotaKey, String.valueOf(userId));
-            cacheService.removeMember(orderKey, String.valueOf(userId));
+            cacheService.removeMember(orderKey, attemptId);
             SeckillSkuEntity seckillSku = seckillSkuRepo.findOneById(skuId);
             if (seckillSku != null) {
                 cacheService.removeMember(String.format(
@@ -432,11 +471,8 @@ public class OrderService {
                     // 退款成功时间允许为空，异常情况下用当前时间保证状态可落库。
                     if (orderRepo.completeRefund(order.getId(), notification.getSummary(),
                             refundSuccessTime == null ? LocalDateTime.now() : refundSuccessTime)) {
-                        // 订单退款状态落库成功后再统一回补库存、优惠券等资源，避免回调重试重复补偿。
-                        this.restoreRefundResources(order);
-                        // 已发放的订单完成积分需要随退款回退，记账服务内部按订单幂等处理。
-                        memberPointsService.reverseForOrderRefund(order);
-                        shopSettlementService.recordRefundCompleted(order, orderRefund);
+                        // 订单退款状态落库成功后再统一补偿，避免回调重试重复执行。
+                        this.applyRefundSuccessCompensation(order, orderRefund);
                     }
                     break;
                 case CLOSED:
@@ -525,13 +561,11 @@ public class OrderService {
             return;
         }
 
-        // 仅在订单状态首次成功推进时回补资源并记录结算冲销，保证重复查询幂等。
+        // 仅在订单状态首次成功推进时统一补偿，保证重复查询幂等。
         if (WxRefundStatusEnum.SUCCESS.equalsValue(refundStatus)) {
             if (orderRepo.completeRefund(order.getId(), "微信退款查询同步成功",
                     successTime == null ? LocalDateTime.now() : successTime)) {
-                this.restoreRefundResources(order);
-                memberPointsService.reverseForOrderRefund(order);
-                shopSettlementService.recordRefundCompleted(order, orderRefund);
+                this.applyRefundSuccessCompensation(order, orderRefund);
             }
         } else if (WxRefundStatusEnum.CLOSED.equalsValue(refundStatus)
                 || WxRefundStatusEnum.ABNORMAL.equalsValue(refundStatus)) {
@@ -541,18 +575,48 @@ public class OrderService {
     }
 
     /**
+     * 退款状态首次确认成功后统一执行补偿，调用方必须先完成主订单退款状态切换。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void applyRefundSuccessCompensation(OrderEntity order, OrderRefundEntity orderRefund) {
+        this.restoreRefundResources(order);
+        memberPointsService.reverseForOrderRefund(order);
+        shopSettlementService.recordRefundCompleted(order, orderRefund);
+        distributionCommissionService.adjustForRefund(order, orderRefund);
+    }
+
+    /**
      * 退款成功后一次性回补未发货订单占用的库存和优惠券。
      */
     private void restoreRefundResources(OrderEntity order) {
-        // 已发货或已签收的仅退款不回补库存，避免用户保留商品时产生虚增库存。
-        if (order.getShipTime() == null) {
+        // 未发货订单直接回补；已发货订单仅在退货退款且商家确认收货后回补。
+        boolean shouldRestoreStock = order.getShipTime() == null
+                || (RefundTypeEnum.RETURN_REFUND.equalsValue(order.getRefundType())
+                && order.getReturnReceiveTime() != null);
+        if (shouldRestoreStock) {
             List<OrderItemEntity> orderItems = orderItemRepo.findListByOrderId(order.getId());
             for (OrderItemEntity item : orderItems) {
                 if (OrderTypeEnum.SECKILL.equalsValue(order.getOrderType())) {
+                    // 秒杀库存由数据库与Redis共同组成，退款时两边必须同步释放；只追加独立池审计。
                     seckillSkuRepo.increaseStock(item.getSkuId(), item.getQuantity());
+                    inventoryService.auditSeckill(item.getSkuId(), item.getQuantity(),
+                            InventoryConsts.BIZ_REFUND_RESTOCK, order.getOrderNo(),
+                            InventoryConsts.POOL_SECKILL + ":" + order.getOrderNo() + ":" + item.getId()
+                                    + ":" + InventoryConsts.BIZ_REFUND_RESTOCK,
+                            InventoryConsts.OPERATOR_SYSTEM);
                 } else if (!OrderTypeEnum.GROUP_BUY.equalsValue(order.getOrderType())) {
-                    productSkuRepo.increaseStock(item.getSkuId(), item.getQuantity());
+                    // 拼团库存由GroupBuyTradeService按活动库存状态回补，避免双写。
+                    String key = InventoryConsts.BIZ_REFUND_RESTOCK + ":" + order.getOrderNo() + ":" + item.getId();
+                    if (order.getShipTime() == null) {
+                        inventoryService.releaseLocked(item.getSkuId(), item.getQuantity(), order.getOrderNo(), key);
+                    } else {
+                        inventoryService.refundShipped(item.getSkuId(), item.getQuantity(), order.getOrderNo(), key);
+                    }
                 }
+            }
+            if (OrderTypeEnum.SECKILL.equalsValue(order.getOrderType())) {
+                // Redis库存与购买资格只释放一次，避免多明细订单重复回补。
+                this.tryReleaseSeckillCache(order);
             }
         }
         // 优惠券仅恢复使用状态，保留原有效期；已过期优惠券仍按原时间自然过期。

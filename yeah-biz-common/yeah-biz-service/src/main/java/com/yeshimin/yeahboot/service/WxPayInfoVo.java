@@ -43,4 +43,16 @@ public class WxPayInfoVo extends BaseDomain {
      */
     @Schema(description = "签名值")
     private String paySign;
+
+    @Schema(description = "是否为模拟支付（true时不调用微信支付）")
+    private boolean mockPayment;
+
+    @Schema(description = "订单支付方式：JSAPI/WX_H5/MOCK")
+    private String paymentMethod;
+
+    @Schema(description = "微信交易类型")
+    private String tradeType;
+
+    @Schema(description = "微信H5支付链接")
+    private String h5Url;
 }

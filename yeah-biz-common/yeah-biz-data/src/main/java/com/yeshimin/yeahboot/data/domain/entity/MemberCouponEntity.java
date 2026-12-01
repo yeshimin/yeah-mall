@@ -82,6 +82,11 @@ public class MemberCouponEntity extends ShopConditionBaseEntity<MemberCouponEnti
     private Long sourcePointsOrderId;
 
     /**
+     * 生日券发放年份
+     */
+    private Integer birthdayGrantYear;
+
+    /**
      * 有效期起始时间
      */
     private LocalDateTime beginTime;

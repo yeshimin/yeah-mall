@@ -45,8 +45,9 @@ public class AdminGroupBuyActivityController extends CrudController<GroupBuyActi
     @GetMapping("/query")
     public R<Page<GroupBuyActivityEntity>> query(Page<GroupBuyActivityEntity> page,
                                                  @RequestParam(required = false) String keyword,
-                                                 @RequestParam(required = false) Boolean isEnabled) {
-        return R.ok(service.query(page, keyword, isEnabled));
+                                                 @RequestParam(required = false) Boolean isEnabled,
+                                                 @RequestParam(required = false) String status) {
+        return R.ok(service.query(page, keyword, isEnabled, status));
     }
 
     /**
