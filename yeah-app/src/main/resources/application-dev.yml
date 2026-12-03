@@ -81,6 +81,7 @@ auth:
 
 # ManticoreSearch
 manticore-search:
+  enabled: true
   base-path: http://localhost:9308
 
 yeah-boot:

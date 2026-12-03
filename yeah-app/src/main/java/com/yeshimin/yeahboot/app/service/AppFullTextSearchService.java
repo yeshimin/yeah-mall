@@ -68,6 +68,9 @@ public class AppFullTextSearchService {
     }
 
     public boolean isManticoreEnabled() {
+        if (!properties.isEnabled()) {
+            return false;
+        }
         try {
             String value = cacheService.get(ENABLED_CACHE_KEY);
             return value == null || Boolean.parseBoolean(value);

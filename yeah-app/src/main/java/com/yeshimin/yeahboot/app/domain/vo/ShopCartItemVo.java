@@ -74,4 +74,9 @@ public class ShopCartItemVo extends BaseDomain {
      * 商品是否仍可购买
      */
     private Boolean available;
+
+    /**
+     * 可售库存
+     */
+    private Integer stock;
 }

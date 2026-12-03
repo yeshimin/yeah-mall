@@ -63,4 +63,9 @@ public class ProductSpuUpdateDto extends ShopDataBaseDomain {
      * 商品视频封面文件key；空字符串表示移除封面
      */
     private String videoCoverFileKey;
+
+    /**
+     * 运费模板ID；null 保留原值，0 表示清空并继承店铺默认模板
+     */
+    private Long freightTemplateId;
 }

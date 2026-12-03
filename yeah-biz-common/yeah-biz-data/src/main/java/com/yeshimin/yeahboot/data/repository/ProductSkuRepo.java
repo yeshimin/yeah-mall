@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 
 @Slf4j
@@ -144,5 +145,17 @@ public class ProductSkuRepo extends BaseRepo<ProductSkuMapper, ProductSkuEntity>
             throw new IllegalArgumentException("spuId不能为空");
         }
         return lambdaQuery().eq(ProductSkuEntity::getSpuId, spuId).list();
+    }
+
+    /**
+     * 批量查询SPU下SKU的库存字段，用于列表售罄展示。
+     */
+    public List<ProductSkuEntity> findStockListBySpuIds(Collection<Long> spuIds) {
+        if (spuIds == null || spuIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return lambdaQuery().in(ProductSkuEntity::getSpuId, spuIds)
+                .select(ProductSkuEntity::getSpuId, ProductSkuEntity::getStock)
+                .list();
     }
 }

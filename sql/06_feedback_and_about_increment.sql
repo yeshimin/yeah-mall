@@ -38,14 +38,7 @@ SET @feedback_seed_id := CAST(
     (UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000 - 1288834974657) * 4194304 + 2000 AS UNSIGNED
 );
 
--- App 关于我们公开系统参数。内容修改请在平台后台“系统参数”中编辑，修改后刷新系统参数缓存。
-INSERT INTO sys_config
-    (id, group_code, config_key, config_name, config_value, value_type, status, public_access, sort, remark)
-SELECT @feedback_seed_id + 1, 'app.content', 'app.about.content', '关于我们内容', '', 1, '1', 1, 1,
-       'App 关于我们公开内容，支持换行文本'
-WHERE NOT EXISTS (
-    SELECT 1 FROM sys_config WHERE config_key = 'app.about.content' AND deleted = 0
-);
+-- 关于我们内容已迁移至 s_legal_document，不再使用 sys_config 存储长正文。
 
 -- 平台反馈管理菜单。执行后请退出并重新登录刷新动态菜单。
 SET @feedback_res_id := (

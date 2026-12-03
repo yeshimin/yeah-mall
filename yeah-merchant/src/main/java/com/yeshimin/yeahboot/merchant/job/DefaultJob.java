@@ -1,12 +1,14 @@
 package com.yeshimin.yeahboot.merchant.job;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.yeshimin.yeahboot.common.common.enums.SysConfigEnum;
 import com.yeshimin.yeahboot.common.service.CacheService;
 import com.yeshimin.yeahboot.data.common.enums.CompensationJobEnum;
 import com.yeshimin.yeahboot.data.domain.entity.OrderDeliveryTrackingEntity;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
 import com.yeshimin.yeahboot.data.repository.OrderDeliveryTrackingRepo;
 import com.yeshimin.yeahboot.data.repository.OrderRepo;
+import com.yeshimin.yeahboot.data.service.DynamicConfigService;
 import com.yeshimin.yeahboot.merchant.service.MchOrderService;
 import com.yeshimin.yeahboot.service.CompensationLogService;
 import com.yeshimin.yeahboot.service.JuheExpService;
@@ -44,6 +46,7 @@ public class DefaultJob {
 
     private final MchOrderService mchOrderService;
     private final CompensationLogService compensationLogService;
+    private final DynamicConfigService dynamicConfigService;
 
     /**
      * 同步物流跟踪信息
@@ -52,6 +55,9 @@ public class DefaultJob {
     @SneakyThrows
     @Scheduled(cron = "0 0/30 * * * ?")
     public void syncDeliveryTracking() {
+        if (!Boolean.TRUE.equals(dynamicConfigService.getBoolean(SysConfigEnum.JOB_DELIVERY_TRACKING_SYNC_ENABLED))) {
+            return;
+        }
         executeWithJobLock(DELIVERY_TRACKING_SYNC_LOCK, CompensationJobEnum.DELIVERY_TRACKING_SYNC,
                 this::syncDeliveryTrackingInternal);
     }

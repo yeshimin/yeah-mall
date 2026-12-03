@@ -4,7 +4,9 @@ import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.service.IdService;
+import com.yeshimin.yeahboot.data.common.enums.PaymentChannelReviewStatusEnum;
 import com.yeshimin.yeahboot.data.common.enums.PaymentCollectionModeEnum;
+import com.yeshimin.yeahboot.data.common.enums.PaymentRouteLevelEnum;
 import com.yeshimin.yeahboot.data.domain.dto.PaymentChannelSaveDto;
 import com.yeshimin.yeahboot.data.domain.entity.PaymentChannelEntity;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
@@ -17,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -63,18 +66,181 @@ public class PaymentChannelConfigService {
     }
 
     /**
-     * 查询店铺独立App直连通道
+     * 查询店铺级最近一次支付配置
      */
-    public PaymentChannelVo detailShopDirect(Long shopId, String appTarget) {
-        List<PaymentChannelEntity> entities = paymentChannelRepo.lambdaQuery()
-                .eq(PaymentChannelEntity::getShopId, shopId)
-                .eq(PaymentChannelEntity::getAppTarget, appTarget)
-                .eq(PaymentChannelEntity::getCollectionMode, PaymentCollectionModeEnum.SHOP_DIRECT.getValue())
-                .orderByDesc(PaymentChannelEntity::getIsEnabled)
-                .orderByDesc(PaymentChannelEntity::getUpdateTime)
-                .list();
-        PaymentChannelEntity entity = entities.isEmpty() ? null : entities.get(0);
+    public PaymentChannelVo detailLatestShop(Long shopId, String appTarget) {
+        PaymentChannelEntity entity = paymentChannelRepo.findLatestShopChannel(shopId, appTarget);
         return entity == null ? null : this.toVo(entity, shopRepo.findOneById(shopId));
+    }
+
+    /**
+     * 查询商家级最近一次支付配置
+     */
+    public PaymentChannelVo detailLatestMerchant(Long merchantId) {
+        PaymentChannelEntity entity = paymentChannelRepo.findLatestMerchantChannel(merchantId, "platform");
+        PaymentChannelVo vo = entity == null ? null : this.toVo(entity, null);
+        if (vo != null) {
+            // 最新提交可能待审核，独立App覆盖仍可继承上一版已启用父配置。
+            vo.setHasEnabledMerchantConfig(
+                    paymentChannelRepo.findEnabledMerchantChannel(merchantId) != null);
+        }
+        return vo;
+    }
+
+    /**
+     * 查询商家已审核启用的父配置
+     */
+    public PaymentChannelEntity findEnabledMerchantChannel(Long merchantId) {
+        return paymentChannelRepo.findEnabledMerchantChannel(merchantId);
+    }
+
+    /**
+     * 商家提交支付配置，生成待审核记录，不直接生效。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public PaymentChannelEntity saveForReview(PaymentChannelSaveDto dto, Long merchantId, String routeLevel) {
+        PaymentChannelEntity previous = null;
+        if (dto.getId() != null) {
+            previous = paymentChannelRepo.getOneById(dto.getId(), "支付配置不存在");
+            if (!Objects.equals(previous.getMerchantId(), merchantId)
+                    || !Objects.equals(previous.getRouteLevel(), routeLevel)) {
+                throw new BaseException("无权修改该支付配置");
+            }
+        }
+        PaymentChannelEntity entity = new PaymentChannelEntity();
+        BeanUtil.copyProperties(dto, entity);
+        if (previous != null) {
+            if (!Objects.equals(previous.getShopId(), entity.getShopId())
+                    || !Objects.equals(previous.getAppTarget(), entity.getAppTarget())) {
+                throw new BaseException("无权修改该支付配置");
+            }
+            // 敏感字段留空表示沿用上一次提交的配置。
+            this.restoreSecretIfBlank(entity, previous.getAppSecret(), previous.getSubAppSecret(),
+                    previous.getPrivateKeyRaw(), previous.getWechatPayPublicKeyRaw(), previous.getApiV3Key());
+        }
+        entity.setId(null);
+        entity.setChannelCode(idService.nextEncodedId());
+        entity.setMerchantId(merchantId);
+        entity.setRouteLevel(routeLevel);
+        entity.setReviewStatus(PaymentChannelReviewStatusEnum.PENDING.getValue());
+        entity.setReviewRemark("");
+        entity.setReviewBy(null);
+        entity.setReviewTime(null);
+        entity.setIsEnabled(false);
+        this.normalizeAndValidate(entity);
+        entity.insert();
+        if (previous != null
+                && PaymentChannelReviewStatusEnum.PENDING.getValue().equals(previous.getReviewStatus())) {
+            // 同一配置重新提交时，旧待审核记录自动作废，避免平台重复审核。
+            previous.setReviewStatus(PaymentChannelReviewStatusEnum.REJECTED.getValue());
+            previous.setReviewRemark("商家已重新提交");
+            previous.setIsEnabled(false);
+            previous.updateById();
+        }
+        return entity;
+    }
+
+    /**
+     * 平台审核列表。
+     */
+    public List<PaymentChannelVo> reviewList(String reviewStatus) {
+        return paymentChannelRepo.findReviewList(reviewStatus).stream()
+                .filter(entity -> !PaymentRouteLevelEnum.PLATFORM.getValue().equals(entity.getRouteLevel()))
+                .map(entity -> this.toVo(entity, entity.getShopId() != null && entity.getShopId() > 0
+                        ? shopRepo.findOneById(entity.getShopId()) : null))
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * 审核通过并启用；同一范围只保留一条启用配置。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public PaymentChannelVo approve(Long id, Long reviewerId, String remark) {
+        PaymentChannelEntity entity = paymentChannelRepo.getOneById(id, "支付配置不存在");
+        if (PaymentRouteLevelEnum.PLATFORM.getValue().equals(entity.getRouteLevel())) {
+            throw new BaseException("平台主通道不参与商家审核");
+        }
+        if (!PaymentChannelReviewStatusEnum.PENDING.getValue().equals(entity.getReviewStatus())) {
+            throw new BaseException("只有待审核配置可以通过");
+        }
+        Long previousParentId = null;
+        if (PaymentRouteLevelEnum.MERCHANT.getValue().equals(entity.getRouteLevel())) {
+            PaymentChannelEntity previous = paymentChannelRepo.findEnabledMerchantChannel(entity.getMerchantId());
+            if (previous != null && !previous.getId().equals(entity.getId())) {
+                previousParentId = previous.getId();
+            }
+        }
+        this.disableOtherApproved(entity);
+        entity.setIsEnabled(true);
+        // 审核通过时重新校验父级凭据和唯一性，避免提交后父配置失效。
+        this.normalizeAndValidate(entity);
+        entity.setReviewStatus(PaymentChannelReviewStatusEnum.APPROVED.getValue());
+        entity.setReviewRemark(StrUtil.blankToDefault(remark, ""));
+        entity.setReviewBy(reviewerId);
+        entity.setReviewTime(LocalDateTime.now());
+        entity.updateById();
+        if (previousParentId != null) {
+            // 商家级凭据换版后，启用中的店铺覆盖路由改用新父配置。
+            paymentChannelRepo.lambdaUpdate()
+                    .eq(PaymentChannelEntity::getParentId, previousParentId)
+                    .eq(PaymentChannelEntity::getRouteLevel, PaymentRouteLevelEnum.SHOP.getValue())
+                    .eq(PaymentChannelEntity::getIsEnabled, true)
+                    .set(PaymentChannelEntity::getParentId, entity.getId())
+                    .update();
+        }
+        return this.detail(entity.getId());
+    }
+
+    /**
+     * 驳回待审核配置。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void reject(Long id, Long reviewerId, String remark) {
+        PaymentChannelEntity entity = paymentChannelRepo.getOneById(id, "支付配置不存在");
+        if (!PaymentChannelReviewStatusEnum.PENDING.getValue().equals(entity.getReviewStatus())) {
+            throw new BaseException("只有待审核配置可以驳回");
+        }
+        entity.setReviewStatus(PaymentChannelReviewStatusEnum.REJECTED.getValue());
+        entity.setReviewRemark(StrUtil.blankToDefault(remark, ""));
+        entity.setReviewBy(reviewerId);
+        entity.setReviewTime(LocalDateTime.now());
+        entity.setIsEnabled(false);
+        entity.updateById();
+    }
+
+    private void disableOtherApproved(PaymentChannelEntity entity) {
+        if (PaymentRouteLevelEnum.MERCHANT.getValue().equals(entity.getRouteLevel())) {
+            paymentChannelRepo.lambdaUpdate()
+                    .eq(PaymentChannelEntity::getShopId, 0L)
+                    .eq(PaymentChannelEntity::getRouteLevel, PaymentRouteLevelEnum.MERCHANT.getValue())
+                    .eq(PaymentChannelEntity::getMerchantId, entity.getMerchantId())
+                    .eq(PaymentChannelEntity::getAppTarget, entity.getAppTarget())
+                    .eq(PaymentChannelEntity::getReviewStatus, PaymentChannelReviewStatusEnum.APPROVED.getValue())
+                    .ne(PaymentChannelEntity::getId, entity.getId())
+                    .set(PaymentChannelEntity::getIsEnabled, false)
+                    .update();
+            return;
+        }
+        if (PaymentRouteLevelEnum.SHOP.getValue().equals(entity.getRouteLevel())) {
+            paymentChannelRepo.lambdaUpdate()
+                    .eq(PaymentChannelEntity::getShopId, entity.getShopId())
+                    .eq(PaymentChannelEntity::getRouteLevel, PaymentRouteLevelEnum.SHOP.getValue())
+                    .eq(PaymentChannelEntity::getAppTarget, entity.getAppTarget())
+                    .eq(PaymentChannelEntity::getReviewStatus, PaymentChannelReviewStatusEnum.APPROVED.getValue())
+                    .ne(PaymentChannelEntity::getId, entity.getId())
+                    .set(PaymentChannelEntity::getIsEnabled, false)
+                    .update();
+        }
+    }
+
+    private String inferRouteLevel(PaymentChannelEntity entity) {
+        if (StrUtil.isNotBlank(entity.getRouteLevel())) {
+            return entity.getRouteLevel();
+        }
+        if (entity.getShopId() != null && entity.getShopId() == 0L && entity.getParentId() == null) {
+            return PaymentRouteLevelEnum.PLATFORM.getValue();
+        }
+        return PaymentRouteLevelEnum.SHOP.getValue();
     }
 
     /**
@@ -101,6 +267,10 @@ public class PaymentChannelConfigService {
         }
         // 前端不会回显密钥；编辑时敏感字段留空表示继续使用原值。
         this.restoreSecretIfBlank(entity, oldAppSecret, oldSubAppSecret, oldPrivateKey, oldPublicKey, oldApiV3Key);
+        entity.setRouteLevel(this.inferRouteLevel(entity));
+        if (StrUtil.isBlank(entity.getReviewStatus())) {
+            entity.setReviewStatus(PaymentChannelReviewStatusEnum.APPROVED.getValue());
+        }
 
         this.validateExistingMasterShape(before, entity);
         this.normalizeAndValidate(entity);
@@ -137,7 +307,7 @@ public class PaymentChannelConfigService {
     }
 
     /**
-     * 规范化通道字段并按收款模式校验配置
+     * 规范化通道字段并按层级与收款模式校验配置
      */
     private void normalizeAndValidate(PaymentChannelEntity entity) {
         // 所有通道共用的基础字段校验。
@@ -148,90 +318,207 @@ public class PaymentChannelConfigService {
                 .noneMatch(item -> item.getValue().equals(entity.getCollectionMode()))) {
             throw new BaseException("支付收款模式不正确");
         }
-        if (entity.getShopId() == null || entity.getShopId() < 0) {
-            throw new BaseException("店铺ID不正确");
-        }
-        ShopEntity shop = entity.getShopId() > 0
-                ? shopRepo.getOneById(entity.getShopId(), "店铺不存在") : null;
-        boolean platformMaster = entity.getShopId() == 0 && entity.getParentId() == null;
-        if (platformMaster) {
-            // 平台主通道直接保存完整微信凭据，不允许携带子商户字段。
-            entity.setAppTarget("platform");
-            this.clearSubMerchantFields(entity);
-            if (PaymentCollectionModeEnum.SHOP_DIRECT.getValue().equals(entity.getCollectionMode())) {
-                throw new BaseException("平台主通道不能使用独立店铺直连模式");
-            }
-            if (Boolean.TRUE.equals(entity.getIsEnabled())
-                    && paymentChannelRepo.countPlatformMaster(entity.getCollectionMode(), entity.getId()) > 0) {
-                throw new BaseException("同类型平台主通道已存在");
-            }
-            this.validateCredential(entity);
-            String otherMode = PaymentCollectionModeEnum.PLATFORM_DIRECT.getValue().equals(entity.getCollectionMode())
-                    ? PaymentCollectionModeEnum.PLATFORM_PARTNER.getValue()
-                    : PaymentCollectionModeEnum.PLATFORM_DIRECT.getValue();
-            PaymentChannelEntity other = paymentChannelRepo.findEnabledPlatformChannel(otherMode);
-            if (Boolean.TRUE.equals(entity.getIsEnabled()) && other != null
-                    && !other.getId().equals(entity.getId())
-                    && !entity.getAppId().equals(other.getAppId())) {
-                throw new BaseException("平台普通商户与服务商主通道必须使用同一个平台AppID");
-            }
+        entity.setRouteLevel(this.inferRouteLevel(entity));
+
+        if (PaymentRouteLevelEnum.PLATFORM.getValue().equals(entity.getRouteLevel())) {
+            this.normalizePlatformChannel(entity);
             return;
         }
-
-        if (entity.getShopId() == 0) {
-            throw new BaseException("非主通道必须关联具体店铺");
+        if (PaymentRouteLevelEnum.MERCHANT.getValue().equals(entity.getRouteLevel())) {
+            this.normalizeMerchantChannel(entity);
+            return;
         }
-        if (!"platform".equalsIgnoreCase(entity.getAppTarget())
-                && !shop.getShopNo().equalsIgnoreCase(entity.getAppTarget())) {
+        if (!PaymentRouteLevelEnum.SHOP.getValue().equals(entity.getRouteLevel())) {
+            throw new BaseException("支付通道路由层级不正确");
+        }
+        this.normalizeShopChannel(entity);
+    }
+
+    /**
+     * 平台主通道直接保存完整微信凭据
+     */
+    private void normalizePlatformChannel(PaymentChannelEntity entity) {
+        if (!Objects.equals(entity.getShopId(), 0L) || entity.getParentId() != null) {
+            throw new BaseException("平台主通道必须使用平台范围且不能有父通道");
+        }
+        entity.setMerchantId(null);
+        entity.setAppTarget("platform");
+        this.clearSubMerchantFields(entity);
+        if (PaymentCollectionModeEnum.SHOP_DIRECT.getValue().equals(entity.getCollectionMode())) {
+            throw new BaseException("平台主通道不能使用独立店铺直连模式");
+        }
+        if (Boolean.TRUE.equals(entity.getIsEnabled())
+                && paymentChannelRepo.countPlatformMaster(entity.getCollectionMode(), entity.getId()) > 0) {
+            throw new BaseException("同类型平台主通道已存在");
+        }
+        this.validateCredential(entity);
+        String otherMode = PaymentCollectionModeEnum.PLATFORM_DIRECT.getValue().equals(entity.getCollectionMode())
+                ? PaymentCollectionModeEnum.PLATFORM_PARTNER.getValue()
+                : PaymentCollectionModeEnum.PLATFORM_DIRECT.getValue();
+        PaymentChannelEntity other = paymentChannelRepo.findEnabledPlatformChannel(otherMode);
+        if (Boolean.TRUE.equals(entity.getIsEnabled()) && other != null
+                && !other.getId().equals(entity.getId())
+                && !entity.getAppId().equals(other.getAppId())) {
+            throw new BaseException("平台普通商户与服务商主通道必须使用同一个平台AppID");
+        }
+    }
+
+    /**
+     * 商家级父配置供平台App默认路由使用，不直接绑定店铺
+     */
+    private void normalizeMerchantChannel(PaymentChannelEntity entity) {
+        if (!Objects.equals(entity.getShopId(), 0L) || entity.getParentId() != null
+                || entity.getMerchantId() == null) {
+            throw new BaseException("商家级支付配置必须绑定商家且不能关联店铺");
+        }
+        if (!PaymentCollectionModeEnum.SHOP_DIRECT.getValue().equals(entity.getCollectionMode())) {
+            throw new BaseException("商家级支付配置必须使用商家普通商户直连模式");
+        }
+        // 商家级配置使用平台AppID，独立App由店铺级配置覆盖。
+        entity.setAppTarget("platform");
+        this.clearSubMerchantFields(entity);
+        this.validateCredential(entity);
+    }
+
+    /**
+     * 店铺级路由可完整配置，也可继承商家级父配置
+     */
+    private void normalizeShopChannel(PaymentChannelEntity entity) {
+        if (entity.getShopId() == null || entity.getShopId() <= 0) {
+            throw new BaseException("店铺级支付配置必须关联具体店铺");
+        }
+        ShopEntity shop = shopRepo.getOneById(entity.getShopId(), "店铺不存在");
+        if (shop.getMchId() == null) {
+            throw new BaseException("店铺尚未绑定商家");
+        }
+        entity.setMerchantId(shop.getMchId());
+        String appTarget = StrUtil.trim(entity.getAppTarget());
+        if (StrUtil.isBlank(appTarget)) {
+            appTarget = shop.getShopNo();
+        }
+        if (!"platform".equalsIgnoreCase(appTarget) && !shop.getShopNo().equalsIgnoreCase(appTarget)) {
             throw new BaseException("App构建目标必须是platform或当前店铺编号");
         }
-
+        entity.setAppTarget(appTarget);
         if (Boolean.TRUE.equals(entity.getIsEnabled())
                 && paymentChannelRepo.countRoute(entity.getShopId(), entity.getAppTarget(), entity.getId()) > 0) {
             throw new BaseException("该店铺在当前App目标下已配置支付通道");
         }
-        if (PaymentCollectionModeEnum.PLATFORM_PARTNER.getValue().equals(entity.getCollectionMode())) {
-            // 服务商路由只保存子商户信息，签名与回调凭据继承服务商主通道。
-            if (entity.getParentId() == null || StrUtil.isBlank(entity.getSubMchId())) {
-                throw new BaseException("服务商子商户路由必须配置服务商主通道和子商户号");
-            }
-            if ("platform".equalsIgnoreCase(entity.getAppTarget()) && StrUtil.isNotBlank(entity.getSubAppId())) {
-                throw new BaseException("平台App服务商路由应使用服务商AppID，不能配置子商户AppID");
-            }
-            if (!"platform".equalsIgnoreCase(entity.getAppTarget())
-                    && StrUtil.hasBlank(entity.getSubAppId(), entity.getSubAppSecret())) {
-                throw new BaseException("独立店铺App服务商路由必须配置子商户AppID和AppSecret");
-            }
-            PaymentChannelEntity parent = paymentChannelRepo.getOneById(entity.getParentId(), "服务商主通道不存在");
-            if (!PaymentCollectionModeEnum.PLATFORM_PARTNER.getValue().equals(parent.getCollectionMode())
-                    || parent.getParentId() != null) {
-                throw new BaseException("父通道不是服务商主通道");
-            }
-            if (Boolean.TRUE.equals(entity.getIsEnabled()) && !Boolean.TRUE.equals(parent.getIsEnabled())) {
-                throw new BaseException("服务商主通道已停用，不能启用子商户路由");
-            }
+
+        PaymentCollectionModeEnum mode = Arrays.stream(PaymentCollectionModeEnum.values())
+                .filter(item -> item.getValue().equals(entity.getCollectionMode()))
+                .findFirst().orElse(null);
+        if (mode == null) {
+            throw new BaseException("支付收款模式不正确");
+        }
+        if (mode == PaymentCollectionModeEnum.PLATFORM_PARTNER) {
+            this.validatePartnerShopRoute(entity);
             return;
         }
-        if (PaymentCollectionModeEnum.SHOP_DIRECT.getValue().equals(entity.getCollectionMode())) {
-            // 独立店铺直连使用店铺自身微信配置，不允许关联平台主通道。
-            entity.setParentId(null);
-            entity.setAppTarget(shop.getShopNo());
-            this.clearSubMerchantFields(entity);
-            this.validateCredential(entity);
+        if (mode == PaymentCollectionModeEnum.PLATFORM_DIRECT) {
+            this.validatePlatformDirectShopRoute(entity);
             return;
         }
+        this.validateMerchantDirectShopRoute(entity, shop);
+    }
+
+    /**
+     * 服务商店铺路由只保存子商户信息，签名和回调继承服务商主通道
+     */
+    private void validatePartnerShopRoute(PaymentChannelEntity entity) {
+        if (entity.getParentId() == null || StrUtil.isBlank(entity.getSubMchId())) {
+            throw new BaseException("服务商子商户路由必须配置服务商主通道和子商户号");
+        }
+        if ("platform".equalsIgnoreCase(entity.getAppTarget()) && StrUtil.isNotBlank(entity.getSubAppId())) {
+            throw new BaseException("平台App服务商路由应使用服务商AppID，不能配置子商户AppID");
+        }
+        if (!"platform".equalsIgnoreCase(entity.getAppTarget())
+                && StrUtil.hasBlank(entity.getSubAppId(), entity.getSubAppSecret())) {
+            throw new BaseException("独立店铺App服务商路由必须配置子商户AppID和AppSecret");
+        }
+        PaymentChannelEntity parent = paymentChannelRepo.getOneById(entity.getParentId(), "服务商主通道不存在");
+        if (!PaymentCollectionModeEnum.PLATFORM_PARTNER.getValue().equals(parent.getCollectionMode())
+                || !PaymentRouteLevelEnum.PLATFORM.getValue().equals(parent.getRouteLevel())
+                || parent.getParentId() != null) {
+            throw new BaseException("父通道不是服务商主通道");
+        }
+        if (Boolean.TRUE.equals(entity.getIsEnabled())
+                && (!Boolean.TRUE.equals(parent.getIsEnabled())
+                || !PaymentChannelReviewStatusEnum.APPROVED.getValue().equals(parent.getReviewStatus()))) {
+            throw new BaseException("服务商主通道未启用，不能启用子商户路由");
+        }
+        this.validateCredential(parent);
+    }
+
+    /**
+     * 平台普通商户店铺路由继承平台主通道凭据
+     */
+    private void validatePlatformDirectShopRoute(PaymentChannelEntity entity) {
         if (entity.getParentId() == null) {
             throw new BaseException("店铺平台直连路由必须关联平台普通商户主通道");
         }
-        // 平台普通商户路由只负责指定适用店铺，支付凭据统一继承平台普通商户主通道。
         PaymentChannelEntity parent = paymentChannelRepo.getOneById(
                 entity.getParentId(), "平台普通商户主通道不存在");
         if (!PaymentCollectionModeEnum.PLATFORM_DIRECT.getValue().equals(parent.getCollectionMode())
+                || !PaymentRouteLevelEnum.PLATFORM.getValue().equals(parent.getRouteLevel())
                 || parent.getShopId() != 0 || parent.getParentId() != null) {
             throw new BaseException("父通道不是平台普通商户主通道");
         }
-        if (Boolean.TRUE.equals(entity.getIsEnabled()) && !Boolean.TRUE.equals(parent.getIsEnabled())) {
-            throw new BaseException("平台普通商户主通道已停用，不能启用店铺路由");
+        if (Boolean.TRUE.equals(entity.getIsEnabled())
+                && (!Boolean.TRUE.equals(parent.getIsEnabled())
+                || !PaymentChannelReviewStatusEnum.APPROVED.getValue().equals(parent.getReviewStatus()))) {
+            throw new BaseException("平台普通商户主通道未启用，不能启用店铺路由");
+        }
+        this.validateCredential(parent);
+    }
+
+    /**
+     * 商家直连店铺路由可使用完整凭据，也可继承商家级父配置
+     */
+    private void validateMerchantDirectShopRoute(PaymentChannelEntity entity, ShopEntity shop) {
+        PaymentChannelEntity parent = null;
+        if (entity.getParentId() != null) {
+            parent = paymentChannelRepo.getOneById(entity.getParentId(), "商家级支付配置不存在");
+            if (!PaymentRouteLevelEnum.MERCHANT.getValue().equals(parent.getRouteLevel())
+                    || !Objects.equals(parent.getMerchantId(), shop.getMchId())) {
+                throw new BaseException("父通道不是当前商家的支付配置");
+            }
+            if (!Boolean.TRUE.equals(parent.getIsEnabled())
+                    || !PaymentChannelReviewStatusEnum.APPROVED.getValue().equals(parent.getReviewStatus())) {
+                throw new BaseException("商家级支付配置尚未审核通过");
+            }
+        }
+        if (!"platform".equalsIgnoreCase(entity.getAppTarget())
+                && StrUtil.hasBlank(entity.getAppId(), entity.getAppSecret())) {
+            throw new BaseException("独立店铺App必须配置自己的AppID和AppSecret");
+        }
+        this.clearSubMerchantFields(entity);
+        this.validateRouteCredential(entity, parent);
+    }
+
+    /**
+     * 校验店铺路由在继承父配置后的有效凭据
+     */
+    private void validateRouteCredential(PaymentChannelEntity route, PaymentChannelEntity parent) {
+        String appId = StrUtil.blankToDefault(route.getAppId(), parent == null ? null : parent.getAppId());
+        String appSecret = StrUtil.blankToDefault(route.getAppSecret(), parent == null ? null : parent.getAppSecret());
+        String mchId = StrUtil.blankToDefault(route.getMchId(), parent == null ? null : parent.getMchId());
+        String serialNo = StrUtil.blankToDefault(route.getCertificateSerialNo(),
+                parent == null ? null : parent.getCertificateSerialNo());
+        String privateKey = StrUtil.blankToDefault(route.getPrivateKeyRaw(),
+                parent == null ? null : parent.getPrivateKeyRaw());
+        String publicKeyId = StrUtil.blankToDefault(route.getWechatPayPublicKeyId(),
+                parent == null ? null : parent.getWechatPayPublicKeyId());
+        String publicKey = StrUtil.blankToDefault(route.getWechatPayPublicKeyRaw(),
+                parent == null ? null : parent.getWechatPayPublicKeyRaw());
+        String apiV3Key = StrUtil.blankToDefault(route.getApiV3Key(), parent == null ? null : parent.getApiV3Key());
+        String payNotifyUrl = StrUtil.blankToDefault(route.getPayNotifyUrl(),
+                parent == null ? null : parent.getPayNotifyUrl());
+        String refundNotifyUrl = StrUtil.blankToDefault(route.getRefundNotifyUrl(),
+                parent == null ? null : parent.getRefundNotifyUrl());
+        if (StrUtil.hasBlank(appId, appSecret, mchId, serialNo, privateKey, publicKeyId,
+                publicKey, apiV3Key, payNotifyUrl, refundNotifyUrl)) {
+            throw new BaseException("支付通道凭据配置不完整");
         }
     }
 
@@ -264,6 +551,8 @@ public class PaymentChannelConfigService {
      */
     private boolean hasRouteIdentityChanged(PaymentChannelEntity before, PaymentChannelEntity after) {
         return !Objects.equals(before.getShopId(), after.getShopId())
+                || !Objects.equals(before.getMerchantId(), after.getMerchantId())
+                || !Objects.equals(before.getRouteLevel(), after.getRouteLevel())
                 || !Objects.equals(before.getAppTarget(), after.getAppTarget())
                 || !Objects.equals(before.getCollectionMode(), after.getCollectionMode())
                 || !Objects.equals(before.getParentId(), after.getParentId())
@@ -337,7 +626,10 @@ public class PaymentChannelConfigService {
      * 判断是否为平台主通道
      */
     private boolean isPlatformMaster(PaymentChannelEntity entity) {
-        return entity != null && Objects.equals(entity.getShopId(), 0L) && entity.getParentId() == null;
+        return entity != null
+                && PaymentRouteLevelEnum.PLATFORM.getValue().equals(entity.getRouteLevel())
+                && Objects.equals(entity.getShopId(), 0L)
+                && entity.getParentId() == null;
     }
 
     /**

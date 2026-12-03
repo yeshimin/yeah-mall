@@ -26,4 +26,18 @@ public class MemberAddressRepo extends BaseRepo<MemberAddressMapper, MemberAddre
                 .set(MemberAddressEntity::getIsDefault, false)
                 .update();
     }
+
+    public MemberAddressEntity findOneByIdAndMemberId(Long id, Long memberId) {
+        return lambdaQuery().eq(MemberAddressEntity::getId, id)
+                .eq(MemberAddressEntity::getMemberId, memberId)
+                .one();
+    }
+
+    public MemberAddressEntity findDefaultByMemberId(Long memberId) {
+        return lambdaQuery().eq(MemberAddressEntity::getMemberId, memberId)
+                .eq(MemberAddressEntity::getIsDefault, true)
+                .orderByDesc(MemberAddressEntity::getId)
+                .last("LIMIT 1")
+                .one();
+    }
 }

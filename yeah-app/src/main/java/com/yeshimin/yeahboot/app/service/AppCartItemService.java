@@ -131,6 +131,7 @@ public class AppCartItemService {
             vo.setSkuName(sku == null ? "规格不可用" : sku.getName());
             vo.setPrice(sku == null ? null : sku.getPrice());
             vo.setQuantity(cartItem.getQuantity());
+            vo.setStock(sku == null ? null : sku.getStock());
 
             // specs
             List<ProductSkuSpecEntity> skuSpecs =
@@ -183,6 +184,10 @@ public class AppCartItemService {
             throw new BaseException("购物车商品项未找到");
         }
         mallAppContextService.checkShopScope(entity.getShopId());
+        ProductSkuEntity sku = productSkuRepo.getOneById(entity.getSkuId());
+        if (sku == null || sku.getStock() == null || dto.getQuantity() > sku.getStock()) {
+            throw new BaseException("库存不足");
+        }
         entity.setQuantity(dto.getQuantity());
         boolean r = entity.updateById();
         log.debug("cartItem.update.result：{}", r);

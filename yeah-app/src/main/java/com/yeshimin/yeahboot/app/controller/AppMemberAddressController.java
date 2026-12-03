@@ -4,6 +4,7 @@ import com.yeshimin.yeahboot.app.domain.dto.MemberAddressCreateDto;
 import com.yeshimin.yeahboot.app.domain.dto.MemberAddressQueryDto;
 import com.yeshimin.yeahboot.app.domain.dto.MemberAddressUpdateDto;
 import com.yeshimin.yeahboot.app.service.AppMemberAddressService;
+import com.yeshimin.yeahboot.common.common.enums.ErrorCodeEnum;
 import com.yeshimin.yeahboot.common.controller.base.BaseController;
 import com.yeshimin.yeahboot.common.domain.base.IdDto;
 import com.yeshimin.yeahboot.common.domain.base.R;
@@ -30,7 +31,7 @@ public class AppMemberAddressController extends BaseController {
     @PostMapping("/create")
     public R<String> create(@Validated @RequestBody MemberAddressCreateDto dto) {
         Long userId = super.getUserId();
-        return R.ok(String.valueOf(service.create(userId, dto)));
+        return R.ok(ErrorCodeEnum.SUCCESS, String.valueOf(service.create(userId, dto)));
     }
 
     /**

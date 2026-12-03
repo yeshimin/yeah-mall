@@ -32,6 +32,7 @@ import com.yeshimin.yeahboot.data.repository.*;
 import com.yeshimin.yeahboot.service.JuheExpService;
 import com.yeshimin.yeahboot.service.MemberPointsService;
 import com.yeshimin.yeahboot.service.MemberPriceService;
+import com.yeshimin.yeahboot.service.FreightService;
 import com.yeshimin.yeahboot.service.GroupBuyImageService;
 import com.yeshimin.yeahboot.service.GroupBuyTradeService;
 import com.yeshimin.yeahboot.service.InventoryService;
@@ -112,6 +113,7 @@ public class AppOrderService {
     private final DistributionCommissionService distributionCommissionService;
     private final OrderSnapshotStorageService orderSnapshotStorageService;
     private final MallAppContextService mallAppContextService;
+    private final FreightService freightService;
     private final StorageManager storageManager;
     private final TransactionTemplate transactionTemplate;
 
@@ -230,6 +232,8 @@ public class AppOrderService {
                 finalAmount = BigDecimal.ZERO;
             }
         }
+        BigDecimal freightAmount = freightService.calculate(shopId, address.getProvinceCode(), mapSpuAmount);
+        finalAmount = finalAmount.add(freightAmount);
 
         // 检查库存
         for (OrderItemDto item : dto.getItems()) {
@@ -259,6 +263,7 @@ public class AppOrderService {
         order.setOrderType(OrderTypeEnum.NORMAL.getIntValue()); // 设置订单类型
         order.setTotalAmount(totalAmount);
         order.setDiscountAmount(discountAmount);
+        order.setFreightAmount(freightAmount);
         order.setFinalAmount(finalAmount);
         this.initializePaymentSnapshot(order, mallAppContextService.getAppTarget(), dto.getPaymentMethod());
         order.setStatus(OrderStatusEnum.WAIT_PAY.getValue()); // 设置订单状态为待付款
@@ -355,6 +360,9 @@ public class AppOrderService {
             discountAmount = couponResult.discountAmount;
             finalAmount = totalAmount.subtract(discountAmount).max(BigDecimal.ZERO);
         }
+        BigDecimal freightAmount = freightService.calculate(groupBuySku.getShopId(),
+                address.getProvinceCode(), spuAmount);
+        finalAmount = finalAmount.add(freightAmount);
 
         if (!groupBuySkuRepo.occurStock(groupBuySku.getId(), 1)) {
             throw new BaseException("拼团商品库存不足");
@@ -373,6 +381,7 @@ public class AppOrderService {
         order.setOrderType(OrderTypeEnum.GROUP_BUY.getIntValue());
         order.setTotalAmount(totalAmount);
         order.setDiscountAmount(discountAmount);
+        order.setFreightAmount(freightAmount);
         order.setFinalAmount(finalAmount);
         this.initializePaymentSnapshot(order, mallAppContextService.getAppTarget(), dto.getPaymentMethod());
         order.setStatus(OrderStatusEnum.WAIT_PAY.getValue());
@@ -597,6 +606,7 @@ public class AppOrderService {
 
         // 总金额
         BigDecimal totalAmount = BigDecimal.ZERO;
+        Map<Long, BigDecimal> mapSpuAmount = new HashMap<>();
 
         // 生成订单明细
         for (OrderItemDto item : dto.getItems()) {
@@ -626,7 +636,11 @@ public class AppOrderService {
 
             // 累加总金额
             totalAmount = totalAmount.add(orderItem.getTotalPrice());
+            mapSpuAmount.merge(spu.getSpuId(), orderItem.getTotalPrice(), BigDecimal::add);
         }
+        BigDecimal freightAmount = freightService.calculate(listSku.get(0).getShopId(),
+                address.getProvinceCode(), mapSpuAmount);
+        BigDecimal finalAmount = totalAmount.add(freightAmount);
 
         // 查询买家信息
         MemberEntity member = memberRepo.getOneById(userId);
@@ -644,7 +658,8 @@ public class AppOrderService {
         order.setOrderType(OrderTypeEnum.SECKILL.getIntValue()); // 设置订单类型
         order.setTotalAmount(totalAmount);
         order.setDiscountAmount(BigDecimal.ZERO);
-        order.setFinalAmount(totalAmount);
+        order.setFreightAmount(freightAmount);
+        order.setFinalAmount(finalAmount);
         this.initializePaymentSnapshot(order, contextAppTarget, dto.getPaymentMethod());
         order.setStatus(OrderStatusEnum.WAIT_PAY.getValue()); // 设置订单状态为待付款
         // 计算并设置支付超时时间
@@ -966,9 +981,16 @@ public class AppOrderService {
         if (listSku.size() != skuIds.size()) {
             throw new BaseException("订单项中存在无效的SKU ID");
         }
+        for (ProductSkuEntity sku : listSku) {
+            int quantity = mapSkuQuantity.getOrDefault(sku.getId(), 0);
+            if (sku.getStock() == null || sku.getStock() < quantity) {
+                throw new BaseException("SKU " + sku.getName() + " 库存不足");
+            }
+        }
         Set<Long> shopIds = listSku.stream().map(ProductSkuEntity::getShopId).collect(Collectors.toSet());
         this.checkShopScope(shopIds);
         this.checkShopsEnabled(shopIds);
+        MemberAddressEntity previewAddress = this.resolvePreviewAddress(userId, dto.getAddressId());
 
         // --------------------------------------------------------------------------------
 
@@ -989,6 +1011,11 @@ public class AppOrderService {
             vo.setShopId(shopId);
             vo.setShopName(entry.getValue().get(0).getShopName());
             vo.setItems(items);
+            BigDecimal goodsAmount = this.sumItemAmount(items);
+            vo.setGoodsAmount(goodsAmount);
+            vo.setFreightAmount(freightService.calculate(shopId,
+                    previewAddress == null ? null : previewAddress.getProvinceCode(),
+                    this.toSpuAmount(items)));
             listOrderShopVo.add(vo);
         }
 
@@ -1010,9 +1037,29 @@ public class AppOrderService {
         if (listSku.size() != skuIds.size()) {
             throw new BaseException("订单项中存在无效的SKU ID");
         }
+        for (SeckillSkuEntity sku : listSku) {
+            int quantity = mapSkuQuantity.getOrDefault(sku.getId(), 0);
+            if (sku.getStock() == null || sku.getStock() < quantity) {
+                throw new BaseException("SKU " + sku.getName() + " 库存不足");
+            }
+        }
         Set<Long> shopIds = listSku.stream().map(SeckillSkuEntity::getShopId).collect(Collectors.toSet());
         this.checkShopScope(shopIds);
         this.checkShopsEnabled(shopIds);
+        MemberAddressEntity previewAddress = this.resolvePreviewAddress(userId, dto.getAddressId());
+        Set<Long> seckillSpuIds = listSku.stream()
+                .map(SeckillSkuEntity::getSeckillSpuId).collect(Collectors.toSet());
+        Map<Long, SeckillSpuEntity> seckillSpuMap = seckillSpuRepo.findListByIds(seckillSpuIds)
+                .stream().collect(Collectors.toMap(SeckillSpuEntity::getId, spu -> spu));
+        Map<Long, BigDecimal> freightSpuAmount = new HashMap<>();
+        for (SeckillSkuEntity sku : listSku) {
+            SeckillSpuEntity spu = seckillSpuMap.get(sku.getSeckillSpuId());
+            if (spu != null) {
+                freightSpuAmount.merge(spu.getSpuId(),
+                        sku.getSeckillPrice().multiply(BigDecimal.valueOf(
+                                mapSkuQuantity.getOrDefault(sku.getId(), 0))), BigDecimal::add);
+            }
+        }
 
         // --------------------------------------------------------------------------------
 
@@ -1033,6 +1080,9 @@ public class AppOrderService {
             vo.setShopId(shopId);
             vo.setShopName(entry.getValue().get(0).getShopName());
             vo.setItems(items);
+            vo.setGoodsAmount(this.sumItemAmount(items));
+            vo.setFreightAmount(freightService.calculate(shopId,
+                    previewAddress == null ? null : previewAddress.getProvinceCode(), freightSpuAmount));
             listOrderShopVo.add(vo);
         }
 
@@ -1052,12 +1102,26 @@ public class AppOrderService {
         if (skus.size() != skuIds.size()) {
             throw new BaseException("订单项中存在无效的拼团SKU ID");
         }
+        Map<Long, Integer> previewQuantityMap = dto.getItems().stream()
+                .collect(Collectors.toMap(OrderPreviewItemDto::getSkuId, OrderPreviewItemDto::getQuantity));
+        for (GroupBuySkuEntity sku : skus) {
+            int quantity = previewQuantityMap.getOrDefault(sku.getId(), 0);
+            if (sku.getStock() == null || sku.getStock() < quantity) {
+                throw new BaseException("拼团商品 " + sku.getName() + " 库存不足");
+            }
+        }
         Set<Long> shopIds = skus.stream().map(GroupBuySkuEntity::getShopId).collect(Collectors.toSet());
         this.checkShopScope(shopIds);
         this.checkShopsEnabled(shopIds);
+        MemberAddressEntity previewAddress = this.resolvePreviewAddress(userId, dto.getAddressId());
         // 按SKU映射购买数量，再复用拼团商品组装逻辑生成店铺维度预览。
         Map<Long, Integer> quantityMap = dto.getItems().stream()
                 .collect(Collectors.toMap(OrderPreviewItemDto::getSkuId, OrderPreviewItemDto::getQuantity));
+        Map<Long, BigDecimal> freightSpuAmount = new HashMap<>();
+        for (GroupBuySkuEntity sku : skus) {
+            freightSpuAmount.merge(sku.getSpuId(), sku.getGroupPrice().multiply(
+                    BigDecimal.valueOf(quantityMap.getOrDefault(sku.getId(), 0))), BigDecimal::add);
+        }
         List<OrderShopProductVo> products = this.queryOrderShopProductForGroupBuyPreview(skus, quantityMap);
         Map<Long, List<OrderShopProductVo>> productByShop = products.stream()
                 .collect(Collectors.groupingBy(OrderShopProductVo::getShopId));
@@ -1066,6 +1130,9 @@ public class AppOrderService {
             vo.setShopId(entry.getKey());
             vo.setShopName(entry.getValue().get(0).getShopName());
             vo.setItems(entry.getValue());
+            vo.setGoodsAmount(this.sumItemAmount(entry.getValue()));
+            vo.setFreightAmount(freightService.calculate(entry.getKey(),
+                    previewAddress == null ? null : previewAddress.getProvinceCode(), freightSpuAmount));
             return vo;
         }).collect(Collectors.toList());
     }
@@ -1580,6 +1647,38 @@ public class AppOrderService {
     /**
      * 订单预览场景
      */
+    private MemberAddressEntity resolvePreviewAddress(Long userId, Long addressId) {
+        if (addressId != null) {
+            MemberAddressEntity address = memberAddressRepo.findOneByIdAndMemberId(addressId, userId);
+            if (address == null) {
+                throw new BaseException("收货地址无效");
+            }
+            return address;
+        }
+        return memberAddressRepo.findDefaultByMemberId(userId);
+    }
+
+    private BigDecimal sumItemAmount(List<OrderShopProductVo> items) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (OrderShopProductVo item : items) {
+            if (item.getPrice() != null && item.getQuantity() != null) {
+                total = total.add(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
+            }
+        }
+        return total;
+    }
+
+    private Map<Long, BigDecimal> toSpuAmount(List<OrderShopProductVo> items) {
+        Map<Long, BigDecimal> result = new HashMap<>();
+        for (OrderShopProductVo item : items) {
+            if (item.getSpuId() != null && item.getPrice() != null && item.getQuantity() != null) {
+                result.merge(item.getSpuId(), item.getPrice()
+                        .multiply(BigDecimal.valueOf(item.getQuantity())), BigDecimal::add);
+            }
+        }
+        return result;
+    }
+
     private List<OrderShopProductVo> queryOrderShopProductForPreview(Long userId, List<ProductSkuEntity> listSku,
                                                                      List<Long> skuIds,
                                                                      Map<Long, Integer> mapSkuQuantity) {
@@ -1620,6 +1719,7 @@ public class AppOrderService {
             vo.setSkuName(sku.getName());
             vo.setPrice(memberPriceService.resolve(userId, sku));
             vo.setQuantity(mapSkuQuantity.get(sku.getId()));
+            vo.setStock(sku.getStock());
 
             // specs
             List<ProductSkuSpecEntity> skuSpecs =
@@ -1675,6 +1775,7 @@ public class AppOrderService {
             vo.setSkuName(sku.getName());
             vo.setPrice(sku.getSeckillPrice());
             vo.setQuantity(mapSkuQuantity.get(sku.getId()));
+            vo.setStock(sku.getStock());
 
             return vo;
         }).collect(Collectors.toList());
@@ -1707,6 +1808,7 @@ public class AppOrderService {
             vo.setSkuName(sku.getName());
             vo.setPrice(sku.getGroupPrice());
             vo.setQuantity(quantityMap.get(sku.getId()));
+            vo.setStock(sku.getStock());
             return vo;
         }).collect(Collectors.toList());
     }
@@ -2073,10 +2175,8 @@ public class AppOrderService {
         if (order == null) {
             return true;
         }
-        String expected = StrUtil.blankToDefault(
-                order.getPaymentChannelCode(), ResolvedPaymentChannel.LEGACY_CHANNEL_CODE);
-        String actual = StrUtil.blankToDefault(channelCode, ResolvedPaymentChannel.LEGACY_CHANNEL_CODE);
-        return Objects.equals(expected, actual);
+        return StrUtil.isNotBlank(order.getPaymentChannelCode())
+                && Objects.equals(order.getPaymentChannelCode(), channelCode);
     }
 
     /**

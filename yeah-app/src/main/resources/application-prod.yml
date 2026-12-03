@@ -21,6 +21,11 @@ spring:
     database: 1
     timeout: 10000
 
+decorator:
+  datasource:
+    p6spy:
+      enable-logging: false
+
 # auth相关
 auth:
   token:

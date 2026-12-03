@@ -7,6 +7,8 @@ import com.yeshimin.yeahboot.common.domain.base.ConditionBaseEntity;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDateTime;
+
 /**
  * 微信支付通道表
  */
@@ -26,9 +28,19 @@ public class PaymentChannelEntity extends ConditionBaseEntity<PaymentChannelEnti
     private String channelName;
 
     /**
-     * 店铺ID，0表示平台主通道
+     * 店铺ID，0表示平台或商家级通道
      */
     private Long shopId;
+
+    /**
+     * 内部商家ID
+     */
+    private Long merchantId;
+
+    /**
+     * 层级：PLATFORM/MERCHANT/SHOP
+     */
+    private String routeLevel;
 
     /**
      * App构建目标
@@ -124,4 +136,15 @@ public class PaymentChannelEntity extends ConditionBaseEntity<PaymentChannelEnti
      * 是否启用支付通道
      */
     private Boolean isEnabled;
+
+    /**
+     * 审核状态：DRAFT/PENDING/APPROVED/REJECTED
+     */
+    private String reviewStatus;
+
+    private String reviewRemark;
+
+    private Long reviewBy;
+
+    private LocalDateTime reviewTime;
 }

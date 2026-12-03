@@ -76,6 +76,11 @@ auth:
         # 同一个账号的最大在线终端数量（默认-1，表示不限制）
         max-online-terminal-count: 0
 
+decorator:
+  datasource:
+    p6spy:
+      enable-logging: false
+
 yeah-boot:
   # 文件/存储
   storage:
@@ -90,7 +95,7 @@ yeah-boot:
         base-path: /root/ysm.d/yeahboot.d/yeah-boot/upload
       # 七牛云存储相关配置
       qiniu:
-        enabled: true
+        enabled: false
         priority: 2
         public-bucket: yeahbootpublic
         public-domain: OVERWRITE_ME

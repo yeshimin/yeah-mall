@@ -45,9 +45,19 @@ public class PaymentChannelSaveDto extends BaseDomain {
     private String collectionMode;
 
     /**
+     * 层级：PLATFORM/MERCHANT/SHOP
+     */
+    private String routeLevel;
+
+    /**
      * 父通道ID
      */
     private Long parentId;
+
+    /**
+     * 店铺覆盖配置是否继承商家级凭据
+     */
+    private Boolean inheritMerchantConfig;
 
     /**
      * 微信应用AppID或服务商AppID

@@ -4,6 +4,7 @@ import com.yeshimin.yeahboot.app.domain.mq.payload.SeckillOrderCancelMqPayload;
 import com.yeshimin.yeahboot.app.domain.vo.SeckillEventCacheVo;
 import com.yeshimin.yeahboot.admin.service.AdminPointsMallService;
 import com.yeshimin.yeahboot.basic.service.storage.StorageService;
+import com.yeshimin.yeahboot.common.common.enums.SysConfigEnum;
 import com.yeshimin.yeahboot.common.service.CacheService;
 import com.yeshimin.yeahboot.data.common.consts.BizConsts;
 import com.yeshimin.yeahboot.data.common.enums.CompensationJobEnum;
@@ -20,6 +21,7 @@ import com.yeshimin.yeahboot.data.repository.OrderRefundRepo;
 import com.yeshimin.yeahboot.data.repository.OrderRepo;
 import com.yeshimin.yeahboot.data.repository.SeckillSkuRepo;
 import com.yeshimin.yeahboot.data.repository.SysStorageRepo;
+import com.yeshimin.yeahboot.data.service.DynamicConfigService;
 import com.yeshimin.yeahboot.mq.MqMessage;
 import com.yeshimin.yeahboot.mq.MqPublisher;
 import com.yeshimin.yeahboot.service.CompensationLogService;
@@ -80,6 +82,11 @@ public class AdminDefaultJob {
     private final PointsMallConfigService pointsMallConfigService;
     private final CompensationLogService compensationLogService;
     private final MemberGrowthReleaseService memberGrowthReleaseService;
+    private final DynamicConfigService dynamicConfigService;
+
+    private boolean isJobEnabled(SysConfigEnum config) {
+        return Boolean.TRUE.equals(dynamicConfigService.getBoolean(config));
+    }
 
     /**
      * 清理过期未使用的存储记录
@@ -88,6 +95,9 @@ public class AdminDefaultJob {
     @SneakyThrows
     @Scheduled(cron = "0 0 1 * * ?")
     public void autoReceiveOrder() {
+        if (!this.isJobEnabled(SysConfigEnum.JOB_STORAGE_CLEAN_ENABLED)) {
+            return;
+        }
         executeWithJobLock(STORAGE_CLEAN_LOCK, this::cleanExpiredStorage);
     }
 
@@ -126,6 +136,9 @@ public class AdminDefaultJob {
     @SneakyThrows
     @Scheduled(cron = "0 0/1 * * * ?")
     public void checkSeckillQuota() {
+        if (!this.isJobEnabled(SysConfigEnum.JOB_SECKILL_QUOTA_CHECK_ENABLED)) {
+            return;
+        }
         executeWithJobLock(SECKILL_QUOTA_CHECK_LOCK, CompensationJobEnum.SECKILL_QUOTA_CHECK,
                 this::checkSeckillQuotaInternal);
     }
@@ -261,6 +274,9 @@ public class AdminDefaultJob {
      */
     @Scheduled(fixedDelay = 60_000)
     public void retryGroupBuySettlement() {
+        if (!this.isJobEnabled(SysConfigEnum.JOB_GROUP_BUY_SETTLEMENT_ENABLED)) {
+            return;
+        }
         // 多实例部署时仅允许一个节点结算，避免重复关单、退款或释放库存。
         String lockToken = tryAcquireJobLock(GROUP_BUY_SETTLEMENT_LOCK);
         if (lockToken == null) {
@@ -386,6 +402,9 @@ public class AdminDefaultJob {
      */
     @Scheduled(fixedDelay = 60 * 60 * 1000L)
     public void autoCompletePointsOrders() {
+        if (!this.isJobEnabled(SysConfigEnum.JOB_POINTS_ORDER_AUTO_COMPLETE_ENABLED)) {
+            return;
+        }
         final String runId = compensationLogService.newRunId();
         final long runStart = System.currentTimeMillis();
         executeWithJobLock(POINTS_ORDER_COMPLETE_LOCK, CompensationJobEnum.POINTS_ORDER_AUTO_COMPLETE, () -> {

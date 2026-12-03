@@ -4,9 +4,12 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.yeshimin.yeahboot.admin.domain.dto.SettlementConfirmDto;
 import com.yeshimin.yeahboot.admin.domain.dto.SettlementPreviewDto;
+import com.yeshimin.yeahboot.admin.domain.dto.PaymentChannelReviewDto;
 import com.yeshimin.yeahboot.admin.service.AdminSettlementService;
 import com.yeshimin.yeahboot.admin.service.AdminSettlementAccountService;
 import com.yeshimin.yeahboot.admin.domain.dto.SettlementAccountAuditDto;
+import com.yeshimin.yeahboot.common.controller.base.BaseController;
+import com.yeshimin.yeahboot.common.common.enums.ErrorCodeEnum;
 import com.yeshimin.yeahboot.common.domain.base.R;
 import com.yeshimin.yeahboot.common.common.enums.SysLogCategoryEnum;
 import com.yeshimin.yeahboot.common.common.log.SysLog;
@@ -39,7 +42,7 @@ import java.io.IOException;
 @RestController
 @RequestMapping("/admin/settlement")
 @RequiredArgsConstructor
-public class AdminSettlementController {
+public class AdminSettlementController extends BaseController {
 
     private final AdminSettlementService service;
     private final AdminSettlementAccountService accountService;
@@ -87,7 +90,7 @@ public class AdminSettlementController {
     @PreAuthorize("@pms.hasPermission('mall:settlement:settle')")
     @SysLog(value = "确认商家线下结算", category = SysLogCategoryEnum.DATA)
     public R<String> settle(@Validated @RequestBody SettlementConfirmDto dto) {
-        return R.ok(service.settle(dto));
+        return R.ok(ErrorCodeEnum.SUCCESS, service.settle(dto));
     }
 
     /**
@@ -139,6 +142,37 @@ public class AdminSettlementController {
     @PreAuthorize("@pms.hasPermission('mall:settlement:query')")
     public R<PaymentChannelVo> channelDetail(@RequestParam Long id) {
         return R.ok(paymentChannelConfigService.detail(id));
+    }
+
+    /**
+     * 查询商家支付配置审核列表
+     */
+    @GetMapping("/channel/review/query")
+    @PreAuthorize("@pms.hasPermission('mall:settlement:query')")
+    public R<List<PaymentChannelVo>> reviewChannel(
+            @RequestParam(required = false) String reviewStatus) {
+        return R.ok(paymentChannelConfigService.reviewList(reviewStatus));
+    }
+
+    /**
+     * 审核通过商家支付配置
+     */
+    @PostMapping("/channel/review/approve")
+    @PreAuthorize("@pms.hasPermission('mall:settlement:settle')")
+    @SysLog(value = "审核通过商家支付配置", category = SysLogCategoryEnum.DATA)
+    public R<PaymentChannelVo> approveChannel(@Validated @RequestBody PaymentChannelReviewDto dto) {
+        return R.ok(paymentChannelConfigService.approve(dto.getId(), super.getUserId(), dto.getRemark()));
+    }
+
+    /**
+     * 驳回商家支付配置
+     */
+    @PostMapping("/channel/review/reject")
+    @PreAuthorize("@pms.hasPermission('mall:settlement:settle')")
+    @SysLog(value = "驳回商家支付配置", category = SysLogCategoryEnum.DATA)
+    public R<Void> rejectChannel(@Validated @RequestBody PaymentChannelReviewDto dto) {
+        paymentChannelConfigService.reject(dto.getId(), super.getUserId(), dto.getRemark());
+        return R.ok();
     }
 
     /**

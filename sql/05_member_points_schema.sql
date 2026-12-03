@@ -270,7 +270,7 @@ DEALLOCATE PREPARE points_member_coupon_source_order_index_stmt;
 
 INSERT INTO sys_config
     (id, group_code, config_key, config_name, config_value, value_type, status, public_access, sort, remark)
-SELECT @points_seed_id + 11, 'mall_points', 'mall.points.mall.enabled', '积分商城开关', 'true', 4, '1', 0, 1,
+SELECT @points_seed_id + 11, 'mall_points', 'mall.points.mall.enabled', '积分商城开关', 'false', 4, '1', 0, 1,
        '关闭后禁止浏览和新兑换，不影响历史订单履约'
 WHERE NOT EXISTS (
     SELECT 1 FROM sys_config WHERE deleted = 0 AND config_key = 'mall.points.mall.enabled'

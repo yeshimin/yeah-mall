@@ -4,6 +4,8 @@ import com.yeshimin.yeahboot.common.domain.base.BaseDomain;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDateTime;
+
 /**
  * 支付通道视图
  */
@@ -30,6 +32,13 @@ public class PaymentChannelVo extends BaseDomain {
      * 店铺ID
      */
     private Long shopId;
+
+    private Long merchantId;
+
+    /**
+     * PLATFORM/MERCHANT/SHOP
+     */
+    private String routeLevel;
 
     /**
      * 店铺名称
@@ -96,6 +105,14 @@ public class PaymentChannelVo extends BaseDomain {
      */
     private Boolean isEnabled;
 
+    private String reviewStatus;
+
+    private String reviewRemark;
+
+    private Long reviewBy;
+
+    private LocalDateTime reviewTime;
+
     /**
      * 是否已配置AppSecret
      */
@@ -120,4 +137,9 @@ public class PaymentChannelVo extends BaseDomain {
      * 是否已配置APIv3密钥
      */
     private Boolean hasApiV3Key;
+
+    /**
+     * 当前商家是否已有审核启用的父配置
+     */
+    private Boolean hasEnabledMerchantConfig;
 }

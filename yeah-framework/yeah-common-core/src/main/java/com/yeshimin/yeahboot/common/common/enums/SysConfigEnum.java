@@ -186,6 +186,32 @@ public enum SysConfigEnum {
     APP_SMS_TEST_CODE_VALUE("app.auth.sms-test-code.value", SysConfigValueTypeEnum.STRING, "999999"),
 
     /**
+     * 可选任务：秒杀超时名额检查
+     */
+    JOB_SECKILL_QUOTA_CHECK_ENABLED("job.seckill.quota-check.enabled", SysConfigValueTypeEnum.BOOLEAN, "false"),
+
+    /**
+     * 可选任务：拼团结算
+     */
+    JOB_GROUP_BUY_SETTLEMENT_ENABLED("job.group-buy.settlement.enabled", SysConfigValueTypeEnum.BOOLEAN, "false"),
+
+    /**
+     * 可选任务：积分订单自动完成
+     */
+    JOB_POINTS_ORDER_AUTO_COMPLETE_ENABLED(
+            "job.points-order.auto-complete.enabled", SysConfigValueTypeEnum.BOOLEAN, "false"),
+
+    /**
+     * 可选任务：物流轨迹同步
+     */
+    JOB_DELIVERY_TRACKING_SYNC_ENABLED("job.delivery.tracking-sync.enabled", SysConfigValueTypeEnum.BOOLEAN, "false"),
+
+    /**
+     * 可选任务：过期存储清理
+     */
+    JOB_STORAGE_CLEAN_ENABLED("job.storage.clean.enabled", SysConfigValueTypeEnum.BOOLEAN, "false"),
+
+    /**
      * 全局阿里云短信模板编号
      */
     GLOBAL_SMS_ALIYUN_TEMPLATE_CODE("global.sms.aliyun.template-code", SysConfigValueTypeEnum.STRING, ""),

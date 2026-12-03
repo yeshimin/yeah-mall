@@ -59,6 +59,11 @@ public class ProductVo extends BaseDomain {
     private BigDecimal maxPrice;
 
     /**
+     * 可售库存合计
+     */
+    private Long stock;
+
+    /**
      * 主图
      */
     private String mainImage;

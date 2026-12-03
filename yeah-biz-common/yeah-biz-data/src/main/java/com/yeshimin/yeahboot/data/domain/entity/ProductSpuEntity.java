@@ -66,6 +66,11 @@ public class ProductSpuEntity extends ShopConditionBaseEntity<ProductSpuEntity> 
     private String videoCoverFileKey;
 
     /**
+     * 运费模板ID；为空时继承店铺默认模板
+     */
+    private Long freightTemplateId;
+
+    /**
      * 详细描述
      */
     private String detailDesc;

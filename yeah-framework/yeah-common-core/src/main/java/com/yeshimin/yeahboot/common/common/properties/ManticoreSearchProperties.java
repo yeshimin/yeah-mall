@@ -15,8 +15,13 @@ public class ManticoreSearchProperties {
 
     @PostConstruct
     public void init() {
-        log.info("init [manticore-search] properties..." + "basePath: {}", basePath);
+        log.info("init [manticore-search] properties, enabled: {}, basePath: {}", enabled, basePath);
     }
+
+    /**
+     * 是否启用 Manticore，默认关闭并降级业务库
+     */
+    private boolean enabled = false;
 
     private String basePath;
 }

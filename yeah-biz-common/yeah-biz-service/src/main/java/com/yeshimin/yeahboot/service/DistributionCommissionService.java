@@ -638,8 +638,12 @@ public class DistributionCommissionService {
         BigDecimal total = order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount();
         BigDecimal discount = order.getDiscountAmount() == null
                 ? BigDecimal.ZERO : order.getDiscountAmount();
+        BigDecimal freightAmount = order.getFreightAmount() == null
+                ? BigDecimal.ZERO : order.getFreightAmount();
         BigDecimal finalAmount = order.getFinalAmount() == null
                 ? total.subtract(discount) : order.getFinalAmount();
+        // 运费不参与分销佣金分摊，佣金基数为优惠后的商品净额。
+        finalAmount = finalAmount.subtract(freightAmount).max(BigDecimal.ZERO);
 
         List<BigDecimal> bases = new ArrayList<>(items.size());
         if (total.compareTo(BigDecimal.ZERO) <= 0) {

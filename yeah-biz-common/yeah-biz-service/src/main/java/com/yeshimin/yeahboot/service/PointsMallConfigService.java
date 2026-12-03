@@ -35,8 +35,8 @@ public class PointsMallConfigService {
      */
     public boolean isMallEnabled() {
         String value = getEnabledValue(KEY_MALL_ENABLED);
-        // 参数尚未初始化时保持商城默认可用，避免升级期间误把既有入口全部关闭。
-        return value == null || Boolean.parseBoolean(value);
+        // 缺失配置时默认关闭，已有环境的显式配置不受影响。
+        return value != null && Boolean.parseBoolean(value);
     }
 
     /**

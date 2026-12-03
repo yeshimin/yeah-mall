@@ -127,6 +127,7 @@ public class AppProductSpuService {
         int toIndex = (int) Math.min(offset + pageSize, total);
         List<ProductSpuEntity> pageProducts = visibleProducts.subList(fromIndex, toIndex);
         Map<Long, String> categoryNameMap = this.queryCategoryNameMap(pageProducts);
+        Map<Long, Long> stockMap = this.querySpuStockMap(pageProducts);
         List<ProductVo> products = pageProducts.stream().map(spu -> {
             ProductVo vo = new ProductVo();
             vo.setId(spu.getId());
@@ -137,6 +138,7 @@ public class AppProductSpuService {
             vo.setSales(spu.getSales());
             vo.setMinPrice(spu.getMinPrice());
             vo.setMaxPrice(spu.getMaxPrice());
+            vo.setStock(stockMap.getOrDefault(spu.getId(), 0L));
             vo.setMainImage(spu.getMainImage());
             return vo;
         }).collect(Collectors.toList());
@@ -255,10 +257,12 @@ public class AppProductSpuService {
      */
     private AppProductQueryVo toProductQueryVo(IPage<ProductSpuEntity> pageResult) {
         Map<Long, String> categoryNameMap = this.queryCategoryNameMap(pageResult.getRecords());
+        Map<Long, Long> stockMap = this.querySpuStockMap(pageResult.getRecords());
         List<ProductVo> products = pageResult.getRecords().stream()
                 .map(entity -> {
                     ProductVo product = BeanUtil.copyProperties(entity, ProductVo.class);
                     product.setCategoryName(categoryNameMap.get(entity.getCategoryId()));
+                    product.setStock(stockMap.getOrDefault(entity.getId(), 0L));
                     return product;
                 })
                 .collect(Collectors.toList());
@@ -297,6 +301,22 @@ public class AppProductSpuService {
         }
         return productCategoryRepo.findListByIds(categoryIds).stream()
                 .collect(Collectors.toMap(ProductCategoryEntity::getId, ProductCategoryEntity::getName));
+    }
+
+    /**
+     * 批量汇总SPU可售库存，用于列表售罄状态。
+     */
+    private Map<Long, Long> querySpuStockMap(Collection<ProductSpuEntity> products) {
+        Set<Long> spuIds = products.stream()
+                .map(ProductSpuEntity::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (spuIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return productSkuRepo.findStockListBySpuIds(spuIds).stream()
+                .collect(Collectors.groupingBy(ProductSkuEntity::getSpuId,
+                        Collectors.summingLong(sku -> sku.getStock() == null ? 0L : sku.getStock())));
     }
 
     /**

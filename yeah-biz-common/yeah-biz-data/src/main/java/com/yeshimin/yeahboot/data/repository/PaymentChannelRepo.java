@@ -1,5 +1,6 @@
 package com.yeshimin.yeahboot.data.repository;
 
+import cn.hutool.core.util.StrUtil;
 import com.yeshimin.yeahboot.common.repository.base.BaseRepo;
 import com.yeshimin.yeahboot.data.domain.entity.PaymentChannelEntity;
 import com.yeshimin.yeahboot.data.mapper.PaymentChannelMapper;
@@ -19,9 +20,74 @@ public class PaymentChannelRepo extends BaseRepo<PaymentChannelMapper, PaymentCh
     public PaymentChannelEntity findEnabledRoute(Long shopId, String appTarget) {
         return lambdaQuery()
                 .eq(PaymentChannelEntity::getShopId, shopId)
+                .eq(PaymentChannelEntity::getRouteLevel, "SHOP")
                 .eq(PaymentChannelEntity::getAppTarget, appTarget)
+                .eq(PaymentChannelEntity::getReviewStatus, "APPROVED")
                 .eq(PaymentChannelEntity::getIsEnabled, true)
                 .one();
+    }
+
+    public PaymentChannelEntity findEnabledMerchantChannel(Long merchantId) {
+        return lambdaQuery()
+                .eq(PaymentChannelEntity::getShopId, 0L)
+                .eq(PaymentChannelEntity::getRouteLevel, "MERCHANT")
+                .eq(PaymentChannelEntity::getMerchantId, merchantId)
+                .eq(PaymentChannelEntity::getAppTarget, "platform")
+                .eq(PaymentChannelEntity::getReviewStatus, "APPROVED")
+                .eq(PaymentChannelEntity::getIsEnabled, true)
+                .orderByDesc(PaymentChannelEntity::getId)
+                .last("LIMIT 1")
+                .one();
+    }
+
+    /**
+     * 查询平台App可复用的首个启用商家通道
+     */
+    public PaymentChannelEntity findAnyEnabledMerchantChannel() {
+        return lambdaQuery()
+                .eq(PaymentChannelEntity::getShopId, 0L)
+                .eq(PaymentChannelEntity::getRouteLevel, "MERCHANT")
+                .eq(PaymentChannelEntity::getAppTarget, "platform")
+                .eq(PaymentChannelEntity::getReviewStatus, "APPROVED")
+                .eq(PaymentChannelEntity::getIsEnabled, true)
+                .orderByAsc(PaymentChannelEntity::getId)
+                .last("LIMIT 1")
+                .one();
+    }
+
+    /**
+     * 查询商家级最近一次提交，包含待审核和驳回记录
+     */
+    public PaymentChannelEntity findLatestMerchantChannel(Long merchantId, String appTarget) {
+        return lambdaQuery()
+                .eq(PaymentChannelEntity::getShopId, 0L)
+                .eq(PaymentChannelEntity::getRouteLevel, "MERCHANT")
+                .eq(PaymentChannelEntity::getMerchantId, merchantId)
+                .eq(PaymentChannelEntity::getAppTarget, appTarget)
+                .orderByDesc(PaymentChannelEntity::getId)
+                .last("LIMIT 1")
+                .one();
+    }
+
+    /**
+     * 查询店铺级最近一次提交，包含待审核和驳回记录
+     */
+    public PaymentChannelEntity findLatestShopChannel(Long shopId, String appTarget) {
+        return lambdaQuery()
+                .eq(PaymentChannelEntity::getShopId, shopId)
+                .eq(PaymentChannelEntity::getRouteLevel, "SHOP")
+                .eq(PaymentChannelEntity::getAppTarget, appTarget)
+                .orderByDesc(PaymentChannelEntity::getId)
+                .last("LIMIT 1")
+                .one();
+    }
+
+    public List<PaymentChannelEntity> findReviewList(String reviewStatus) {
+        return lambdaQuery()
+                .eq(StrUtil.isNotBlank(reviewStatus), PaymentChannelEntity::getReviewStatus, reviewStatus)
+                .orderByDesc(PaymentChannelEntity::getUpdateTime)
+                .orderByDesc(PaymentChannelEntity::getId)
+                .list();
     }
 
     /**
@@ -30,9 +96,11 @@ public class PaymentChannelRepo extends BaseRepo<PaymentChannelMapper, PaymentCh
     public PaymentChannelEntity findEnabledPlatformChannel(String collectionMode) {
         return lambdaQuery()
                 .eq(PaymentChannelEntity::getShopId, 0L)
+                .eq(PaymentChannelEntity::getRouteLevel, "PLATFORM")
                 .eq(PaymentChannelEntity::getAppTarget, "platform")
                 .eq(PaymentChannelEntity::getCollectionMode, collectionMode)
                 .isNull(PaymentChannelEntity::getParentId)
+                .eq(PaymentChannelEntity::getReviewStatus, "APPROVED")
                 .eq(PaymentChannelEntity::getIsEnabled, true)
                 .one();
     }
@@ -43,6 +111,7 @@ public class PaymentChannelRepo extends BaseRepo<PaymentChannelMapper, PaymentCh
     public boolean hasPlatformConfiguration() {
         return lambdaQuery()
                 .eq(PaymentChannelEntity::getShopId, 0L)
+                .eq(PaymentChannelEntity::getRouteLevel, "PLATFORM")
                 .eq(PaymentChannelEntity::getAppTarget, "platform")
                 .isNull(PaymentChannelEntity::getParentId)
                 .count() > 0;
@@ -81,7 +150,9 @@ public class PaymentChannelRepo extends BaseRepo<PaymentChannelMapper, PaymentCh
     public long countRoute(Long shopId, String appTarget, Long excludeId) {
         return lambdaQuery()
                 .eq(PaymentChannelEntity::getShopId, shopId)
+                .eq(PaymentChannelEntity::getRouteLevel, "SHOP")
                 .eq(PaymentChannelEntity::getAppTarget, appTarget)
+                .eq(PaymentChannelEntity::getReviewStatus, "APPROVED")
                 .eq(PaymentChannelEntity::getIsEnabled, true)
                 .ne(excludeId != null, PaymentChannelEntity::getId, excludeId)
                 .count();
@@ -93,9 +164,11 @@ public class PaymentChannelRepo extends BaseRepo<PaymentChannelMapper, PaymentCh
     public long countPlatformMaster(String collectionMode, Long excludeId) {
         return lambdaQuery()
                 .eq(PaymentChannelEntity::getShopId, 0L)
+                .eq(PaymentChannelEntity::getRouteLevel, "PLATFORM")
                 .eq(PaymentChannelEntity::getAppTarget, "platform")
                 .eq(PaymentChannelEntity::getCollectionMode, collectionMode)
                 .isNull(PaymentChannelEntity::getParentId)
+                .eq(PaymentChannelEntity::getReviewStatus, "APPROVED")
                 .eq(PaymentChannelEntity::getIsEnabled, true)
                 .ne(excludeId != null, PaymentChannelEntity::getId, excludeId)
                 .count();

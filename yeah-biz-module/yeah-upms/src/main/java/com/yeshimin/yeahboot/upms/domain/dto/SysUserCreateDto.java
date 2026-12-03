@@ -40,7 +40,7 @@ public class SysUserCreateDto extends BaseDomain {
      * 用户名
      */
     @NotBlank(message = "用户名不能为空")
-    @Size(min = 2, max = 32, message = "用户名长度必须在2到32个字符之间")
+    @Size(min = 2, max = 16, message = "用户名长度必须在2到16个字符之间")
     private String username;
 
     /**
@@ -59,12 +59,13 @@ public class SysUserCreateDto extends BaseDomain {
     /**
      * 昵称
      */
-    @Size(max = 32, message = "昵称不能超过32个字符")
+    @Size(max = 16, message = "昵称不能超过16个字符")
     private String nickname;
 
     /**
      * 头像
      */
+    @Size(max = 255, message = "头像地址不能超过255个字符")
     private String avatar;
 
     /**
@@ -78,6 +79,7 @@ public class SysUserCreateDto extends BaseDomain {
      * 邮箱
      */
     @Email(message = "邮箱格式不正确")
+    @Size(max = 64, message = "邮箱不能超过64个字符")
     @SensitiveData(type = SensitiveType.EMAIL, scenes = SensitiveScene.LOG)
     private String email;
 
@@ -90,5 +92,6 @@ public class SysUserCreateDto extends BaseDomain {
     /**
      * 备注
      */
+    @Size(max = 255, message = "备注不能超过255个字符")
     private String remark;
 }

@@ -23,7 +23,6 @@ import com.wechat.pay.java.service.refund.model.QueryByOutRefundNoRequest;
 import com.wechat.pay.java.service.refund.model.Refund;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
 import com.yeshimin.yeahboot.common.properties.WxH5PayProperties;
-import com.yeshimin.yeahboot.common.properties.WxPayProperties;
 import com.yeshimin.yeahboot.common.utils.WxPayUtils;
 import com.yeshimin.yeahboot.data.common.enums.PaymentCollectionModeEnum;
 import com.yeshimin.yeahboot.data.common.enums.PaymentMethodEnum;
@@ -62,7 +61,6 @@ public class WxPayService {
     private static final DateTimeFormatter WECHAT_TIME_FORMATTER =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ssXXX");
 
-    private final WxPayProperties wxPayProperties;
     private final WxH5PayProperties wxH5PayProperties;
     private final PaymentChannelService paymentChannelService;
     private final MemberWxIdentityRepo memberWxIdentityRepo;
@@ -458,27 +456,13 @@ public class WxPayService {
      */
     private PaymentRuntime createRuntime(ResolvedPaymentChannel channel) {
         try {
-            PrivateKey privateKey;
-            PublicKey publicKey;
-            String serialNo;
-            String publicKeyId;
-            String apiV3Key;
-            if (channel.isLegacy()) {
-                // 数据库支付通道启用前的订单继续使用旧版启动配置。
-                privateKey = wxPayProperties.getPrivateKey();
-                publicKey = wxPayProperties.getWechatPayPublicKey();
-                serialNo = wxPayProperties.getCertificateSerialNo();
-                publicKeyId = wxPayProperties.getWechatPayPublicKeyId();
-                apiV3Key = wxPayProperties.getApiV3Key();
-            } else {
-                // 数据库仅保存原始密钥文本，构建客户端时再解析为密钥对象。
-                PaymentChannelEntity credential = channel.getCredential();
-                privateKey = WxPayUtils.loadPrivateKeyFromString(credential.getPrivateKeyRaw());
-                publicKey = WxPayUtils.loadPublicKeyFromString(credential.getWechatPayPublicKeyRaw());
-                serialNo = credential.getCertificateSerialNo();
-                publicKeyId = credential.getWechatPayPublicKeyId();
-                apiV3Key = credential.getApiV3Key();
-            }
+            // 数据库仅保存原始密钥文本，构建客户端时再解析为密钥对象。
+            PaymentChannelEntity credential = channel.getCredential();
+            PrivateKey privateKey = WxPayUtils.loadPrivateKeyFromString(credential.getPrivateKeyRaw());
+            PublicKey publicKey = WxPayUtils.loadPublicKeyFromString(credential.getWechatPayPublicKeyRaw());
+            String serialNo = credential.getCertificateSerialNo();
+            String publicKeyId = credential.getWechatPayPublicKeyId();
+            String apiV3Key = credential.getApiV3Key();
             Config config = new RSAPublicKeyConfig.Builder()
                     .merchantId(channel.getMchId())
                     .privateKey(privateKey)
@@ -509,9 +493,6 @@ public class WxPayService {
      * 构造包含更新时间的缓存键，配置更新后自动创建新客户端
      */
     private String buildCacheKey(ResolvedPaymentChannel channel) {
-        if (channel.isLegacy()) {
-            return ResolvedPaymentChannel.LEGACY_CHANNEL_CODE;
-        }
         PaymentChannelEntity route = channel.getRoute();
         PaymentChannelEntity credential = channel.getCredential();
         return route.getId() + ":" + route.getUpdateTime() + ":"

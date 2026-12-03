@@ -2,11 +2,12 @@ package com.yeshimin.yeahboot.service;
 
 import cn.hutool.core.util.StrUtil;
 import com.yeshimin.yeahboot.common.common.exception.BaseException;
-import com.yeshimin.yeahboot.common.properties.WxPayProperties;
 import com.yeshimin.yeahboot.data.common.enums.PaymentCollectionModeEnum;
 import com.yeshimin.yeahboot.data.domain.entity.OrderEntity;
 import com.yeshimin.yeahboot.data.domain.entity.PaymentChannelEntity;
+import com.yeshimin.yeahboot.data.domain.entity.ShopEntity;
 import com.yeshimin.yeahboot.data.repository.PaymentChannelRepo;
+import com.yeshimin.yeahboot.data.repository.ShopRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,31 +21,27 @@ public class PaymentChannelService {
     private static final String PLATFORM_TARGET = "platform";
 
     private final PaymentChannelRepo paymentChannelRepo;
-    private final WxPayProperties wxPayProperties;
+    private final ShopRepo shopRepo;
 
     /**
      * 为新订单选择支付通道
      */
     public ResolvedPaymentChannel resolveForNewOrder(Long shopId, String appTarget) {
         String normalizedTarget = StrUtil.blankToDefault(StrUtil.trim(appTarget), PLATFORM_TARGET);
-        // 店铺专属路由优先，可覆盖平台默认直连通道。
+        // 店铺专属路由优先，可覆盖商家级默认配置。
         PaymentChannelEntity route = paymentChannelRepo.findEnabledRoute(shopId, normalizedTarget);
         if (route != null) {
             return this.resolve(route, true);
         }
-
         if (PLATFORM_TARGET.equalsIgnoreCase(normalizedTarget)) {
-            // 平台App未配置店铺专属路由时，统一回退到平台普通商户直连。
-            PaymentChannelEntity platformDirect = paymentChannelRepo.findEnabledPlatformChannel(
-                    PaymentCollectionModeEnum.PLATFORM_DIRECT.getValue());
-            if (platformDirect != null) {
-                return this.resolve(platformDirect, true);
+            // 平台App未配置店铺覆盖时，使用当前商家的默认支付配置。
+            ShopEntity shop = shopRepo.getOneById(shopId, "店铺不存在");
+            PaymentChannelEntity merchant = shop.getMchId() == null ? null
+                    : paymentChannelRepo.findEnabledMerchantChannel(shop.getMchId());
+            if (merchant != null) {
+                return this.resolve(merchant, true);
             }
-            if (paymentChannelRepo.hasPlatformConfiguration()) {
-                throw new BaseException("当前店铺尚未配置可用的平台支付通道");
-            }
-            // 仅数据库尚未启用支付通道管理时兼容旧YML配置。
-            return new ResolvedPaymentChannel(wxPayProperties);
+            throw new BaseException("当前店铺尚未配置可用的微信支付通道");
         }
         throw new BaseException("当前独立店铺尚未配置可用的微信支付通道");
     }
@@ -61,10 +58,8 @@ public class PaymentChannelService {
             }
             return this.resolve(route, false);
         }
-        if (StrUtil.isBlank(order.getPaymentChannelCode())
-                || ResolvedPaymentChannel.LEGACY_CHANNEL_CODE.equals(order.getPaymentChannelCode())) {
-            // 兼容支付通道表上线前创建的历史订单。
-            return new ResolvedPaymentChannel(wxPayProperties);
+        if (StrUtil.isBlank(order.getPaymentChannelCode())) {
+            throw new BaseException("订单支付通道不存在");
         }
         return this.resolveByChannelCode(order.getPaymentChannelCode());
     }
@@ -73,8 +68,8 @@ public class PaymentChannelService {
      * 按回调通道编码解析通道
      */
     public ResolvedPaymentChannel resolveByChannelCode(String channelCode) {
-        if (StrUtil.isBlank(channelCode) || ResolvedPaymentChannel.LEGACY_CHANNEL_CODE.equals(channelCode)) {
-            return new ResolvedPaymentChannel(wxPayProperties);
+        if (StrUtil.isBlank(channelCode)) {
+            throw new BaseException("支付回调通道不能为空");
         }
         PaymentChannelEntity route = paymentChannelRepo.findByChannelCode(channelCode);
         if (route == null) {
@@ -93,19 +88,19 @@ public class PaymentChannelService {
             return this.resolveForNewOrder(shopId, normalizedTarget);
         }
 
-        // 平台普通商户和服务商主通道必须使用同一平台AppID，优先复用普通商户配置。
+        // 平台App优先使用平台主通道，未配置时复用任一商家配置中的平台AppID。
         PaymentChannelEntity direct = paymentChannelRepo.findEnabledPlatformChannel(
                 PaymentCollectionModeEnum.PLATFORM_DIRECT.getValue());
         PaymentChannelEntity partner = paymentChannelRepo.findEnabledPlatformChannel(
                 PaymentCollectionModeEnum.PLATFORM_PARTNER.getValue());
         PaymentChannelEntity selected = direct != null ? direct : partner;
-        if (selected != null) {
-            return this.resolve(selected, true);
+        if (selected == null) {
+            selected = paymentChannelRepo.findAnyEnabledMerchantChannel();
         }
-        if (paymentChannelRepo.hasPlatformConfiguration()) {
-            throw new BaseException("平台微信应用通道已停用");
+        if (selected == null) {
+            throw new BaseException("平台微信应用尚未配置");
         }
-        return new ResolvedPaymentChannel(wxPayProperties);
+        return this.resolve(selected, true);
     }
 
     /**

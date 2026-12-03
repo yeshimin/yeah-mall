@@ -87,6 +87,25 @@ public class MchSettlementController extends BaseController {
     }
 
     /**
+     * 查询商家级支付配置
+     */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/channel/merchant/detail")
+    public R<PaymentChannelVo> merchantChannelDetail() {
+        return R.ok(paymentChannelService.merchantDetail(super.getUserId()));
+    }
+
+    /**
+     * 提交商家级支付配置审核
+     */
+    @PreAuthorize("isAuthenticated()")
+    @PostMapping("/channel/merchant/save")
+    @SysLog(value = "提交商家级支付配置", category = SysLogCategoryEnum.DATA)
+    public R<PaymentChannelVo> saveMerchantChannel(@Validated @RequestBody PaymentChannelSaveDto dto) {
+        return R.ok(paymentChannelService.saveMerchant(super.getUserId(), dto));
+    }
+
+    /**
      * 查询当前店铺独立App支付通道
      */
     @PreAuthorize("isAuthenticated()")
@@ -96,11 +115,11 @@ public class MchSettlementController extends BaseController {
     }
 
     /**
-     * 保存当前店铺独立App支付通道
+     * 提交当前店铺独立App支付配置审核
      */
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/channel/save")
-    @SysLog(value = "保存店铺支付通道", category = SysLogCategoryEnum.DATA)
+    @SysLog(value = "提交店铺支付配置", category = SysLogCategoryEnum.DATA)
     public R<PaymentChannelVo> saveChannel(@Validated @RequestBody PaymentChannelSaveDto dto) {
         return R.ok(paymentChannelService.save(super.getUserId(), dto));
     }

@@ -18,6 +18,7 @@ import com.yeshimin.yeahboot.data.repository.SeckillActivityRepo;
 import com.yeshimin.yeahboot.data.repository.SeckillSessionRepo;
 import com.yeshimin.yeahboot.data.repository.SeckillSkuRepo;
 import com.yeshimin.yeahboot.service.DistributionCommissionService;
+import com.yeshimin.yeahboot.service.FreightService;
 import com.yeshimin.yeahboot.service.InventoryService;
 import com.yeshimin.yeahboot.service.MemberPointsService;
 import com.yeshimin.yeahboot.service.ShopSettlementService;
@@ -71,6 +72,8 @@ class AppOrderServiceTest {
     private MallAppContextService mallAppContextService;
     @Mock
     private WxPayService wxPayService;
+    @Mock
+    private FreightService freightService;
     @InjectMocks
     private AppOrderService appOrderService;
 

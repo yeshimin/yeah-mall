@@ -69,4 +69,9 @@ public class ShopProductItemVo extends BaseDomain {
      * 数量
      */
     private Integer quantity;
+
+    /**
+     * 可售库存
+     */
+    private Integer stock;
 }

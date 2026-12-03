@@ -48,6 +48,7 @@ public class ProductSpuService {
     private final PointsOrderRepo pointsOrderRepo;
     private final SeckillSpuRepo seckillSpuRepo;
     private final GroupBuySpuRepo groupBuySpuRepo;
+    private final FreightTemplateRepo freightTemplateRepo;
 
     private final StorageManager storageManager;
     private final OrderSnapshotStorageService orderSnapshotStorageService;
@@ -80,6 +81,10 @@ public class ProductSpuService {
         spu.setSubtitle(StrUtil.blankToDefault(dto.getSubtitle(), "").trim());
         spu.setVideoFileKey(videoFileKey);
         spu.setVideoCoverFileKey(videoCoverFileKey);
+        Long freightTemplateId = dto.getFreightTemplateId() == null || dto.getFreightTemplateId() == 0L
+                ? null : dto.getFreightTemplateId();
+        this.checkFreightTemplate(dto.getShopId(), freightTemplateId);
+        spu.setFreightTemplateId(freightTemplateId);
         spu.setDetailDesc(dto.getDetailDesc());
         // 新商品完成图片和SKU配置后，再由商家主动上架。
         spu.setIsEnabled(false);
@@ -268,6 +273,12 @@ public class ProductSpuService {
         }
         if (dto.getDetailDesc() != null) {
             old.setDetailDesc(dto.getDetailDesc());
+        }
+        if (dto.getFreightTemplateId() != null) {
+            Long freightTemplateId = dto.getFreightTemplateId() == 0L
+                    ? null : dto.getFreightTemplateId();
+            this.checkFreightTemplate(old.getShopId(), freightTemplateId);
+            old.setFreightTemplateId(freightTemplateId);
         }
         boolean videoChanged = !Objects.equals(videoFileKey, oldVideoFileKey);
         boolean coverChanged = !Objects.equals(videoCoverFileKey, oldVideoCoverFileKey);
@@ -607,5 +618,14 @@ public class ProductSpuService {
                 .stream().map(ProductSkuSpecEntity::getOptId).collect(Collectors.toList());
         return productSpecOptDefRepo.findListByIds(optIds)
                 .stream().map(ProductSpecOptDefEntity::getOptName).collect(Collectors.toList());
+    }
+
+    private void checkFreightTemplate(Long shopId, Long freightTemplateId) {
+        if (freightTemplateId == null) {
+            return;
+        }
+        if (freightTemplateRepo.findEnabledByIdAndShopId(freightTemplateId, shopId) == null) {
+            throw new BaseException("运费模板不存在或未启用");
+        }
     }
 }

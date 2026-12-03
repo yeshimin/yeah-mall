@@ -34,6 +34,10 @@ public class FullTextSearchService {
      */
     @EventListener(ApplicationReadyEvent.class)
     public void checkAvailability() {
+        if (!properties.isEnabled()) {
+            log.info("Manticore 全文检索未启用，跳过连接检查");
+            return;
+        }
         try {
             UtilsApi utilsApi = new UtilsApi(this.newClient());
             utilsApi.sql("SHOW STATUS", true);
@@ -48,6 +52,9 @@ public class FullTextSearchService {
      * 同步商品索引
      */
     public void syncProduct(ProductSpuEntity productSpu, List<String> skuNames, List<String> skuSpecs, boolean update) {
+        if (!properties.isEnabled()) {
+            return;
+        }
         Map<String, Object> doc = new HashMap<>();
         doc.put("id", productSpu.getId());
         doc.put("product_name", productSpu.getName());
@@ -75,6 +82,9 @@ public class FullTextSearchService {
      * 事务提交后删除索引，索引服务异常不影响商品数据
      */
     public void deleteIndexAfterCommit(String tableName, Long id) {
+        if (!properties.isEnabled()) {
+            return;
+        }
         this.executeAfterCommit(() -> {
             try {
                 this.deleteIndex(tableName, id);
@@ -91,6 +101,9 @@ public class FullTextSearchService {
      * search
      */
     public SearchResponse search(String tableName, String queryString) {
+        if (!properties.isEnabled()) {
+            throw new IllegalStateException("Manticore 全文检索未启用");
+        }
         ApiClient client = this.newClient();
 
         SearchQuery searchQuery = new SearchQuery();

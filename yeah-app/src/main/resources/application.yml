@@ -91,3 +91,13 @@ yeah-boot:
     max-payload-bytes: ${YEAH_BOOT_API_ENCRYPTION_MAX_PAYLOAD_BYTES:65536}
     # 仅允许通过环境变量注入，不能写入版本控制的配置文件
     private-key: ${YEAH_BOOT_API_ENCRYPTION_PRIVATE_KEY:}
+
+# 商城订单模式
+yeah-mall:
+  order:
+    # SPLIT_ORDERS：现有按店铺分别下单/支付（默认）；COMBINED_PAYMENT：预留平台收付通合单模式
+    cross-shop-mode: ${YEAH_MALL_CROSS_SHOP_MODE:SPLIT_ORDERS}
+    # 合单模式平台佣金比例，0-30 的整数
+    platform-commission-rate: ${YEAH_MALL_PLATFORM_COMMISSION_RATE:0}
+    # 合单模式是否冻结到订单完成/售后结束
+    freeze-enabled: ${YEAH_MALL_ORDER_FREEZE_ENABLED:true}

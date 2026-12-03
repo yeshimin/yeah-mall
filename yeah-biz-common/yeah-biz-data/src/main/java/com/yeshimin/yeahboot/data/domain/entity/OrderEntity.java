@@ -58,6 +58,11 @@ public class OrderEntity extends ShopConditionBaseEntity<OrderEntity> {
     private BigDecimal discountAmount;
 
     /**
+     * 运费金额
+     */
+    private BigDecimal freightAmount;
+
+    /**
      * 最终金额
      */
     private BigDecimal finalAmount;

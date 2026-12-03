@@ -39,6 +39,7 @@ class AppFullTextSearchServiceTest {
 
     @BeforeEach
     void setUp() {
+        when(properties.isEnabled()).thenReturn(true);
         service = spy(new AppFullTextSearchService(properties, cacheService));
     }
 

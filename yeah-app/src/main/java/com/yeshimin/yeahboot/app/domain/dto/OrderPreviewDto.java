@@ -23,4 +23,9 @@ public class OrderPreviewDto extends BaseDomain {
     @Valid
     @NotEmpty(message = "商品项不能为空")
     private List<OrderPreviewItemDto> items;
+
+    /**
+     * 收货地址ID；为空时使用会员默认地址
+     */
+    private Long addressId;
 }

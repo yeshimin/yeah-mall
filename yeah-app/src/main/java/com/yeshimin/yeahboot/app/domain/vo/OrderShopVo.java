@@ -5,6 +5,7 @@ import com.yeshimin.yeahboot.data.domain.vo.OrderShopProductVo;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -29,6 +30,16 @@ public class OrderShopVo extends BaseDomain {
      * 商品项
      */
     List<OrderShopProductVo> items;
+
+    /**
+     * 商品金额
+     */
+    private BigDecimal goodsAmount;
+
+    /**
+     * 运费金额
+     */
+    private BigDecimal freightAmount;
 
     /**
      * 订单ID

@@ -17,4 +17,16 @@ public class LegalContentVo {
      * 隐私政策
      */
     private String privacyPolicy;
+
+    /**
+     * 关于我们
+     */
+    private String about;
+
+    private Long serviceAgreementVersionId;
+    private String serviceAgreementVersionNo;
+    private Long privacyPolicyVersionId;
+    private String privacyPolicyVersionNo;
+    private Long aboutVersionId;
+    private String aboutVersionNo;
 }
