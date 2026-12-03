@@ -22,13 +22,13 @@ public class SysRoleUpdateDto extends BaseDomain {
     /**
      * 编码
      */
-    @Size(min = 2, max = 16, message = "编码长度必须在2到16个字符之间")
+@Size(min = 2, max = 32, message = "编码长度必须在2到32个字符之间")
     private String code;
 
     /**
      * 名称
      */
-    @Size(min = 2, max = 16, message = "名称长度必须在2到16个字符之间")
+@Size(min = 2, max = 32, message = "名称长度必须在2到32个字符之间")
     private String name;
 
     /**

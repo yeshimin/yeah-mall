@@ -17,14 +17,14 @@ public class SysRoleCreateDto extends BaseDomain {
      * 编码
      */
     @NotBlank(message = "编码不能为空")
-    @Size(min = 2, max = 16, message = "编码长度必须在2到16个字符之间")
+@Size(min = 2, max = 32, message = "编码长度必须在2到32个字符之间")
     private String code;
 
     /**
      * 名称
      */
     @NotBlank(message = "名称不能为空")
-    @Size(min = 2, max = 16, message = "名称长度必须在2到16个字符之间")
+@Size(min = 2, max = 32, message = "名称长度必须在2到32个字符之间")
     private String name;
 
     /**
